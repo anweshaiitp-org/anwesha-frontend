@@ -11,6 +11,7 @@ import { motion } from 'framer-motion'
 import Head from 'next/head'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import useAadharRetry from '../../components/Fest/useAadharRetry'
  
 
 
@@ -30,6 +31,7 @@ const EventRegistration = () => {
     } = router.query
 
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const { run: runWithAadhar, modal: aadharModal } = useAadharRetry()
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -38,11 +40,13 @@ const EventRegistration = () => {
         setIsSubmitting(true)
         try {
             // Always use the new unified registration endpoint
-            await teamEventRegistrationNew(
-                id,
-                teamName,
-                memberID,
-                router
+            await runWithAadhar(() =>
+                teamEventRegistrationNew(
+                    id,
+                    teamName,
+                    memberID,
+                    router
+                )
             )
         } catch (error) {
             console.error('[EventRegistration] Submit error:', error)
@@ -209,7 +213,7 @@ const EventRegistration = () => {
                     </div>
                 </div>
             </div>
-
+            {aadharModal}
         </div>
     )
 }

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
+import BookingTracker from '../components/Fest/BookingTracker';
 
 /* ------------------------------------------------------------------ */
 /*  State configuration                                                */
@@ -127,6 +128,7 @@ export default function PaymentStatusPage() {
   const status = pick(q.status);
   const error = pick(q.error);
   const message = pick(q.message);
+  const booking = pick(q.booking);
 
   // Payment detail fields a gateway redirect commonly carries. All optional —
   // only the ones actually present in the URL get shown.
@@ -148,7 +150,8 @@ export default function PaymentStatusPage() {
       : 'failed';
 
   const s = STATES[kind];
-  const description = message || s.description;
+  const description =
+    message || (booking && kind === 'success' ? 'Your payment went through. We are confirming your booking below.' : s.description);
   const displayStatus = status || s.label;
 
   const detailRows = [
@@ -204,14 +207,20 @@ export default function PaymentStatusPage() {
               )}
 
               {/* ---------- Actions ---------- */}
-              <div className="actions">
-                <Link href={s.primary.href} className="btn primary">
-                  {s.primary.label}
-                </Link>
-                <Link href={s.secondary.href} className="btn secondary">
-                  {s.secondary.label}
-                </Link>
-              </div>
+              {booking ? (
+                <div className="booking">
+                  <BookingTracker bookingId={booking} gatewayKind={kind} />
+                </div>
+              ) : (
+                <div className="actions">
+                  <Link href={s.primary.href} className="btn primary">
+                    {s.primary.label}
+                  </Link>
+                  <Link href={s.secondary.href} className="btn secondary">
+                    {s.secondary.label}
+                  </Link>
+                </div>
+              )}
 
               {kind === 'timeout' && (
                 <p className="help">
@@ -222,7 +231,7 @@ export default function PaymentStatusPage() {
               {kind === 'failed' && (
                 <p className="help">
                   Facing a technical glitch? Email{' '}
-                  <a href="mailto:dev.anweshaiitp@gmail.com">dev.anweshaiitp@gmail.com</a> and we'll help you out.
+                  <a href="mailto:dev.anweshaiitp@gmail.com">dev.anweshaiitp@gmail.com</a> and we&apos;ll help you out.
                 </p>
               )}
             </section>
@@ -453,6 +462,9 @@ export default function PaymentStatusPage() {
           gap: 0.75rem;
           padding: 1.75rem 2.25rem 2.25rem;
         }
+        .booking {
+          padding: 1.5rem 2.25rem 2.25rem;
+        }
         :global(.btn) {
           display: inline-flex;
           align-items: center;
@@ -544,6 +556,9 @@ export default function PaymentStatusPage() {
           }
           .actions {
             grid-template-columns: 1fr;
+            padding: 1.25rem 1.5rem 1.75rem;
+          }
+          .booking {
             padding: 1.25rem 1.5rem 1.75rem;
           }
           .help {

@@ -277,6 +277,24 @@ async function teamEventRegistrationNew(
         const data = await response.json()
         console.log('[TeamRegistration] Response:', response.status, data)
 
+        if (response.status === 412 && data.code === 'AADHAR_REQUIRED') {
+            return { aadharRequired: true, message: data.message }
+        }
+
+        if (response.status === 403 && data.code === 'PASSWORD_CHANGE_REQUIRED') {
+            router.push(`/set-password?callbackUrl=${encodeURIComponent(router.asPath)}`)
+            return null
+        }
+
+        if (data.code === 'PARENT_EVENT') {
+            toast.error('This event has sub-events. Choose one of the sub-events to register.', {
+                position: 'top-right',
+                autoClose: 4000,
+                theme: 'light',
+            })
+            return null
+        }
+
         if (response.status === 409) {
             toast.error('You are already registered for this event.', {
                 position: 'top-right',

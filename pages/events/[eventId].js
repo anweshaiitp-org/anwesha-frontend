@@ -7,6 +7,8 @@ import { ToastContainer, toast } from 'react-toastify'
 import { ArrowLeft, CalendarDays, Clock, FileText, MapPin, Phone, PlayCircle, Trophy, Users } from 'lucide-react'
 import Loader, { ButtonLoader } from '../../components/Loader'
 import styles from '../../styles/event-details.module.css'
+import SubEventCard from '../../components/Fest/SubEventCard'
+import useAadharRetry from '../../components/Fest/useAadharRetry'
 
 const IST = { timeZone: 'Asia/Kolkata' }
 
@@ -87,6 +89,8 @@ const EventDetailsPage = () => {
         if (!eventId) return
         
         const fetchEvent = async () => {
+            setLoading(true)
+            setEvent(null)
             try {
                 // First try to fetch all events and find the specific one
                 const res = await fetch(`${host}/events`, {
@@ -140,6 +144,21 @@ const EventDetailsPage = () => {
                         }
                     } catch {
                         // ignore fallback error
+                    }
+                }
+
+                if (foundEvent && foundEvent.is_parent && !Array.isArray(foundEvent.sub_events)) {
+                    try {
+                        const parentRes = await fetch(`${host}/events/${encodeURIComponent(foundEvent.id || foundEvent._id || eventId)}`)
+                        if (parentRes.ok) {
+                            const parentData = await parentRes.json()
+                            const detailed = parentData.event || parentData.data
+                            if (detailed && Array.isArray(detailed.sub_events)) {
+                                foundEvent = { ...foundEvent, sub_events: detailed.sub_events }
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Failed to fetch sub-events', err)
                     }
                 }
 
@@ -198,54 +217,64 @@ const EventDetailsPage = () => {
         fetchEvent()
     }, [eventId, host])
 
-    const [isRegistering, setIsRegistering] = useState(false)
+    const [registeringId, setRegisteringId] = useState('')
     const [registrationResult, setRegistrationResult] = useState(null)
+    const { run: runWithAadhar, modal: aadharModal } = useAadharRetry()
+    const isRegistering = Boolean(registeringId)
 
-    async function handleRagister() {
+    useEffect(() => {
+        setRegistrationResult(null)
+    }, [eventId])
+
+    async function registerFor(target) {
         if (isRegistering) return
 
-        if (userData.isAuth) {
-            setIsRegistering(true)
-            try {
-                if (event.is_active !== false) {
-                    const isSolo = event.is_solo || (event.max_team_size === 1 && event.min_team_size === 1) || event.max_team_size === 1;
-                    if (isSolo) {
-                        const result = await soloEventRegistrationNew(
-                            event.id || event._id,
-                            router,
-                            () => {} // closeHandler equivalent
-                        )
-                        if (result && !result.openedGateway) {
-                            setRegistrationResult(result)
-                        }
-                    } else {
-                        await router.push({
-                            pathname: `/event-registration/${event.id || event._id}`,
-                            query: {
-                                id: event.id || event._id,
-                                name: event.name,
-                                description: event.description,
-                                max_team_size: event.max_team_size,
-                                min_team_size: event.min_team_size,
-                                registration_fee: event.registration_fee,
-                                user_type: userData.state?.user?.user_type || '',
-                                tags: event.tags,
-                            },
-                        })
-                    }
-                } else {
-                    toast.info('Registration Closed !')
-                }
-            } catch (error) {
-                console.error(error)
-                toast.error('Something went wrong')
-            } finally {
-                setIsRegistering(false)
-            }
-        } else {
+        if (!userData.isAuth) {
             router.push(`/userLogin?callbackUrl=${encodeURIComponent(router.asPath)}`)
+            return
+        }
+        if (target.is_parent) {
+            toast.info('Choose one of the sub-events below to register.')
+            return
+        }
+        if (target.is_active === false) {
+            toast.info('Registration Closed !')
+            return
+        }
+
+        const targetId = target.id || target._id
+        setRegisteringId(targetId)
+        try {
+            const isSolo = target.is_solo || (target.max_team_size === 1 && target.min_team_size === 1) || target.max_team_size === 1
+            if (isSolo) {
+                const result = await runWithAadhar(() => soloEventRegistrationNew(targetId, router, () => {}))
+                if (result && !result.openedGateway) {
+                    setRegistrationResult({ ...result, event_name: (target.name || '').split('#')[0] })
+                }
+            } else {
+                await router.push({
+                    pathname: `/event-registration/${targetId}`,
+                    query: {
+                        id: targetId,
+                        name: target.name,
+                        description: target.description,
+                        max_team_size: target.max_team_size,
+                        min_team_size: target.min_team_size,
+                        registration_fee: target.registration_fee,
+                        user_type: userData.state?.user?.user_type || '',
+                        tags: target.tags,
+                    },
+                })
+            }
+        } catch (error) {
+            console.error(error)
+            toast.error('Something went wrong')
+        } finally {
+            setRegisteringId('')
         }
     }
+
+    const handleRagister = () => registerFor(event)
 
     if (loading) {
         return (
@@ -293,6 +322,11 @@ const EventDetailsPage = () => {
     const registrationClosed = event.is_active === false || (hasDeadline && Date.now() > deadline.getTime())
     const organizers = getOrganizers(event.organizer)
     const mediaLabel = event.video && /youtu/i.test(event.video) ? 'Watch trailer' : 'Rulebook'
+    const subEvents = Array.isArray(event.sub_events)
+        ? [...event.sub_events].filter((sub) => sub.is_active !== false).sort((a, b) => (a.order || 0) - (b.order || 0))
+        : []
+    const isParent = Boolean(event.is_parent)
+    const subEventCount = subEvents.length
     const isPaymentPending = Boolean(registrationResult) && (
         registrationResult.payment_required ||
         String(registrationResult.payment_status || '').toUpperCase() === 'PENDING'
@@ -368,7 +402,7 @@ const EventDetailsPage = () => {
                                     <p>Your spot is reserved until the payment is done. You can also pay later from your profile.</p>
                                 </>
                             ) : (
-                                <p>You have successfully registered for {title || 'this event'}. See you there!</p>
+                                <p>You have successfully registered for {registrationResult.event_name || title || 'this event'}. See you there!</p>
                             )}
                             <div className={styles.resultActions}>
                                 <button className={styles.registerButton} onClick={() => router.push('/profile')}>
@@ -408,11 +442,42 @@ const EventDetailsPage = () => {
                                     }}
                                 />
 
+                                {isParent ? (
+                                    <div className={styles.registerCard}>
+                                        <p className={styles.deadline}>
+                                            {subEventCount > 0
+                                                ? `This event has ${subEventCount} sub-event${subEventCount === 1 ? '' : 's'}, each with its own registration.`
+                                                : 'Sub-events for this event will be announced soon.'}
+                                        </p>
+                                        {subEventCount > 0 && (
+                                            <a className={styles.registerButton} href="#sub-events">
+                                                Choose a sub-event
+                                            </a>
+                                        )}
+                                        {event.video && (
+                                            <a className={styles.secondaryButton} target="_blank" rel="noreferrer" href={event.video}>
+                                                {mediaLabel === 'Rulebook' ? <FileText size={18} aria-hidden="true" /> : <PlayCircle size={18} aria-hidden="true" />}
+                                                {mediaLabel}
+                                            </a>
+                                        )}
+                                    </div>
+                                ) : (
                                 <div className={styles.registerCard}>
                                     <div className={styles.feeRow}>
                                         <span>Entry fee</span>
                                         <strong>{fee}</strong>
                                     </div>
+                                    {event.parent_event_id && (
+                                        <button
+                                            type="button"
+                                            className={styles.backLink}
+                                            style={{ marginBottom: 0 }}
+                                            onClick={() => router.push(`/events/${encodeURIComponent(event.parent_event_id)}`)}
+                                        >
+                                            <ArrowLeft size={14} aria-hidden="true" />
+                                            See all sub-events
+                                        </button>
+                                    )}
                                     {hasDeadline && (
                                         <p className={styles.deadline}>
                                             {registrationClosed ? 'Registration closed on ' : 'Register by '}
@@ -435,6 +500,7 @@ const EventDetailsPage = () => {
                                         </a>
                                     )}
                                 </div>
+                                )}
                             </aside>
 
                             <div className={styles.eventInfo}>
@@ -450,6 +516,23 @@ const EventDetailsPage = () => {
                                             </div>
                                         ))}
                                     </dl>
+                                )}
+
+                                {subEventCount > 0 && (
+                                    <section className={styles.section} id="sub-events" aria-labelledby="sub-events-title">
+                                        <h2 id="sub-events-title">Sub-events</h2>
+                                        <ul className="grid list-none gap-4 p-0 sm:grid-cols-2">
+                                            {subEvents.map((sub) => (
+                                                <SubEventCard
+                                                    key={sub.id}
+                                                    event={sub}
+                                                    registering={registeringId === sub.id}
+                                                    disabled={isRegistering}
+                                                    onRegister={registerFor}
+                                                />
+                                            ))}
+                                        </ul>
+                                    </section>
                                 )}
 
                                 {description && (
@@ -483,6 +566,7 @@ const EventDetailsPage = () => {
                 </div>
                 <ToastContainer />
             </div>
+            {aadharModal}
         </>
     )
 }

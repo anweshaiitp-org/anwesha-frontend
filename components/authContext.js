@@ -32,6 +32,26 @@ const getTokenRemainingMs = (token) => {
     return Math.max(0, decoded.exp * 1000 - Date.now())
 }
 
+const MUST_CHANGE_EXEMPT = [
+    '/set-password',
+    '/ticket',
+    '/payment-status',
+    '/verify-email',
+    '/send-verification',
+    '/reset-password',
+    '/password-reset',
+    '/forgot-password',
+    '/user/reset_password',
+]
+
+const safeCallback = (value, fallback) => {
+    const path = Array.isArray(value) ? value[0] : value
+    if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return fallback
+    return path
+}
+
+const setPasswordUrl = (callback) => `/set-password?callbackUrl=${encodeURIComponent(callback || '/profile')}`
+
 const PrivateRoute = ({ children }) => {
     const router = useRouter()
     const auth = React.useContext(AuthContext)
@@ -42,7 +62,9 @@ const PrivateRoute = ({ children }) => {
             '/event-registration',
             '/event-registrations',
             '/submit-id',
-            '/accommodation'
+            '/accommodation',
+            '/portal',
+            '/set-password',
         ]
         const isProtectedRoute = protectedPrefixes.some((route) =>
             router.pathname.startsWith(route)
@@ -79,14 +101,21 @@ const PrivateRoute = ({ children }) => {
             (router.pathname === '/userLogin' ||
                 router.pathname === '/userRegister')
         ) {
-            const target =
+            const target = safeCallback(
                 router.query.callbackUrl ||
                 router.query.redirect ||
-                router.query.returnUrl ||
+                router.query.returnUrl,
                 '/profile'
-            router.push(target)
+            )
+            router.push(auth.mustChangePassword ? setPasswordUrl(target) : target)
+            return
         }
-    }, [auth.isAuth, router.pathname, router.asPath, router.query])
+
+        const isExempt = MUST_CHANGE_EXEMPT.some((route) => router.pathname.startsWith(route))
+        if (auth.isAuth && auth.mustChangePassword && !isExempt) {
+            router.replace(setPasswordUrl(router.asPath))
+        }
+    }, [auth.isAuth, auth.mustChangePassword, router.pathname, router.asPath, router.query])
 
     return children
 }
@@ -132,6 +161,17 @@ const AuthProvider = ({ children }) => {
             } else {
                 localStorage.removeItem('anwesha_token')
             }
+        }
+    }
+
+    const setSession = (nextToken, nextUser) => {
+        persistToken(nextToken)
+        if (nextUser) {
+            setUser((current) => ({
+                ...(current || {}),
+                ...nextUser,
+                must_change_password: Boolean(nextUser.must_change_password),
+            }))
         }
     }
 
@@ -244,6 +284,11 @@ const AuthProvider = ({ children }) => {
                     setUser,
                     token,
                     isAuth: Boolean(token),
+                    mustChangePassword: Boolean(
+                        decodeJwt(token)?.must_change_password ||
+                        user?.must_change_password === true
+                    ),
+                    setSession,
                     getUser,
                     persistToken,
                     logout,

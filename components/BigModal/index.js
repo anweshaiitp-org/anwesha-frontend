@@ -9,6 +9,7 @@ import { ToastContainer, toast } from 'react-toastify'
 import styles from './Modal.module.css'
 import { useRouter } from 'next/router'
 import Image from 'next/image'
+import useAadharRetry from '../Fest/useAadharRetry'
 
 const Modal = (props) => {
     const router = useRouter()
@@ -16,6 +17,7 @@ const Modal = (props) => {
 
     const [isRegistering, setIsRegistering] = useState(false)
     const [registrationResult, setRegistrationResult] = useState(null)
+    const { run: runWithAadhar, modal: aadharModal } = useAadharRetry()
 
     async function handleRagister() {
         if (isRegistering) return // prevent double-click
@@ -26,10 +28,12 @@ const Modal = (props) => {
                 if (props.body.is_active !== false) {
                     if (props.body.max_team_size === 1) {
                         // Use the new unified registration endpoint
-                        const result = await soloEventRegistrationNew(
-                            props.body.id,
-                            router,
-                            props.closeHandler
+                        const result = await runWithAadhar(() =>
+                            soloEventRegistrationNew(
+                                props.body.id,
+                                router,
+                                props.closeHandler
+                            )
                         )
                         if (result) {
                             if (result.openedGateway) {
@@ -498,6 +502,7 @@ const Modal = (props) => {
                     )}
                 </div>
             </div>
+            {aadharModal}
         </React.StrictMode>
     )
 }

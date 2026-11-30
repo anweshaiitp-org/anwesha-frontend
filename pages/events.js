@@ -140,6 +140,7 @@ const Events = () => {
     const [events, setEvents] = useState([])
     const [specialEvents, setSpecialEvents] = useState([])
     const [filteredEvents, setFilteredEvents] = useState([]) // Manages the filtered events
+    const [subEvents, setSubEvents] = useState([])
     const [loading, setLoading] = useState(true)
 
     const makePosterUrl = (url) => {
@@ -178,8 +179,10 @@ const Events = () => {
                     poster_url: makePosterUrl(ev.poster_url || ev.poster || ev.poster_file),
                     name: ev.name || ev["Event Name"] || '',
                 }))
-                setEvents(normalized)
-                setFilteredEvents(normalized)
+                const topLevel = normalized.filter((ev) => !ev.parent_event_id)
+                setEvents(topLevel)
+                setFilteredEvents(topLevel)
+                setSubEvents(normalized.filter((ev) => ev.parent_event_id))
 
                 const specialRes = await fetch(`${host}/events/special`, {
                     method: 'GET',
@@ -193,7 +196,7 @@ const Events = () => {
                     poster_url: makePosterUrl(ev.poster_url || ev.poster || ev.poster_file),
                     name: ev.name || ev["Event Name"] || '',
                 }))
-                setSpecialEvents(normalizedSpecial)
+                setSpecialEvents(normalizedSpecial.filter((ev) => !ev.parent_event_id))
             } catch (e) {
                 console.error('Failed to fetch events', e)
                 setEvents([])
@@ -221,8 +224,14 @@ const Events = () => {
             setSearchResults([])
         } else {
             setIsSearching(true)
+            const needle = query.toLowerCase()
+            const matchingParents = new Set(
+                subEvents
+                    .filter((sub) => (sub.name || '').toLowerCase().includes(needle))
+                    .map((sub) => sub.parent_event_id)
+            )
             const results = events.filter((event) =>
-                (event.name || '').toLowerCase().includes(query.toLowerCase())
+                (event.name || '').toLowerCase().includes(needle) || matchingParents.has(event.id)
             )
             setSearchResults(results)
         }
