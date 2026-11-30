@@ -4,6 +4,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { toast, ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import LeaderGateway from '../../components/Fest/LeaderGateway'
 
 const API_BASE = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -226,6 +227,10 @@ export default function CustomFormRegistrationPage() {
             setIsSubmitting(false)
             setUploadStep('')
         }
+    }
+
+    if (!formLoading && !loadError && formData && ['GROUP', 'CONTINGENT'].includes(formData.form_type)) {
+        return <LeaderGateway form={formData} />
     }
 
     return (

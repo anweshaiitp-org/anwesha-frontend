@@ -8,6 +8,7 @@ import { ToastContainer, toast } from 'react-toastify'
 import { AuthContext } from '../authContext'
 import 'react-toastify/dist/ReactToastify.css'
 import Image from 'next/image'
+import { safeInternalPath } from '../../lib/api'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -115,15 +116,20 @@ const UserLoginForm = () => {
                     theme: 'light',
                 })
 
-                const callbackUrl =
+                const callbackUrl = safeInternalPath(
                     router.query.callbackUrl ||
                     router.query.redirect ||
-                    router.query.returnUrl ||
+                    router.query.returnUrl,
                     '/profile'
+                )
+                const mustChangePassword = Boolean(data.user?.must_change_password)
+                const destination = mustChangePassword
+                    ? `/set-password?callbackUrl=${encodeURIComponent(callbackUrl)}`
+                    : callbackUrl
 
                 setTimeout(() => {
                     context.getUser()
-                    router.push(callbackUrl)
+                    router.push(destination)
                 }, 150)
 
                 return

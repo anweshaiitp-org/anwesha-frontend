@@ -5,6 +5,9 @@ import MyEvents from '../components/Profile/myEvents'
 import IdSubmissionCard from '../components/Profile/IdSubmissionCard'
 import MyAccommodation from '../components/Accommodation/MyAccommodation'
 import MyMerch from '../components/Profile/myMerch'
+import FestPassCard from '../components/Profile/FestPassCard'
+import { useRouter } from 'next/router'
+import { genderLabel, normalizeGender } from '../lib/fest'
 import Head from 'next/head'
 import styles from '../styles/profile.module.css'
 
@@ -22,6 +25,7 @@ const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
 function Profile() {
     const userData = useContext(AuthContext)
+    const router = useRouter()
 
 
     const [tabIndex, setTabIndex] = useState(0)
@@ -65,10 +69,18 @@ function Profile() {
                 phone_number: profDetails.phone_number || '',
                 collage_name: profDetails.collage_name || profDetails.college_name || '',
                 dob: profDetails.dob || '',
-                gender: profDetails.gender || ''
+                gender: normalizeGender(profDetails.gender)
             })
         }
     }, [showEditProfile, profDetails])
+
+    useEffect(() => {
+        if (!router.isReady || !router.query.edit || !profDetails?.user_id) return
+        if (profDetails.id_card_status !== 'VERIFIED') setShowEditProfile(true)
+        const rest = { ...router.query }
+        delete rest.edit
+        router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true })
+    }, [router, router.isReady, router.query.edit, profDetails?.user_id, profDetails?.id_card_status])
 
 
     
@@ -430,13 +442,15 @@ function Profile() {
                         )}
                     </div>
 
+                    <FestPassCard />
+
                     <section className={ui.panel} aria-labelledby="profile-details-title">
                         <h2 id="profile-details-title" className={ui.sectionTitle}>Personal details</h2>
                         <dl className={ui.details}>
                             {[
                                 { label: 'Email', value: profDetails.email_id, Icon: Mail },
                                 { label: 'Mobile number', value: profDetails.phone_number, Icon: Phone },
-                                { label: 'Gender', value: profDetails.gender, Icon: User },
+                                { label: 'Gender', value: profDetails.gender ? genderLabel(profDetails.gender) : '', Icon: User },
                                 { label: 'Date of birth', value: profDetails.dob, Icon: Cake },
                                 { label: 'Institute / organisation', value: collegeName, Icon: Building2 },
                             ].map(({ label, value, Icon }) => (
@@ -804,9 +818,10 @@ function Profile() {
                                                 required
                                             >
                                                 <option value="" style={{ backgroundColor: '#141418', color: '#888' }}>Select Gender</option>
-                                                <option value="Male" style={{ backgroundColor: '#141418', color: '#fff' }}>Male</option>
-                                                <option value="Female" style={{ backgroundColor: '#141418', color: '#fff' }}>Female</option>
-                                                <option value="Other" style={{ backgroundColor: '#141418', color: '#fff' }}>Other</option>
+                                                <option value="MALE" style={{ backgroundColor: '#141418', color: '#fff' }}>Male</option>
+                                                <option value="FEMALE" style={{ backgroundColor: '#141418', color: '#fff' }}>Female</option>
+                                                <option value="OTHER" style={{ backgroundColor: '#141418', color: '#fff' }}>Other</option>
+                                                <option value="PREFER_NOT_TO_SAY" style={{ backgroundColor: '#141418', color: '#fff' }}>Prefer not to say</option>
                                             </select>
                                         </div>
 

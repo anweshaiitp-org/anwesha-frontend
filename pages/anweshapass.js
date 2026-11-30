@@ -3,7 +3,7 @@ import styles from '../styles/anweshapass.module.css'
 import Image from 'next/image'
 import { AuthContext } from '../components/authContext'
 import { useRouter } from 'next/router.js'
-import { proniteRegistration } from '../components/Event Registration/proniteRegistration'
+import Link from 'next/link'
 
 const ImageWithText = ({ url, title, body, divRef, active, style }) => {
     return (
@@ -353,21 +353,6 @@ function Anweshapass() {
         setEventActiveImageIndexPrevDir(true);
         setEventActiveImageIndex((eventActiveImageIndex === pseudoEventImage.length - 1) ? 0 : (eventActiveImageIndex + 1))
     }
-    function handlefestpass() {
-        alert("Online registrations closed")
-        // if (userData.isAuth) {
-        //     setisloading(true);
-        //     proniteRegistration('FESTPASS',
-        //         userData.state.user.email_id,
-        //         userData.state.user.phone_number,
-        //         userData.state.user.anwesha_id,
-        //         userData.state.user.user_type,
-        //         setisloading,
-        //         router)
-        // } else {
-        //     router.push('/userLogin')
-        // }
-    }
     return (
         // <div className={styles.parentContainer}>
         //     {/* <h1 className={styles.heading}>AnweshaPass</h1>
@@ -457,7 +442,7 @@ function Anweshapass() {
                 <div className={styles.passcontainer_body}>
 
                     <div>
-                        <h2>Anwesha 2026 FESTIVAL Passes</h2>
+                        <h2>Anwesha 2027 FESTIVAL Passes</h2>
                         <h3>STEP INTO THE REVERIE</h3>
                     </div>
                     <p>
@@ -486,14 +471,14 @@ function Anweshapass() {
                                 <div className={styles.tshirt_blue} />
                             </div>
                             <div className={styles.passcontainer_button} >
-                                <button
+                                <Link
+                                    href="/passes"
                                     className={styles.register_button}
-                                    disabled
-                                    style={{ opacity: 1, cursor: 'not-allowed', pointerEvents: 'none' }}
+                                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                                 >
-                                    CLOSED
-                                </button>
-                                <div className={styles.event_dates}><p>for 6th, 7th, and 8th Feb</p></div>
+                                    GET PASSES
+                                </Link>
+                                <div className={styles.event_dates}><p>1-day, 2-day and 3-day passes</p></div>
                                 {/* <div className={styles.earlybird}><p>💀 Early Bird Offer ! Till 6 Feb 11:59 PM 💀</p></div>
                             <div className={styles.earlybird1} style={{ fontSize: '18px' }}><p>Prices will be ₹949 after</p></div>*/}
                             </div>
@@ -588,7 +573,7 @@ function Anweshapass() {
 
                     </div>
                     <p>
-                        Prepare for a sonic explosion as three musical titans collide on the Anwesha stage! Experience the heart-tugging romance of Darshan Raval, the electric versatility of Nikhita Gandhi, and the raw, revolutionary energy of Chaar Diwari all in one place. From soulful Bollywood ballads to underground anthems, this isn't just a concert—it's a genre-bending journey you cannot miss. Join the crowd, feel the bass, and witness the biggest musical blockbuster of the year.
+                        Prepare for a sonic explosion as three musical titans collide on the Anwesha stage! Experience the heart-tugging romance of Darshan Raval, the electric versatility of Nikhita Gandhi, and the raw, revolutionary energy of Chaar Diwari all in one place. From soulful Bollywood ballads to underground anthems, this isn&apos;t just a concert—it&apos;s a genre-bending journey you cannot miss. Join the crowd, feel the bass, and witness the biggest musical blockbuster of the year.
                         {/* Dive into sonic bliss at our Melody night. Let DJs weave exhilarating beats on the dance floor, creating an unforgettable experience of pulsating rhythms. Join us for an immersive night of electronic enchantment with vibrant lights, energetic beats, and contagious energy. */}
                     </p>
                 </div>

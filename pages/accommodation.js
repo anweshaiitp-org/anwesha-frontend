@@ -1,13 +1,11 @@
-import React, { useState, useEffect, useContext, useCallback } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import Head from 'next/head'
+import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { AuthContext } from '../components/authContext'
-import MyAccommodation, { hasActiveAccommodation } from '../components/Accommodation/MyAccommodation'
-import { toast } from 'react-toastify'
+import MyAccommodation from '../components/Accommodation/MyAccommodation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ButtonLoader } from '../components/Loader'
-
-const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
+import { api } from '../lib/api'
 
 /* ------------------------------------------------------------------ */
 /* Styles                                                              */
@@ -636,6 +634,64 @@ textarea.ac-input { resize: vertical; min-height: 96px; line-height: 1.5; }
     .ac-receipt { padding: 4px 18px; }
 }
 
+.ac-steps { list-style: none; margin: 22px 0 0; padding: 0; counter-reset: ac-step; }
+.ac-steps li {
+    position: relative;
+    padding: 14px 0 14px 46px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 15px;
+    line-height: 1.55;
+}
+.ac-steps li::before {
+    counter-increment: ac-step;
+    content: counter(ac-step);
+    position: absolute;
+    left: 0;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+}
+.ac-steps strong { color: #ffffff; }
+
+.ac-variants { display: grid; gap: 14px; margin: 28px 0; }
+.ac-variant {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.ac-variant h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: #ffffff; }
+.ac-variant p { margin: 0; color: rgba(255, 255, 255, 0.7); font-size: 14px; }
+.ac-variant .ac-price { font-size: 22px; font-weight: 800; color: #ffffff; }
+.ac-beds { margin-top: 6px !important; font-size: 13px !important; color: #8ee6b0 !important; }
+.ac-note {
+    margin: 0 0 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 14px;
+    line-height: 1.55;
+}
+.ac-note strong { color: #ffffff; }
+.ac-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+.ac-cta a { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+
 @media (prefers-reduced-motion: reduce) {
     .ac-page *, .ac-page *::before, .ac-page *::after {
         transition: none !important;
@@ -685,286 +741,75 @@ const PinIcon = () => (
         <circle cx="12" cy="9.5" r="2.5" />
     </svg>
 )
-const CheckBig = () => (
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
-)
-const CloseIcon = () => (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
-        <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-)
-
 const features = [
-    { icon: <BedIcon />, title: 'Hostel stays', text: 'Clean, secure, separate hostels for male and female attendees.' },
-    { icon: <DiningIcon />, title: 'Dining', text: 'Wholesome campus mess meals with an optional add-on.' },
+    { icon: <BedIcon />, title: 'Hostel stays', text: 'Clean, secure, separate stays for male and female attendees.' },
+    { icon: <DiningIcon />, title: 'Dining', text: 'Wholesome campus mess meals are available during the fest.' },
     { icon: <ShieldIcon />, title: 'Campus security', text: 'Round-the-clock security and a hospitality helpdesk.' },
     { icon: <PinIcon />, title: 'Walk to every arena', text: 'Competition stages and lecture halls are minutes away.' },
 ]
 
 const rules = [
-    'All group members must be registered participants of Anwesha 2027.',
+    'Every guest needs a valid Anwesha 2027 fest pass.',
     'Carry a valid government photo ID or college ID card to the reporting desk.',
-    'Rooms are confirmed once payment clears before the deadline.',
+    'Your bed is confirmed as soon as your payment clears, and your room shows in your profile.',
     'Following IIT Patna campus rules is mandatory.',
 ]
 
-/* ------------------------------------------------------------------ */
-/* Small components                                                    */
-/* ------------------------------------------------------------------ */
-function Stepper({ id, value, onChange }) {
-    const n = parseInt(value, 10) || 0
+const STAY_DETAILS = {
+    BASIC: { name: 'Basic stay', summary: 'Shared common hall, separate for men and women' },
+    PRO: { name: 'Pro stay', summary: 'Two-bed room' },
+}
+
+function StayVariants({ catalog, loading }) {
+    if (loading) return <p className="ac-note">Checking availability…</p>
+    const variants = catalog?.accommodation?.on_sale ? catalog.accommodation.variants || [] : []
+    if (variants.length === 0) {
+        return (
+            <p className="ac-note">
+                <strong>Stay booking opens soon.</strong> Once it opens, you can add a bed while buying your fest pass.
+            </p>
+        )
+    }
     return (
-        <div className="ac-stepper">
-            <button type="button" aria-label="Decrease" onClick={() => onChange(Math.max(0, n - 1))}>
-                −
-            </button>
-            <input
-                id={id}
-                type="number"
-                min="0"
-                value={value}
-                onChange={(e) => onChange(e.target.value)}
-                required
-            />
-            <button type="button" aria-label="Increase" onClick={() => onChange(n + 1)}>
-                +
-            </button>
+        <div className="ac-variants">
+            {variants.map((variant) => {
+                const copy = STAY_DETAILS[variant.variant] || { name: variant.label, summary: '' }
+                return (
+                    <div key={variant.variant} className="ac-variant">
+                        <div>
+                            <h3>{copy.name}</h3>
+                            <p>{copy.summary}{copy.summary ? ' · ' : ''}all 3 days</p>
+                            <p className="ac-beds">
+                                Beds left: {variant.available?.MALE ?? 0} for men · {variant.available?.FEMALE ?? 0} for women
+                            </p>
+                        </div>
+                        <span className="ac-price">₹{Number(variant.price || 0).toLocaleString('en-IN')}</span>
+                    </div>
+                )
+            })}
         </div>
     )
 }
 
-/* ------------------------------------------------------------------ */
-/* Page                                                                */
-/* ------------------------------------------------------------------ */
 export default function AccommodationPage() {
     const router = useRouter()
     const authContext = useContext(AuthContext)
-    const user = authContext?.state?.user
     const isAuth = authContext?.isAuth
     const reduce = useReducedMotion()
+    const [catalog, setCatalog] = useState(null)
+    const [catalogLoading, setCatalogLoading] = useState(true)
 
-    // Form states
-    const [leadId, setLeadId] = useState('')
-    const [groupMembers, setGroupMembers] = useState([])
-    const [newMemberInput, setNewMemberInput] = useState('')
-    const [gender, setGender] = useState('Male')
-    const [totalMales, setTotalMales] = useState(1)
-    const [totalFemales, setTotalFemales] = useState(0)
-    const [fromDate, setFromDate] = useState('2027-02-15')
-    const [toDate, setToDate] = useState('2027-02-18')
-    const [messAddons, setMessAddons] = useState(false)
-    const [reason, setReason] = useState('')
-
-    // UI states
-    const [loading, setLoading] = useState(false)
-    const [errorMessage, setErrorMessage] = useState('')
-    const [submissionSuccess, setSubmissionSuccess] = useState(null)
-    const [accRefreshKey, setAccRefreshKey] = useState(0)
-    const [hasActiveRequest, setHasActiveRequest] = useState(false)
-
-    const handleAccommodationLoaded = useCallback((requests) => {
-        setHasActiveRequest(hasActiveAccommodation(requests))
+    useEffect(() => {
+        let active = true
+        api.get('/fest/catalog', { auth: false }).then((result) => {
+            if (!active) return
+            if (result.ok) setCatalog(result.data.catalog)
+            setCatalogLoading(false)
+        })
+        return () => {
+            active = false
+        }
     }, [])
-
-    useEffect(() => {
-        if (submissionSuccess) setAccRefreshKey((key) => key + 1)
-    }, [submissionSuccess])
-
-    useEffect(() => {
-        if (user?.anwesha_id) {
-            setLeadId(user.anwesha_id)
-            if (user.gender === 'Female') {
-                setGender('Female')
-                setTotalMales(0)
-                setTotalFemales(1)
-            } else {
-                setGender('Male')
-                setTotalMales(1)
-                setTotalFemales(0)
-            }
-        }
-    }, [user])
-
-    const handleGenderChange = (selected) => {
-        setGender(selected)
-        const totalPeople = 1 + groupMembers.length
-        if (selected === 'Female') {
-            setTotalFemales(totalPeople)
-            setTotalMales(0)
-        } else {
-            setTotalMales(totalPeople)
-            setTotalFemales(0)
-        }
-    }
-
-    const handleAddMember = () => {
-        setErrorMessage('')
-        const trimmed = newMemberInput.trim().toUpperCase()
-        if (!trimmed) return
-
-        const currentLead = leadId || user?.anwesha_id
-        if (trimmed === currentLead) {
-            setErrorMessage('Lead Anwesha ID is already included.')
-            toast.warning('Lead Anwesha ID is already included')
-            return
-        }
-
-        if (groupMembers.includes(trimmed)) {
-            setErrorMessage(`Anwesha ID ${trimmed} is already in the group list.`)
-            toast.warning(`Member ${trimmed} already added`)
-            return
-        }
-
-        const updated = [...groupMembers, trimmed]
-        setGroupMembers(updated)
-        setNewMemberInput('')
-
-        // Auto-adjust counts based on selected gender
-        const totalPeople = 1 + updated.length
-        if (gender === 'Female') {
-            setTotalFemales(totalPeople)
-            setTotalMales(0)
-        } else {
-            setTotalMales(totalPeople)
-            setTotalFemales(0)
-        }
-    }
-
-    const handleRemoveMember = (idxToRemove) => {
-        setErrorMessage('')
-        const updated = groupMembers.filter((_, idx) => idx !== idxToRemove)
-        setGroupMembers(updated)
-
-        const totalPeople = 1 + updated.length
-        if (gender === 'Female') {
-            setTotalFemales(totalPeople)
-            setTotalMales(0)
-        } else {
-            setTotalMales(totalPeople)
-            setTotalFemales(0)
-        }
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        setErrorMessage('')
-
-        if (!isAuth && !authContext?.token) {
-            setErrorMessage('Please login with your Anwesha account to request accommodation.')
-            toast.error('Authentication required')
-            return
-        }
-
-        const activeLead = (leadId || user?.anwesha_id || '').trim().toUpperCase()
-        if (!activeLead) {
-            setErrorMessage('Lead Anwesha ID is required.')
-            toast.error('Lead Anwesha ID is required')
-            return
-        }
-
-        const allMembers = [activeLead, ...groupMembers]
-        const males = gender === 'Female' ? 0 : allMembers.length
-        const females = gender === 'Female' ? allMembers.length : 0
-
-        if (males < 0 || females < 0) {
-            setErrorMessage('Male and female counts cannot be negative.')
-            toast.error('Invalid member counts')
-            return
-        }
-
-        if (males + females !== allMembers.length) {
-            const msg = `Sum of Males (${males}) + Females (${females}) = ${males + females}, but you have ${allMembers.length} group member(s) listed (1 Lead + ${groupMembers.length} additional). Please match the counts.`
-            setErrorMessage(msg)
-            toast.error('Member counts do not match group list')
-            return
-        }
-
-        if (!fromDate || !toDate) {
-            setErrorMessage('Please select both check-in and check-out dates.')
-            toast.error('Dates are required')
-            return
-        }
-
-        const start = new Date(fromDate)
-        const end = new Date(toDate)
-        if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-            setErrorMessage('Invalid check-in or check-out date selected.')
-            toast.error('Invalid date format')
-            return
-        }
-
-        if (start >= end) {
-            setErrorMessage('Check-out date must be strictly after the check-in date.')
-            toast.error('Check-out date must be after check-in date')
-            return
-        }
-
-        setLoading(true)
-        try {
-            const authHeaders = authContext?.getAuthHeaders ? authContext.getAuthHeaders() : {}
-            const token = authContext?.token || (typeof window !== 'undefined' ? localStorage.getItem('token') : null)
-
-            const res = await fetch(`${host}/accommodation/request`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                    ...authHeaders,
-                },
-                body: JSON.stringify({
-                    group_members: allMembers,
-                    total_males: males,
-                    total_females: females,
-                    from_date: start.toISOString(),
-                    to_date: end.toISOString(),
-                    mess_addons: Boolean(messAddons),
-                    reason: reason.trim() || undefined,
-                }),
-            })
-
-            const data = await res.json().catch(() => ({}))
-
-            if (res.status === 201 || (res.ok && data.success)) {
-                toast.success('Accommodation request submitted successfully!')
-                setSubmissionSuccess({
-                    id: data.request_id || data.id || 'Submitted',
-                    status: data.status || 'REQUESTED',
-                    group_members: allMembers,
-                    total_males: males,
-                    total_females: females,
-                    from_date: fromDate,
-                    to_date: toDate,
-                    mess_addons: Boolean(messAddons),
-                })
-            } else {
-                const apiError = data.message || data.error || (res.status === 401 ? 'Your session has expired. Please login again.' : 'Failed to submit accommodation request.')
-                setErrorMessage(apiError)
-                toast.error(apiError)
-            }
-        } catch (err) {
-            console.error('[Accommodation Error]', err)
-            const netError = 'Network error or server unavailable. Please try again in a moment.'
-            setErrorMessage(netError)
-            toast.error(netError)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    /* ---------- derived values for the live summary ---------- */
-    const groupSize = 1 + groupMembers.length
-    const malesN = gender === 'Female' ? 0 : groupSize
-    const femalesN = gender === 'Female' ? groupSize : 0
-    const countsMatch = true
-
-    const startD = new Date(fromDate)
-    const endD = new Date(toDate)
-    const nights =
-        !isNaN(startD.getTime()) && !isNaN(endD.getTime())
-            ? Math.round((endD - startD) / 86400000)
-            : 0
 
     const fadeUp = (delay = 0) => ({
         initial: reduce ? { opacity: 0 } : { opacity: 0, y: 22 },
@@ -977,284 +822,91 @@ export default function AccommodationPage() {
             <style dangerouslySetInnerHTML={{ __html: css }} />
             <Head>
                 <title>Accommodation | Anwesha 2027</title>
-                <meta name="description" content="Request on-campus hostel stay and accommodation at IIT Patna for Anwesha 2027" />
+                <meta name="description" content="Book an on-campus stay at IIT Patna for Anwesha 2027 together with your fest pass." />
             </Head>
 
-            {/* Hero */}
             <header className="ac-hero">
                 <motion.h1 {...fadeUp(0)}>Fest Accommodation</motion.h1>
                 <motion.p {...fadeUp(0.1)}>
-                    Safe and comfortable on-campus hostel lodging inside IIT Patna for registered fest participants.
+                    Stay on campus at IIT Patna for all three days of Anwesha. Beds are now booked together with your fest pass.
                 </motion.p>
                 <motion.hr className="ac-hero-rule" {...fadeUp(0.2)} />
             </header>
 
             <main className="ac-main">
-                {/* Not signed in */}
-                {!isAuth && (
-                    <motion.div className="ac-login" {...fadeUp(0.25)}>
-                        <div>
-                            <h3>Sign in to continue</h3>
-                            <p>You need your Anwesha account to submit an accommodation request.</p>
-                        </div>
-                        <button type="button" className="ac-btn-primary ac-inline" onClick={() => router.push(`/userLogin?callbackUrl=${encodeURIComponent(router.asPath)}`)}>
-                            Sign in or register
-                        </button>
-                    </motion.div>
-                )}
-
                 {isAuth && (
                     <MyAccommodation
                         getAuthHeaders={authContext?.getAuthHeaders}
                         highlightId={typeof router.query.request === 'string' ? router.query.request : undefined}
-                        refreshKey={accRefreshKey}
-                        onLoaded={handleAccommodationLoaded}
                     />
                 )}
 
-                {submissionSuccess ? (
-                    /* ---------------- Success ---------------- */
-                    <motion.div className="ac-success" {...fadeUp(0)}>
-                        <div className="ac-check">
-                            <CheckBig />
-                        </div>
-                        <h2>Request submitted</h2>
-                        <p>Your accommodation request is received. Once our team allots a room, you will get an email with a payment link. You can also pay from this page.</p>
-
-                        <div className="ac-receipt">
-                            <ul className="ac-summary">
-                                <li><span>Request ID</span><span>{submissionSuccess.id}</span></li>
-                                <li><span>Status</span><span><span className="ac-pill">{submissionSuccess.status}</span></span></li>
-                                <li><span>Dates</span><span>{submissionSuccess.from_date} to {submissionSuccess.to_date}</span></li>
-                                <li><span>Group</span><span>{submissionSuccess.total_males} male, {submissionSuccess.total_females} female</span></li>
-                                <li><span>Mess meal add-on</span><span>{submissionSuccess.mess_addons ? 'Included' : 'Not included'}</span></li>
-                            </ul>
+                <div className="ac-grid">
+                    <motion.div {...fadeUp(0.25)}>
+                        <div className="ac-form-head">
+                            <h2>How to book a bed</h2>
+                            <p>There is no separate accommodation request any more. Add a stay while buying your pass and your bed is confirmed the moment payment clears.</p>
                         </div>
 
-                        <div className="ac-actions">
-                            <button type="button" className="ac-btn-primary ac-inline" onClick={() => router.push('/profile')}>
-                                Go to profile
-                            </button>
+                        <ol className="ac-steps">
+                            <li>
+                                <strong>Pick a fest pass</strong> for 1, 2 or all 3 days.
+                            </li>
+                            <li>
+                                <strong>Add a Basic or Pro stay.</strong> Every stay covers all 3 days at a flat price.
+                            </li>
+                            <li>
+                                <strong>Pay online.</strong> Your stay and room number appear in your profile.
+                            </li>
+                        </ol>
+
+                        <StayVariants catalog={catalog} loading={catalogLoading} />
+
+                        <p className="ac-note">
+                            <strong>Already have a pass?</strong> You can add a stay on its own from the passes page. Beds are allotted by gender, so make sure your profile says Male or Female.
+                        </p>
+                        <p className="ac-note">
+                            <strong>Coming with your college contingent or a group?</strong> Your leader books passes and beds for everyone from their leader portal.
+                        </p>
+
+                        <div className="ac-cta">
+                            <Link href="/passes" className="ac-btn-primary ac-inline">
+                                Book pass and stay
+                            </Link>
+                            {!isAuth && (
+                                <Link href={`/userLogin?callbackUrl=${encodeURIComponent('/passes')}`} className="ac-btn-outline">
+                                    Sign in
+                                </Link>
+                            )}
                         </div>
                     </motion.div>
-                ) : isAuth && hasActiveRequest ? null : (
-                    <div className="ac-grid">
-                        {/* ---------------- Form ---------------- */}
-                        <motion.div {...fadeUp(0.3)}>
-                            <div className="ac-form-head">
-                                <h2>Accommodation form</h2>
-                                <p>Tell us who is coming and when. We will take care of the rooms.</p>
-                            </div>
 
-                            {errorMessage && (
-                                <motion.div
-                                    className="ac-error"
-                                    role="alert"
-                                    initial={{ opacity: 0, y: -6 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                >
-                                    <span>
-                                        <strong>Error:</strong> {errorMessage}
-                                    </span>
-                                </motion.div>
-                            )}
-
-                            <form onSubmit={handleSubmit} style={{ marginTop: 22 }}>
-                                {/* Group */}
-                                <div className="ac-section">
-                                    <h3 className="ac-section-title">Your group</h3>
-
-                                    <div>
-                                        <label className="ac-label" htmlFor="ac-lead">Lead Anwesha ID *</label>
-                                        <input
-                                            id="ac-lead"
-                                            className="ac-input"
-                                            type="text"
-                                            value={leadId}
-                                            onChange={(e) => setLeadId(e.target.value.toUpperCase())}
-                                            placeholder="e.g. ANW1024"
-                                            required
-                                        />
-                                        <span className="ac-hint">The main applicant responsible for the group booking.</span>
-                                    </div>
-
-                                    {/* <div>
-                                        <label className="ac-label" htmlFor="ac-member">Additional group members (optional)</label>
-                                        <div className="ac-add-row">
-                                            <input
-                                                id="ac-member"
-                                                className="ac-input"
-                                                type="text"
-                                                value={newMemberInput}
-                                                onChange={(e) => setNewMemberInput(e.target.value.toUpperCase())}
-                                                placeholder="Member Anwesha ID"
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') {
-                                                        e.preventDefault()
-                                                        handleAddMember()
-                                                    }
-                                                }}
-                                            />
-                                            <button type="button" className="ac-btn-ghost" onClick={handleAddMember}>
-                                                + Add
-                                            </button>
-                                        </div>
-
-                                        {groupMembers.length > 0 && (
-                                            <div className="ac-chips">
-                                                {groupMembers.map((mId, idx) => (
-                                                    <span className="ac-chip" key={mId}>
-                                                        {mId}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleRemoveMember(idx)}
-                                                            aria-label={`Remove ${mId}`}
-                                                            title="Remove member"
-                                                        >
-                                                            <CloseIcon />
-                                                        </button>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div> */}
-                                </div>
-
-                                {/* Gender selection */}
-                                <div className="ac-section">
-                                    <h3 className="ac-section-title">Gender *</h3>
-                                    <div className="ac-gender-group" role="radiogroup" aria-label="Select gender">
-                                        <label className={`ac-gender-option ${gender === 'Male' ? 'selected' : ''}`}>
-                                            <input
-                                                type="radio"
-                                                name="gender"
-                                                value="Male"
-                                                checked={gender === 'Male'}
-                                                onChange={() => handleGenderChange('Male')}
-                                            />
-                                            <span className="ac-gender-label">Male</span>
-                                        </label>
-                                        <label className={`ac-gender-option ${gender === 'Female' ? 'selected' : ''}`}>
-                                            <input
-                                                type="radio"
-                                                name="gender"
-                                                value="Female"
-                                                checked={gender === 'Female'}
-                                                onChange={() => handleGenderChange('Female')}
-                                            />
-                                            <span className="ac-gender-label">Female</span>
-                                        </label>
-                                    </div>
-                                </div>
-
-                                {/* Stay */}
-                                <div className="ac-section">
-                                    <h3 className="ac-section-title">Your stay</h3>
-                                    <div className="ac-row-2">
+                    <motion.aside className="ac-aside" {...fadeUp(0.4)}>
+                        <section aria-label="What is included">
+                            <h3>What you get</h3>
+                            <ul className="ac-feature-list">
+                                {features.map((f) => (
+                                    <li key={f.title}>
+                                        <span className="ac-ico">{f.icon}</span>
                                         <div>
-                                            <label className="ac-label" htmlFor="ac-from">Check-in date *</label>
-                                            <input
-                                                id="ac-from"
-                                                className="ac-input"
-                                                type="date"
-                                                value={fromDate}
-                                                onChange={(e) => setFromDate(e.target.value)}
-                                                required
-                                            />
+                                            <strong>{f.title}</strong>
+                                            <span className="ac-desc">{f.text}</span>
                                         </div>
-                                        <div>
-                                            <label className="ac-label" htmlFor="ac-to">Check-out date *</label>
-                                            <input
-                                                id="ac-to"
-                                                className="ac-input"
-                                                type="date"
-                                                value={toDate}
-                                                min={fromDate || undefined}
-                                                onChange={(e) => setToDate(e.target.value)}
-                                                required
-                                            />
-                                        </div>
-                                    </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
 
-                                    {/* <label className="ac-switch" htmlFor="messAddonPage">
-                                        <span className="ac-switch-text">
-                                            <strong>Mess and dining meal add-on</strong>
-                                            <span>Wholesome campus meals during your stay</span>
-                                        </span>
-                                        <input
-                                            type="checkbox"
-                                            id="messAddonPage"
-                                            checked={messAddons}
-                                            onChange={(e) => setMessAddons(e.target.checked)}
-                                        />
-                                        <span className="ac-track" aria-hidden="true" />
-                                    </label> */}
-                                </div>
-
-                                {/* Notes */}
-                                <div className="ac-section">
-                                    <h3 className="ac-section-title">Purpose of stay</h3>
-                                    <div>
-                                        <label className="ac-label" htmlFor="ac-reason">Registered events or purpose (optional)</label>
-                                        <textarea
-                                            id="ac-reason"
-                                            className="ac-input"
-                                            value={reason}
-                                            onChange={(e) => setReason(e.target.value)}
-                                            placeholder="e.g. Participating in RoboWars, Syngeny Dance, Pro-Nites"
-                                            rows={3}
-                                        />
-                                    </div>
-                                </div>
-
-                                <button type="submit" className="ac-btn-primary" disabled={loading}>
-                                    <ButtonLoader loading={loading} label="Submitting request">
-                                        Submit accommodation request
-                                    </ButtonLoader>
-                                </button>
-                            </form>
-                        </motion.div>
-
-                        {/* ---------------- Aside ---------------- */}
-                        <motion.aside className="ac-aside" {...fadeUp(0.4)}>
-                            <section aria-label="Request summary">
-                                <h3>Your request</h3>
-                                <ul className="ac-summary">
-                                    <li><span>Group size</span><span>{groupSize} {groupSize === 1 ? 'person' : 'people'}</span></li>
-                                    <li><span>Gender</span><span>{gender}</span></li>
-                                    <li><span>Check-in</span><span>{fromDate || '-'}</span></li>
-                                    <li><span>Check-out</span><span>{toDate || '-'}</span></li>
-                                    <li><span>Duration</span><span>{nights > 0 ? `${nights} ${nights === 1 ? 'night' : 'nights'}` : '-'}</span></li>
-                                    <li><span>Mess add-on</span><span>{messAddons ? 'Included' : 'Not included'}</span></li>
-                                </ul>
-                            </section>
-
-                            <section aria-label="What is included">
-                                <h3>What you get</h3>
-                                <ul className="ac-feature-list">
-                                    {features.map((f) => (
-                                        <li key={f.title}>
-                                            <span className="ac-ico">{f.icon}</span>
-                                            <div>
-                                                <strong>{f.title}</strong>
-                                                <span className="ac-desc">{f.text}</span>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </section>
-
-                            <section aria-label="Guidelines">
-                                <h3>Before you arrive</h3>
-                                <ul className="ac-rules">
-                                    {rules.map((r) => (
-                                        <li key={r}>{r}</li>
-                                    ))}
-                                </ul>
-                            </section>
-                        </motion.aside>
-                    </div>
-                )}
+                        <section aria-label="Guidelines">
+                            <h3>Before you arrive</h3>
+                            <ul className="ac-rules">
+                                {rules.map((r) => (
+                                    <li key={r}>{r}</li>
+                                ))}
+                            </ul>
+                        </section>
+                    </motion.aside>
+                </div>
             </main>
         </div>
     )

@@ -727,7 +727,7 @@ const IndexPage = () => {
                 })
                 const data = await res.json()
                 const eventList = data.events || data || []
-                setEvents(eventList)
+                setEvents(Array.isArray(eventList) ? eventList.filter((event) => !event.parent_event_id) : eventList)
 
                 const specialRes = await fetch(`${host}/events/special`, {
                     method: 'GET',
@@ -736,7 +736,7 @@ const IndexPage = () => {
                 const specialData = await specialRes.json()
                 const specialList = specialData.events || specialData.special_events ||
                     specialData.specialEvents || specialData.data || specialData || []
-                setSpecialEvents(Array.isArray(specialList) ? specialList : [])
+                setSpecialEvents(Array.isArray(specialList) ? specialList.filter((event) => !event.parent_event_id) : [])
             } catch (e) {
                 console.log('Failed to fetch')
             } finally {
