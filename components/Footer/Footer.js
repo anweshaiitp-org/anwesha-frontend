@@ -7,6 +7,8 @@ import clsx from "clsx";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import styles from "./Footer.module.css";
+import { useFestCatalog } from "../../lib/useFestCatalog";
+import { LiveBadge } from "../Fest/festive";
 
 const socials = [
   { label: "Instagram", href: "https://www.instagram.com/anwesha_iitpatna/", Icon: FaInstagram },
@@ -22,7 +24,8 @@ const linkGroups = [
       { label: "Events", href: "/events" },
       { label: "Multicity", href: "/all-multicity" },
       { label: "Gallery", href: "/gallery" },
-      { label: "Get Passes", href: "/anweshapass" },
+      { label: "Get Passes", href: "/anweshapass", live: true },
+      { label: "College Contingents", href: "/anweshapass#teams" },
     ],
   },
   {
@@ -38,6 +41,7 @@ const linkGroups = [
 
 const Footer = () => {
   const isCA_page = usePathname() === "/campus-ambassador";
+  const { passesLive } = useFestCatalog();
 
   return (
     <footer className={clsx(styles.footer, isCA_page && "w-[100vw]")}>
@@ -69,7 +73,10 @@ const Footer = () => {
               <ul>
                 {group.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href}>{link.label}</Link>
+                    <Link href={link.href}>
+                      {link.label}
+                      {link.live && passesLive && <LiveBadge className="ml-2 align-middle" />}
+                    </Link>
                   </li>
                 ))}
               </ul>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BedDouble, CheckCircle2, Crown, FileText, Ticket, Users } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { api } from '../../lib/api'
-import { ENTITLEMENT_STATUS, FORM_TYPE_LABEL, describeDays, genderLabel, passName, stayName } from '../../lib/fest'
+import { ENTITLEMENT_STATUS, FORM_TYPE_LABEL, PAY_LATER_NOTE, describeDays, genderLabel, passName, stayDescription, stayName } from '../../lib/fest'
 import AadharUploadModal from '../Fest/AadharUploadModal'
 import { Alert, Badge, Button, ButtonLink, Spinner } from '../Fest/ui'
 import ui from '../../styles/profile-page.module.css'
@@ -36,7 +36,7 @@ function PassBlock({ pass, source }) {
             <Block icon={Ticket} title="Fest pass">
                 <p className="text-base font-semibold text-white">No fest pass yet</p>
                 <p className="text-sm text-[#d6cce3]">Get a 1-day, 2-day or 3-day pass to enter the fest.</p>
-                <ButtonLink href="/passes" size="sm" className="mt-auto self-start">
+                <ButtonLink href="/anweshapass#passes" size="sm" className="mt-auto self-start">
                     Get a pass
                 </ButtonLink>
             </Block>
@@ -64,9 +64,7 @@ function PassBlock({ pass, source }) {
             </ul>
             <p className="text-sm text-[#d6cce3]">Valid for {describeDays(pass.valid_days)}</p>
             {source && <p className="text-xs text-[#a99bbb]">{SOURCE_LABEL[source] || source}</p>}
-            {pass.status === 'PAYMENT_DUE' && (
-                <Alert tone="warning">Your contingent leader still has to pay; entry is blocked until then.</Alert>
-            )}
+            {pass.status === 'PAYMENT_DUE' && <p className="text-xs text-amber-200">{PAY_LATER_NOTE}</p>}
             {pass.status === 'REVOKED' && <Alert tone="danger">This pass was revoked by the organisers. Please contact the registration desk.</Alert>}
             {pass.status === 'CANCELLED' && <Alert tone="info">This pass was cancelled. You can buy a new one from the passes page.</Alert>}
         </Block>
@@ -80,7 +78,7 @@ function StayBlock({ stay, hasPass }) {
                 <p className="text-base font-semibold text-white">No stay booked</p>
                 <p className="text-sm text-[#d6cce3]">On-campus beds cover all 3 days and are booked along with a pass.</p>
                 {hasPass && (
-                    <ButtonLink href="/passes" variant="secondary" size="sm" className="mt-auto self-start">
+                    <ButtonLink href="/anweshapass#stay" variant="secondary" size="sm" className="mt-auto self-start">
                         Add a stay
                     </ButtonLink>
                 )}
@@ -93,12 +91,13 @@ function StayBlock({ stay, hasPass }) {
                 <p className="text-xl font-bold text-white">{stayName(stay.variant, stay.label)}</p>
                 <StatusBadge status={stay.status} />
             </div>
-            <p className="text-sm text-[#d6cce3]">All 3 days{stay.gender ? ` · ${genderLabel(stay.gender)} block` : ''}</p>
             <p className="text-sm text-[#d6cce3]">
-                Room:{' '}
-                <span className="font-semibold text-white">{stay.room_number || 'Will be assigned before the fest'}</span>
+                {stayDescription(stay.variant, stay.label)}
+                {stay.gender ? ` · ${genderLabel(stay.gender)} block` : ''}
             </p>
-            {stay.status === 'PAYMENT_DUE' && <Alert tone="warning">Your bed is reserved but your leader still has to pay.</Alert>}
+            {stay.status === 'PAYMENT_DUE' && (
+                <p className="text-xs text-amber-200">Pay later (contingent): your bed is confirmed; your college settles the payment with the fest team.</p>
+            )}
         </Block>
     )
 }
@@ -202,7 +201,7 @@ export default function FestPassCard() {
                             tone="warning"
                             className="mb-4"
                             action={
-                                <ButtonLink href="/passes" size="sm">
+                                <ButtonLink href="/anweshapass#passes" size="sm">
                                     Complete payment
                                 </ButtonLink>
                             }

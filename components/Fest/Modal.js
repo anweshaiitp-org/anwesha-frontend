@@ -11,7 +11,7 @@ const SIZES = {
     xl: 'max-w-5xl',
 }
 
-export default function Modal({ open, onClose, title, description, children, footer, size = 'md', dismissible = true }) {
+export default function Modal({ open, onClose, title, description, children, footer, size = 'md', dismissible = true, banner }) {
     const titleId = useId()
     const descriptionId = useId()
     const panelRef = useRef(null)
@@ -80,6 +80,7 @@ export default function Modal({ open, onClose, title, description, children, foo
                     SIZES[size] || SIZES.md
                 )}
             >
+                {banner}
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
                     <div className="min-w-0">
                         <h2 id={titleId} className="text-lg font-bold">{title}</h2>
