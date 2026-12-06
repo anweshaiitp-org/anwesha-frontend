@@ -46,7 +46,8 @@ function OrderCard({ order, now, dueAt, onPay, onCancel, paying }) {
                     )}
                     {order.status === 'PAY_LATER' && (
                         <p className="mt-2 text-xs font-semibold text-sky-300">
-                            Members are registered. {dueAt ? `Pay by ${formatDateTime(dueAt)}.` : 'Pay before the fest.'} Entry is blocked until paid.
+                            Members are registered and their passes work at the gate on their valid days.{' '}
+                            {dueAt ? `Settle the payment by ${formatDateTime(dueAt)}.` : 'Your college settles the payment with the fest team.'}
                         </p>
                     )}
                 </div>

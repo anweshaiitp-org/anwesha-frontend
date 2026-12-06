@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { api, loginUrl } from '../../lib/api'
-import { ORDER_STATUS, formatDateTime, stayName, bedGenderNoun } from '../../lib/fest'
+import { ORDER_STATUS, formatDateTime, stayDescription, bedGenderNoun } from '../../lib/fest'
 import OrderBreakdown from './OrderBreakdown'
 import { Alert, Badge, ButtonLink, Spinner, cx } from './ui'
 
@@ -140,7 +140,7 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
     const stalled = Boolean(order) && (TERMINAL.includes(order.status) || order.fulfillment_state === 'FAILED' || (!polling && order.status !== 'PAID'))
     const isPortal = order && order.channel !== 'WEBSITE' && order.form_id
     const homeHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : '/profile'
-    const retryHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : '/passes'
+    const retryHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : '/anweshapass#passes'
 
     return (
         <section aria-labelledby="booking-title" aria-live="polite" className="space-y-5 text-left">
@@ -173,10 +173,9 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
 
             {order?.allocations?.length > 0 && order.channel === 'WEBSITE' && (
                 <ul className="space-y-1 text-sm text-[#c3b5cd]">
-                    {order.allocations.map((allocation) => (
-                        <li key={`${allocation.room_number}-${allocation.variant}`}>
-                            {stayName(allocation.variant)} for {bedGenderNoun(allocation.gender)} · room{' '}
-                            <span className="font-semibold text-[#f3ecf7]">{allocation.room_number}</span>
+                    {order.allocations.map((allocation, index) => (
+                        <li key={`${allocation.variant}-${allocation.gender}-${index}`}>
+                            {stayDescription(allocation.variant)} for {bedGenderNoun(allocation.gender)}
                         </li>
                     ))}
                 </ul>

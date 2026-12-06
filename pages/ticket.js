@@ -2,7 +2,9 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import styles from '../styles/ticket.module.css'
+import Link from 'next/link'
 import TicketSVG from '../components/TicketSVG'
+import FestPassTicket from '../components/FestPassTicket'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -181,7 +183,7 @@ function ErrorPanel({ error, onRetry }) {
                         Try again
                     </button>
                 )}
-                <a className={styles.btnGhost} href="/">Go to Anwesha</a>
+                <Link className={styles.btnGhost} href="/">Go to Anwesha</Link>
             </div>
         </div>
     )
@@ -235,15 +237,19 @@ function TicketPage() {
                     img.src = svgUrl
                 })
 
+                const box = svg.viewBox?.baseVal
+                const boxWidth = box?.width || 900
+                const boxHeight = box?.height || 380
+                const scale = 2160 / Math.max(boxWidth, boxHeight)
                 const canvas = document.createElement('canvas')
-                canvas.width = 1800
-                canvas.height = 760
+                canvas.width = Math.round(boxWidth * scale)
+                canvas.height = Math.round(boxHeight * scale)
                 const ctx = canvas.getContext('2d')
 
                 if (ctx) {
                     ctx.imageSmoothingEnabled = true
                     ctx.imageSmoothingQuality = 'high'
-                    ctx.drawImage(img, 0, 0, 1800, 760)
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
                     URL.revokeObjectURL(svgUrl)
 
                     const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -357,6 +363,7 @@ function TicketPage() {
     const ticketType = ticketData?.ticket_type || ticketData?.ticketType
     const scheme = resolveScheme(ticketType)
     const showTicket = ticketData && !loading && !error
+    const festPass = ticketData?.pass?.tier ? ticketData.pass : null
 
     return (
         <>
@@ -369,7 +376,7 @@ function TicketPage() {
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
                 <link
-                    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600&family=Playfair+Display:wght@800&family=Poppins:wght@500;600;700&family=Yatra+One&display=swap"
+                    href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=JetBrains+Mono:wght@600;700&family=Manrope:wght@600;700;800&family=Playfair+Display:wght@800&family=Poppins:wght@500;600;700&family=Yatra+One&display=swap"
                     rel="stylesheet"
                 />
             </Head>
@@ -395,16 +402,34 @@ function TicketPage() {
                                 Ticket verified
                             </div>
 
-                            <TicketFrame>
-                                <TicketSVG
-                                    ref={ticketSvgRef}
-                                    name={ticketData.name || 'Ticket holder'}
-                                    anweshaId={ticketData.anwesha_id || ticketData.anweshaId || 'N/A'}
-                                    college={ticketData.college}
-                                    scheme={scheme}
-                                    qrToken={token}
-                                />
-                            </TicketFrame>
+                            {festPass ? (
+                                <div className={styles.passFrame}>
+                                    <FestPassTicket
+                                        ref={ticketSvgRef}
+                                        name={ticketData.name || 'Ticket holder'}
+                                        anweshaId={ticketData.anwesha_id || ticketData.anweshaId || 'N/A'}
+                                        college={ticketData.college}
+                                        qrToken={token}
+                                        tier={festPass.tier}
+                                        validDays={festPass.valid_days}
+                                        payLater={Boolean(festPass.pay_later)}
+                                        stayVariant={ticketData.stay?.variant}
+                                        team={ticketData.team}
+                                        festDays={ticketData.fest_days || []}
+                                    />
+                                </div>
+                            ) : (
+                                <TicketFrame>
+                                    <TicketSVG
+                                        ref={ticketSvgRef}
+                                        name={ticketData.name || 'Ticket holder'}
+                                        anweshaId={ticketData.anwesha_id || ticketData.anweshaId || 'N/A'}
+                                        college={ticketData.college}
+                                        scheme={scheme}
+                                        qrToken={token}
+                                    />
+                                </TicketFrame>
+                            )}
 
                             <div className={styles.actions}>
                                 <button
@@ -434,7 +459,9 @@ function TicketPage() {
                             </div>
 
                             <p className={styles.hint}>
-                                Show this QR code at the entry gate. Turn your screen brightness up for faster scanning.
+                                {festPass
+                                    ? 'Show this QR code at the gate on the highlighted days. Turn your screen brightness up for faster scanning.'
+                                    : 'Show this QR code at the entry gate. Turn your screen brightness up for faster scanning.'}
                             </p>
                         </>
                     )}

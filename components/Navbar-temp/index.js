@@ -8,6 +8,8 @@ import Logo from '../Rive/logo'
 import { ButtonLoader } from '../Loader'
 import { ChevronRight, LogOut } from 'lucide-react'
 import { useRive, useStateMachineInput } from '@rive-app/react-canvas'
+import { useFestCatalog } from '../../lib/useFestCatalog'
+import { LiveBadge } from '../Fest/festive'
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 const STATE_MACHINE_NAME = 'Basic State Machine'
 const INPUT_NAME = 'Switch'
@@ -27,6 +29,7 @@ const cn = (...classes) => {
 }
 function Navigation() {
     const userData = useContext(AuthContext)
+    const { passesLive } = useFestCatalog()
     const [drawerOpen, setDrawerOpen] = useState(false)
     const [loggingOut, setLoggingOut] = useState(false)
     const router = useRouter()
@@ -374,7 +377,7 @@ function Navigation() {
                         />
                     </button> */}
 
-                    <div className={styles.hero_button}>
+                    <div className={cn(styles.hero_button, 'relative')}>
                         <button
                             className={cn(
                                 styles.sexy_button,
@@ -383,9 +386,15 @@ function Navigation() {
                             onClick={() => {
                                 router.push('/anweshapass')
                             }}
+                            aria-label={passesLive ? 'Get Passes, on sale now' : undefined}
                         >
                             Get Passes
                         </button>
+                        {passesLive && (
+                            <span className="pointer-events-none absolute -top-2 right-2 z-[2]" aria-hidden="true">
+                                <LiveBadge className="px-1.5 text-[9px]" />
+                            </span>
+                        )}
                     </div>
 
                     <div className={styles.hero_button}>
@@ -468,8 +477,14 @@ function Navigation() {
                 </ul>
 
                 <div className={styles.drawer_actions}>
-                    <Link href="/anweshapass" onClick={closeDrawer} className={styles.drawer_primary}>
+                    <Link
+                        href="/anweshapass"
+                        onClick={closeDrawer}
+                        className={styles.drawer_primary}
+                        aria-label={passesLive ? 'Get Passes, on sale now' : undefined}
+                    >
                         Get Passes
+                        {passesLive && <LiveBadge className="ml-1" />}
                     </Link>
                     {userData.isAuth ? (
                         <button

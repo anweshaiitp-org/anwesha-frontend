@@ -285,8 +285,8 @@ export default function CheckoutTab({ formId, form, members, orders, initialCoup
                 onCancel={() => setConfirmLater(false)}
             >
                 <p>
-                    {selected.length} member(s) will be registered right away and get their login details. Their passes stay marked as payment due, and they
-                    cannot enter the fest until you pay {total !== null ? formatINR(total) : 'the total'}.
+                    {selected.length} member(s) will be registered right away and get their login details. Their passes are marked pay later and work at the
+                    gate on their valid days. Your college settles {total !== null ? formatINR(total) : 'the total'} with the fest team.
                 </p>
                 {form.payment_due_at && <p className="mt-2 font-semibold text-[#f3ecf7]">Payment due by {formatDateTime(form.payment_due_at)}.</p>}
             </ConfirmDialog>

@@ -24,6 +24,10 @@ import Navbar from '../components/Navbar-temp'
 import Footer from '../components/Footer/Footer.js'
 
 const poppins = { className: 'font-poppins' }
+const SITE_TITLE = 'Anwesha 2027 | IIT Patna - Annual Socio-Cultural Festival'
+const SITE_DESCRIPTION =
+    "Official cultural fest of IIT Patna - Anwesha 2027. East India's premier annual cultural extravaganza featuring Pronites, star concerts, cultural competitions, workshops, and exhibitions."
+const SITE_IMAGE = 'https://anwesha.iitp.ac.in/newanweshalogo.svg?v=2027'
 function MyApp({ Component, pageProps }) {
     const router = useRouter()
     // const showHeader = router.pathname === '/ca-register' || '/ca-login' ? false : true;
@@ -40,6 +44,21 @@ function MyApp({ Component, pageProps }) {
             <Head>
                 <title>Anwesha 2027 | IIT Patna</title>
                 <link rel="icon" href="/logo_no_bg.svg" />
+                <meta name="description" content={SITE_DESCRIPTION} />
+                <meta property="og:site_name" content="Anwesha 2027 | IIT Patna" key="og:site_name" />
+                <meta property="og:type" content="website" key="og:type" />
+                <meta property="og:url" content="https://anwesha.iitp.ac.in" key="og:url" />
+                <meta property="og:title" content={SITE_TITLE} key="og:title" />
+                <meta property="og:description" content={SITE_DESCRIPTION} key="og:description" />
+                <meta property="og:image" content={SITE_IMAGE} key="og:image" />
+                <meta property="og:image:alt" content="Anwesha IIT Patna Logo" key="og:image:alt" />
+                <meta property="og:locale" content="en_IN" key="og:locale" />
+                <meta name="twitter:card" content="summary_large_image" key="twitter:card" />
+                <meta name="twitter:site" content="@anweshaiitp" key="twitter:site" />
+                <meta name="twitter:creator" content="@anweshaiitp" key="twitter:creator" />
+                <meta name="twitter:title" content={SITE_TITLE} key="twitter:title" />
+                <meta name="twitter:description" content={SITE_DESCRIPTION} key="twitter:description" />
+                <meta name="twitter:image" content={SITE_IMAGE} key="twitter:image" />
             </Head>
             <AuthUserProvider>
                 {/* style={{ background: 'linear-gradient(169deg, #81D9FF -5.25%, #D4F2FF 111.03%)' }} */}

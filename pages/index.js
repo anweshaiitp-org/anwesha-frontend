@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState, useContext } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import Image from 'next/image'
 // import Link from 'next/link'
@@ -27,11 +27,14 @@ import HeroSection from '../components/Hero/Hero'
 import EventDetailsModal from '../components/BigModal'
 import SpecialEventFeature from '../components/SpecialEvent/SpecialEventFeature'
 import Loader from '../components/Loader'
-import AccommodationModal from '../components/Accommodation/AccommodationModal'
 import AccommodationSection from '../components/Accommodation/AccommodationSection'
+import HeroCtas from '../components/Home/HeroCtas'
+import HeroFestInfo from '../components/Home/HeroFestInfo'
+import PassesLivePopup from '../components/Home/PassesLivePopup'
+import PassesSection from '../components/Home/PassesSection'
+import { useSpecialEvents } from '../lib/useFestCatalog'
 // import Spline from '@splinetool/react-spline';
 import { useRouter } from 'next/router'
-import { AuthContext } from '../components/authContext'
 
 const dmSerif = { className: 'font-dm-serif' }
 
@@ -661,8 +664,6 @@ const ImagesSlider = ({
 }
 
 const IndexPage = () => {
-    const authContext = useContext(AuthContext)
-    const isAuth = authContext?.isAuth || false
     const [eventActiveImageIndex, setEventActiveImageIndex] = useState(2) // don't set on boundary
     const [eventActiveImageIndexPrevDir, setEventActiveImageIndexPrevDir] =
         useState(false)
@@ -695,25 +696,8 @@ const IndexPage = () => {
 
     // events thingyy
     const [events, setEvents] = useState([])
-    const [specialEvents, setSpecialEvents] = useState([])
     const [eventsLoading, setEventsLoading] = useState(true)
-    const [selectedSpecialEvent, setSelectedSpecialEvent] = useState(null)
-    const [showAccommodationModal, setShowAccommodationModal] = useState(false)
-
-    // useEffect(() => {
-    //     // Show accommodation modal only if user is logged in, and only once per session
-    //     if (!isAuth) return
-    //     if (typeof window !== 'undefined') {
-    //         const hasSeen = sessionStorage.getItem('anwesha_acc_modal_shown')
-    //         if (!hasSeen) {
-    //             const timer = setTimeout(() => {
-    //                 setShowAccommodationModal(true)
-    //                 sessionStorage.setItem('anwesha_acc_modal_shown', 'true')
-    //             }, 1000)
-    //             return () => clearTimeout(timer)
-    //         }
-    //     }
-    // }, [isAuth])
+    const { featured: featuredSpecialEvent } = useSpecialEvents()
     useEffect(() => {
         let host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -727,18 +711,9 @@ const IndexPage = () => {
                 })
                 const data = await res.json()
                 const eventList = data.events || data || []
-                setEvents(Array.isArray(eventList) ? eventList.filter((event) => !event.parent_event_id) : eventList)
-
-                const specialRes = await fetch(`${host}/events/special`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                })
-                const specialData = await specialRes.json()
-                const specialList = specialData.events || specialData.special_events ||
-                    specialData.specialEvents || specialData.data || specialData || []
-                setSpecialEvents(Array.isArray(specialList) ? specialList.filter((event) => !event.parent_event_id) : [])
-            } catch (e) {
-                console.log('Failed to fetch')
+                setEvents(Array.isArray(eventList) ? eventList.filter((event) => !event.parent_event_id) : [])
+            } catch {
+                setEvents([])
             } finally {
                 setEventsLoading(false)
             }
@@ -749,13 +724,12 @@ const IndexPage = () => {
     // title - events[<index>].name.split('#')[0]
     // body - events[<index>].name.split('#')[1]
     const pseudoEventImage = adjustList(
-        events.map((event, idx) => {
+        events.map((event) => {
             const posterUrl =
                 event.poster_url ||
                 event.poster_file ||
                 event.poster ||
                 '/events/poster.png'
-            console.log(`[HomePage] Event ${idx} poster:`, posterUrl)
             return {
                 id: event.id || event._id,
                 url: posterUrl,
@@ -931,29 +905,13 @@ const IndexPage = () => {
                             alt="Anwesha Logo"
                             priority
                         />
+                        <HeroFestInfo />
                     </div>
 
-                    <div className={styles.hero_button}>
-                        <button
-                            className={cn(
-                                styles.sexy_button,
-                                styles.sexy_button_small
-                            )}
-                            onClick={() => router.push('/userRegister')}
-                        >
-                            Register
-                        </button>
-                        <button
-                            className={cn(
-                                styles.sexy_button,
-                                styles.sexy_button_small
-                            )}
-                            onClick={() => router.push('/anweshapass')}
-                        >
-                            Garba Passes
-                        </button>
-                    </div>
+                    <HeroCtas />
                 </HeroSection>
+
+                <PassesLivePopup />
 
                 <div className={styles.fixed_bg}>
                     {/* Events */}
@@ -1014,28 +972,20 @@ const IndexPage = () => {
                     )}
 
                     {/* Special Events */}
-                    {specialEvents.length > 0 && (
+                    {featuredSpecialEvent && (
                         <SpecialEventFeature
-                            event={specialEvents[0]}
+                            event={featuredSpecialEvent}
                             posterUrl={makePosterUrl(
-                                specialEvents[0].poster_url ||
-                                specialEvents[0].poster_file ||
-                                specialEvents[0].poster
+                                featuredSpecialEvent.poster_url ||
+                                featuredSpecialEvent.poster_file ||
+                                featuredSpecialEvent.poster
                             )}
                         />
                     )}
 
-                    {/* Accommodation Section */}
-                    <AccommodationSection
-                        onRequestAccommodation={() => {
-                            router.push('/accommodation')
-                        }}
-                    />
+                    <PassesSection />
 
-                    <AccommodationModal
-                        isOpen={showAccommodationModal}
-                        onClose={() => setShowAccommodationModal(false)}
-                    />
+                    <AccommodationSection />
 
                     {/* MERCH */}
                     <section className={styles.merch} id="merch">

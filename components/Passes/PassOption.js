@@ -1,21 +1,23 @@
-import { Check, Minus } from 'lucide-react'
-import { PASS_COPY, describeDays, formatINR } from '../../lib/fest'
+import { Check } from 'lucide-react'
+import { PASS_COPY, describeDays, passName } from '../../lib/fest'
+import { Price } from '../Fest/festive'
 import { cx } from '../Fest/ui'
-
-const FEST_DAYS = [1, 2, 3]
+import { DayCoverageList, validDaysOf } from './DayCoverage'
 
 export default function PassOption({ pass, days, name, selected, disabled, onSelect }) {
     const copy = PASS_COPY[pass.tier] || {}
-    const covered = (pass.valid_days || []).map(Number)
+    const covered = validDaysOf(pass)
     const inputId = `pass-${pass.tier}`
 
     return (
         <label
             htmlFor={inputId}
             className={cx(
-                'relative flex h-full flex-col gap-4 rounded-2xl border p-5 transition focus-within:ring-2 focus-within:ring-[#e7c165]',
-                selected ? 'border-[#e7c165] bg-[rgba(212,175,78,0.1)] shadow-[0_0_0_1px_#e7c165]' : 'border-[rgba(212,175,78,0.2)] bg-[#241530]',
-                disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-[rgba(212,175,78,0.55)]'
+                'relative flex h-full flex-col gap-4 rounded-2xl border p-5 transition focus-within:ring-2 focus-within:ring-[#e7c165] focus-within:ring-offset-2 focus-within:ring-offset-[#120a17] motion-safe:duration-300',
+                selected
+                    ? 'border-[#e7c165] bg-[linear-gradient(160deg,rgba(212,175,78,0.16),rgba(36,21,48,0.95))] shadow-[0_0_0_1px_#e7c165,0_18px_40px_rgba(212,175,78,0.15)]'
+                    : 'border-[rgba(212,175,78,0.22)] bg-[#241530]',
+                disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer hover:border-[rgba(212,175,78,0.6)] motion-safe:hover:-translate-y-0.5'
             )}
         >
             <input
@@ -30,13 +32,13 @@ export default function PassOption({ pass, days, name, selected, disabled, onSel
             />
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <p className="text-lg font-bold text-[#f3ecf7]">{copy.name || pass.label}</p>
+                    <p className="font-display text-xl text-[#f7f0fa]">{copy.name || passName(pass.tier, pass.label)}</p>
                     <p className="text-sm text-[#e7c165]">{describeDays(covered)}</p>
                 </div>
                 <span
                     className={cx(
-                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2',
-                        selected ? 'border-[#e7c165] bg-[#e7c165] text-[#1c1023]' : 'border-[rgba(212,175,78,0.4)]'
+                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition',
+                        selected ? 'border-[#e7c165] bg-[#e7c165] text-[#1c1023]' : 'border-[rgba(212,175,78,0.45)]'
                     )}
                     aria-hidden="true"
                 >
@@ -44,31 +46,11 @@ export default function PassOption({ pass, days, name, selected, disabled, onSel
                 </span>
             </div>
 
-            <p className="text-3xl font-extrabold tabular-nums text-[#f3ecf7]">{formatINR(pass.price)}</p>
+            <Price amount={pass.price} className="text-4xl" />
 
-            <ul className="space-y-1.5" aria-label="Days covered">
-                {FEST_DAYS.map((day) => {
-                    const included = covered.includes(day)
-                    const label = days.find((entry) => Number(entry.day) === day)?.label
-                    return (
-                        <li key={day} className={cx('flex items-center gap-2 text-sm', included ? 'text-[#f3ecf7]' : 'text-[#7d6c89] line-through')}>
-                            {included ? (
-                                <Check size={15} className="shrink-0 text-emerald-300" aria-hidden="true" />
-                            ) : (
-                                <Minus size={15} className="shrink-0" aria-hidden="true" />
-                            )}
-                            <span>
-                                Day {day}
-                                {label ? ` · ${label}` : ''}
-                                {day === 3 ? ' (main pronite)' : ''}
-                            </span>
-                            <span className="sr-only">{included ? 'included' : 'not included'}</span>
-                        </li>
-                    )
-                })}
-            </ul>
+            <DayCoverageList validDays={covered} days={days} />
 
-            {copy.blurb && <p className="mt-auto text-xs leading-relaxed text-[#9c8aa8]">{copy.blurb}</p>}
+            {copy.blurb && <p className="mt-auto text-xs leading-relaxed text-[#a998b5]">{copy.blurb}</p>}
         </label>
     )
 }

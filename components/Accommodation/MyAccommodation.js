@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
-import { BedDouble, CalendarDays, Clock, MapPin, Users } from 'lucide-react'
+import { CalendarDays, Clock, Users } from 'lucide-react'
 import Loader, { ButtonLoader } from '../Loader'
 import { startAtomPayment } from '../../lib/atomPay'
 import styles from './MyAccommodation.module.css'
@@ -137,7 +137,6 @@ export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKe
                     const awaitingPayment = request.status === 'ALLOTTED_PENDING_PAYMENT'
                     const deadlinePassed = awaitingPayment && request.payment_deadline && new Date(request.payment_deadline).getTime() <= now
                     const canCancel = (request.status === 'REQUESTED' || awaitingPayment) && request.payment_status !== 'PAID'
-                    const room = request.status === 'CONFIRMED' ? request.room : null
 
                     return (
                         <li
@@ -151,18 +150,6 @@ export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKe
                             </div>
 
                             <dl className={styles.facts}>
-                                {room?.room_number && (
-                                    <div>
-                                        <dt><BedDouble size={16} aria-hidden="true" /> Room</dt>
-                                        <dd>{room.room_number}</dd>
-                                    </div>
-                                )}
-                                {room?.address && (
-                                    <div>
-                                        <dt><MapPin size={16} aria-hidden="true" /> Location</dt>
-                                        <dd>{room.address}</dd>
-                                    </div>
-                                )}
                                 <div>
                                     <dt><CalendarDays size={16} aria-hidden="true" /> Stay</dt>
                                     <dd>{formatDate(request.from_date)} – {formatDate(request.to_date)}</dd>
@@ -189,7 +176,7 @@ export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKe
                                 <p className={styles.note}>Paid ₹{request.amount}. Show the confirmation email and a photo ID for every guest at the Accommodation Desk.</p>
                             )}
                             {awaitingPayment && (
-                                <p className={styles.note}>A room has been allotted to you. Complete the payment before the deadline to confirm it; the room number and location appear here once payment is done.</p>
+                                <p className={styles.note}>A room has been allotted to you. Complete the payment before the deadline to confirm it.</p>
                             )}
                             {request.refund_required && (
                                 <p className={styles.warning}>Your payment arrived after the room was released. Our team will process a refund; write to dev.anweshaiitp@gmail.com with {request.id} if you need help.</p>
