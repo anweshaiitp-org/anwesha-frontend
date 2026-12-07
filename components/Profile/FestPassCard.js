@@ -95,6 +95,14 @@ function StayBlock({ stay, hasPass }) {
                 {stayDescription(stay.variant, stay.label)}
                 {stay.gender ? ` · ${genderLabel(stay.gender)} block` : ''}
             </p>
+            {stay.room_number ? (
+                <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-100">
+                    <p className="font-bold text-emerald-300">Allotted Room: {stay.room_number}</p>
+                    {stay.room_address && <p className="mt-0.5 text-emerald-200/90">{stay.room_address}</p>}
+                </div>
+            ) : (
+                <p className="text-xs text-[#a99bbb]">Room allotment pending — you will be notified by email once allotted.</p>
+            )}
             {stay.status === 'PAYMENT_DUE' && (
                 <p className="text-xs text-amber-200">Pay later (contingent): your bed is confirmed; your college settles the payment with the fest team.</p>
             )}

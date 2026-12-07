@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { FileUp, Pencil, Search, Trash2, Upload, UserPlus } from 'lucide-react'
+import { Copy, FileUp, Pencil, Search, Trash2, Upload, UserPlus } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { api } from '../../lib/api'
 import { MEMBER_STATUS, festErrorMessage, genderLabel, passName, stayName } from '../../lib/fest'
@@ -118,6 +118,16 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
 
     const showAadhar = form.require_aadhar
 
+    const copyJoinLink = async () => {
+        const url = `${window.location.origin}/forms/${encodeURIComponent(formId)}`
+        try {
+            await navigator.clipboard.writeText(url)
+            toast.success('Member join link copied! Share it with your team members.')
+        } catch {
+            toast.info(`Share link: ${url}`)
+        }
+    }
+
     return (
         <div className="space-y-5">
             <div className="flex flex-wrap gap-2" aria-label="Member counts">
@@ -151,6 +161,10 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                     </Select>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" onClick={copyJoinLink}>
+                        <Copy size={16} aria-hidden="true" />
+                        Copy join link
+                    </Button>
                     {!selfAdded && (
                         <Button variant="secondary" onClick={openAddSelf} disabled={!canAdd}>
                             Add myself
@@ -190,6 +204,7 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                     <th scope="col" className="px-4 py-3">Member</th>
                                     <th scope="col" className="px-4 py-3">Pass</th>
                                     <th scope="col" className="px-4 py-3">Stay</th>
+                                    <th scope="col" className="px-4 py-3">College ID</th>
                                     {showAadhar && <th scope="col" className="px-4 py-3">Aadhaar</th>}
                                     <th scope="col" className="px-4 py-3">Status</th>
                                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
@@ -207,6 +222,9 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                         </td>
                                         <td className="px-4 py-3 align-top text-[#e9ddf0]">{passName(member.pass_tier)}</td>
                                         <td className="px-4 py-3 align-top text-[#e9ddf0]">{member.accommodation_variant ? stayName(member.accommodation_variant) : '—'}</td>
+                                        <td className="px-4 py-3 align-top">
+                                            {member.college_id_uploaded ? <Badge tone="success">Uploaded</Badge> : <Badge tone="muted">Not uploaded</Badge>}
+                                        </td>
                                         {showAadhar && (
                                             <td className="px-4 py-3 align-top">
                                                 <AadharCell member={member} onUpload={setAadharMember} editable={member.status !== 'CANCELLED'} />
@@ -243,6 +261,10 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                     <div>
                                         <dt className="text-[#9c8aa8]">Stay</dt>
                                         <dd className="text-[#e9ddf0]">{member.accommodation_variant ? stayName(member.accommodation_variant) : 'None'}</dd>
+                                    </div>
+                                    <div>
+                                        <dt className="text-[#9c8aa8]">College ID</dt>
+                                        <dd className="text-[#e9ddf0]">{member.college_id_uploaded ? 'Uploaded' : 'Not uploaded'}</dd>
                                     </div>
                                     {member.anwesha_id && (
                                         <div>

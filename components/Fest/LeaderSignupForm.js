@@ -1,15 +1,33 @@
-import { useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { AuthContext } from '../authContext'
 import { api } from '../../lib/api'
-import { festErrorMessage } from '../../lib/fest'
+import { festErrorMessage, normalizeGender } from '../../lib/fest'
 import { EMPTY_PERSON, personPayload, validatePerson } from '../../lib/person'
 import PersonFields from './PersonFields'
 import { Alert, Button } from './ui'
 
 export default function LeaderSignupForm({ form, onRegistered, onLeaderExists }) {
+    const auth = useContext(AuthContext)
     const [values, setValues] = useState({ ...EMPTY_PERSON, college_name: form.target_college || '' })
     const [errors, setErrors] = useState({})
     const [formError, setFormError] = useState('')
     const [submitting, setSubmitting] = useState(false)
+
+    useEffect(() => {
+        const user = auth?.state?.user
+        if (!user) return
+        setValues((cur) => ({
+            ...cur,
+            full_name: cur.full_name || user.full_name || '',
+            email_id: cur.email_id || user.email_id || '',
+            phone_number: cur.phone_number || user.phone_number || '',
+            gender: cur.gender || normalizeGender(user.gender) || '',
+            dob: cur.dob || (user.dob && user.dob !== '2000-01-01' ? String(user.dob).slice(0, 10) : ''),
+            college_name: cur.college_name || user.college_name || user.collage_name || form.target_college || '',
+            college_id_number: cur.college_id_number || user.college_id_number || '',
+            aadhar_number: cur.aadhar_number || user.aadhar_id_number || '',
+        }))
+    }, [auth?.state?.user, form.target_college])
 
     const handleChange = (field, value) => {
         setValues((current) => ({ ...current, [field]: value }))
@@ -65,7 +83,7 @@ export default function LeaderSignupForm({ form, onRegistered, onLeaderExists })
                 Register as leader
             </Button>
             <p className="text-center text-xs text-[#9c8aa8]">
-                We create your Anwesha account and email you a temporary password. You will set your own password on first login.
+                We create your Anwesha account (if needed) and email your login details. After signup, share this form link to add your team members.
             </p>
         </form>
     )

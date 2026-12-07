@@ -1,8 +1,21 @@
-import { CalendarDays, Crown, School, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarDays, Check, Copy, Crown, School, ShieldCheck } from 'lucide-react'
 import { FORM_TYPE_LABEL, formatDateTime, formatINR } from '../../lib/fest'
-import { Badge, Panel } from '../Fest/ui'
+import { Badge, Button, Panel } from '../Fest/ui'
 
 export default function PortalHeader({ form, event }) {
+    const [copied, setCopied] = useState(false)
+
+    const copyJoinLink = async () => {
+        const url = `${window.location.origin}/forms/${encodeURIComponent(form.form_id)}`
+        try {
+            await navigator.clipboard.writeText(url)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        } catch {
+            // Clipboard may be blocked in insecure contexts
+        }
+    }
     return (
         <header className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -35,15 +48,23 @@ export default function PortalHeader({ form, event }) {
                 {form.expires_at && <Badge tone="neutral">Closes {formatDateTime(form.expires_at)}</Badge>}
             </div>
 
-            <Panel className="flex items-start gap-3 border-[rgba(212,175,78,0.35)] bg-[rgba(212,175,78,0.06)] py-4 sm:py-4">
-                <Crown size={20} className="mt-0.5 shrink-0 text-[#e7c165]" aria-hidden="true" />
-                <div className="text-sm">
-                    <p className="font-semibold text-[#f3ecf7]">Leader controls</p>
-                    <p className="text-[#c3b5cd]">
-                        Only you, the {form.form_type === 'CONTINGENT' ? 'contingent leader' : 'group leader'}, can see and change this page. Members get their own login by email and only see their own pass and events in their profile.
-                    </p>
+            <Panel className="flex flex-col gap-3 border-[rgba(212,175,78,0.35)] bg-[rgba(212,175,78,0.06)] py-4 sm:flex-row sm:items-center sm:py-4">
+                <div className="flex flex-1 items-start gap-3">
+                    <Crown size={20} className="mt-0.5 shrink-0 text-[#e7c165]" aria-hidden="true" />
+                    <div className="text-sm">
+                        <p className="font-semibold text-[#f3ecf7]">Leader controls</p>
+                        <p className="text-[#c3b5cd]">
+                            Only you, the {form.form_type === 'CONTINGENT' ? 'contingent leader' : 'group leader'}, can manage members, select who checks out, and register for events. Share the form link so members can submit their own details and documents into your draft list.
+                        </p>
+                    </div>
                 </div>
-                <ShieldCheck size={18} className="ml-auto hidden shrink-0 text-emerald-300 sm:block" aria-hidden="true" />
+                <div className="flex shrink-0 items-center gap-2">
+                    <Button variant="secondary" size="sm" onClick={copyJoinLink}>
+                        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                        {copied ? 'Link copied' : 'Copy member join link'}
+                    </Button>
+                    <ShieldCheck size={18} className="hidden text-emerald-300 sm:block" aria-hidden="true" />
+                </div>
             </Panel>
         </header>
     )
