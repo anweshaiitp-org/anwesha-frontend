@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useContext } from 'react'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import Link from 'next/link'
 import { toast, ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import { AuthContext } from '../../components/authContext'
+import FileDropzone from '../../components/Fest/FileDropzone'
 import LeaderGateway from '../../components/Fest/LeaderGateway'
 
 const API_BASE = process.env.NEXT_PUBLIC_HOST || '/api/backend'
@@ -11,6 +13,7 @@ const API_BASE = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 export default function CustomFormRegistrationPage() {
     const router = useRouter()
     const { formId } = router.query
+    const auth = useContext(AuthContext)
 
     const [formLoading, setFormLoading] = useState(true)
     const [formData, setFormData] = useState(null)
@@ -60,54 +63,22 @@ export default function CustomFormRegistrationPage() {
         fetchFormDetails()
     }, [router.isReady, formId])
 
-    // Validate Aadhar PDF
-    const handleAadharChange = (e) => {
-        const file = e.target.files?.[0]
-        if (!file) return
-
-        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
-        if (!isPdf) {
-            toast.error('Only PDF files are accepted for Aadhar Card.')
-            e.target.value = ''
-            return
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error('Aadhar PDF exceeds the 5MB file size limit.')
-            e.target.value = ''
-            return
-        }
-
-        setAadharFile(file)
-    }
-
-    // Validate College ID Image
-    const handleCollegeIdChange = (e) => {
-        const file = e.target.files?.[0]
-        if (!file) return
-
-        const isImage =
-            ['image/png', 'image/jpeg', 'image/jpg'].includes(file.type?.toLowerCase()) ||
-            /\.(png|jpe?g)$/i.test(file.name)
-
-        if (!isImage) {
-            toast.error('Only image files (PNG, JPG, JPEG) are accepted for College ID.')
-            e.target.value = ''
-            return
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error('College ID image exceeds the 5MB file size limit.')
-            e.target.value = ''
-            return
-        }
-
-        setCollegeIdFile(file)
-    }
+    // Pre-fill profile details when a logged-in user opens an EVENT form
+    useEffect(() => {
+        const user = auth?.state?.user
+        if (!user) return
+        setFullName((current) => current || user.full_name || user.name || '')
+        setEmail((current) => current || user.email_id || user.email || '')
+        setPhone((current) => current || user.phone_number || user.phone || '')
+        setDob((current) => current || (user.dob ? String(user.dob).slice(0, 10) : ''))
+        setCollegeName((current) => current || user.college_name || user.college || '')
+        setCollegeIdNumber((current) => current || user.college_id_number || '')
+        setAadharNumber((current) => current || user.aadhar_number || '')
+    }, [auth?.state?.user])
 
     // Direct S3 Upload helper
     const uploadDocumentToS3 = async (file, docType) => {
-        const contentType = docType === 'aadhar_id' ? 'application/pdf' : file.type || 'image/jpeg'
+        const contentType = docType === 'aadhar_id' ? 'application/pdf' : file.type || 'image/png'
         const safeName = (file.name || `${docType}.dat`).replace(/[^a-zA-Z0-9._-]/g, '_')
 
         const params = new URLSearchParams({
@@ -670,117 +641,28 @@ export default function CustomFormRegistrationPage() {
                                     </div>
 
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
-                                        {/* Aadhar Card PDF Upload */}
-                                        <div
-                                            style={{
-                                                backgroundColor: '#241530',
-                                                border: '1px dashed rgba(212, 175, 78, 0.3)',
-                                                borderRadius: '12px',
-                                                padding: '18px',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#f3ecf7', marginBottom: '4px' }}>
-                                                📄 Aadhar Card (PDF Only)
-                                            </div>
-                                            <p style={{ fontSize: '11px', color: '#9c8aa8', marginBottom: '12px' }}>
-                                                Upload your Aadhar card document in .pdf format (max 5MB)
-                                            </p>
-
-                                            {aadharFile ? (
-                                                <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', padding: '8px 12px', borderRadius: '8px', color: '#6ee7b7', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '180px' }}>
-                                                        ✓ {aadharFile.name}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setAadharFile(null)}
-                                                        style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px' }}
-                                                    >
-                                                        ✕
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <label
-                                                    style={{
-                                                        display: 'inline-block',
-                                                        padding: '8px 18px',
-                                                        backgroundColor: 'rgba(212, 175, 78, 0.15)',
-                                                        border: '1px solid rgba(212, 175, 78, 0.3)',
-                                                        borderRadius: '8px',
-                                                        color: '#e7c165',
-                                                        fontSize: '12px',
-                                                        fontWeight: 'bold',
-                                                        cursor: formData?.is_accepting ? 'pointer' : 'not-allowed',
-                                                    }}
-                                                >
-                                                    Select Aadhar PDF
-                                                    <input
-                                                        type="file"
-                                                        accept="application/pdf"
-                                                        disabled={!formData?.is_accepting || isSubmitting}
-                                                        onChange={handleAadharChange}
-                                                        style={{ display: 'none' }}
-                                                    />
-                                                </label>
-                                            )}
-                                        </div>
-
-                                        {/* College ID Image Upload */}
-                                        <div
-                                            style={{
-                                                backgroundColor: '#241530',
-                                                border: '1px dashed rgba(212, 175, 78, 0.3)',
-                                                borderRadius: '12px',
-                                                padding: '18px',
-                                                textAlign: 'center',
-                                            }}
-                                        >
-                                            <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#f3ecf7', marginBottom: '4px' }}>
-                                                🖼️ College ID (PNG / JPG / JPEG)
-                                            </div>
-                                            <p style={{ fontSize: '11px', color: '#9c8aa8', marginBottom: '12px' }}>
-                                                Upload your College Student ID card image (max 5MB)
-                                            </p>
-
-                                            {collegeIdFile ? (
-                                                <div style={{ backgroundColor: 'rgba(16, 185, 129, 0.12)', padding: '8px 12px', borderRadius: '8px', color: '#6ee7b7', fontSize: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '180px' }}>
-                                                        ✓ {collegeIdFile.name}
-                                                    </span>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setCollegeIdFile(null)}
-                                                        style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 'bold', fontSize: '14px' }}
-                                                    >
-                                                        ✕
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <label
-                                                    style={{
-                                                        display: 'inline-block',
-                                                        padding: '8px 18px',
-                                                        backgroundColor: 'rgba(212, 175, 78, 0.15)',
-                                                        border: '1px solid rgba(212, 175, 78, 0.3)',
-                                                        borderRadius: '8px',
-                                                        color: '#e7c165',
-                                                        fontSize: '12px',
-                                                        fontWeight: 'bold',
-                                                        cursor: formData?.is_accepting ? 'pointer' : 'not-allowed',
-                                                    }}
-                                                >
-                                                    Select College ID Image
-                                                    <input
-                                                        type="file"
-                                                        accept="image/png,image/jpeg,image/jpg"
-                                                        disabled={!formData?.is_accepting || isSubmitting}
-                                                        onChange={handleCollegeIdChange}
-                                                        style={{ display: 'none' }}
-                                                    />
-                                                </label>
-                                            )}
-                                        </div>
+                                        <FileDropzone
+                                            label="Aadhar Card (PDF)"
+                                            hint="Drop your Aadhar card PDF here or click to browse (max 5MB)"
+                                            accept="application/pdf,.pdf"
+                                            allowedMimeTypes={['application/pdf']}
+                                            allowedExtensions={['pdf']}
+                                            file={aadharFile}
+                                            onFileSelect={setAadharFile}
+                                            disabled={!formData?.is_accepting || isSubmitting}
+                                            kind="file"
+                                        />
+                                        <FileDropzone
+                                            label="College ID Card (PNG)"
+                                            hint="Drop your College ID PNG image here or click to browse (max 5MB)"
+                                            accept="image/png,.png"
+                                            allowedMimeTypes={['image/png']}
+                                            allowedExtensions={['png']}
+                                            file={collegeIdFile}
+                                            onFileSelect={setCollegeIdFile}
+                                            disabled={!formData?.is_accepting || isSubmitting}
+                                            kind="image"
+                                        />
                                     </div>
                                 </div>
 

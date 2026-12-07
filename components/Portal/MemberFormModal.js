@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react'
-import { api } from '../../lib/api'
+import { api, uploadToSignedUrl } from '../../lib/api'
 import { festErrorMessage, isBedGender } from '../../lib/fest'
 import { EMPTY_PERSON, cleanEmail, personPayload, validatePerson } from '../../lib/person'
+import FileDropzone from '../Fest/FileDropzone'
 import Modal from '../Fest/Modal'
 import PersonFields from '../Fest/PersonFields'
 import { Alert, Button } from '../Fest/ui'
@@ -47,6 +48,8 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
     const [values, setValues] = useState(EMPTY_PERSON)
     const [errors, setErrors] = useState({})
     const [formError, setFormError] = useState('')
+    const [aadharFile, setAadharFile] = useState(null)
+    const [collegeIdFile, setCollegeIdFile] = useState(null)
     const [saving, setSaving] = useState(false)
 
     useEffect(() => {
@@ -55,6 +58,8 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
         const base = editing && member ? fromMember(member) : { ...EMPTY_PERSON, college_name: form.target_college || '', pass_tier: '', accommodation_variant: '', ...(initial || {}) }
         if (!base.pass_tier && passes.length === 1) base.pass_tier = passes[0].tier
         setValues(base)
+        setAadharFile(null)
+        setCollegeIdFile(null)
         setErrors({})
         setFormError('')
     }, [open, editing, member, initial, catalog, form.target_college])
@@ -86,6 +91,20 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
         if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }))
     }
 
+    const uploadDoc = async (docType, file, contentType) => {
+        const signed = await api.get(`/portal/${encodeURIComponent(formId)}/upload-url`, {
+            query: { doc_type: docType, contentType },
+        })
+        if (!signed.ok || !signed.data?.upload_url) {
+            throw new Error(signed.message || `Could not start ${docType} upload.`)
+        }
+        const uploaded = await uploadToSignedUrl(signed.data.upload_url, file, contentType)
+        if (!uploaded) {
+            throw new Error(`Failed to upload ${docType === 'aadhar' ? 'Aadhaar PDF' : 'College ID PNG'}. Please try again.`)
+        }
+        return signed.data.file_key
+    }
+
     const handleSubmit = async (event) => {
         event.preventDefault()
         if (saving) return
@@ -104,6 +123,19 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
 
         const payload = { ...personPayload(values), pass_tier: values.pass_tier }
         setSaving(true)
+        try {
+            if (aadharFile) {
+                payload.aadhar_file_key = await uploadDoc('aadhar', aadharFile, 'application/pdf')
+            }
+            if (collegeIdFile) {
+                payload.college_id_file_key = await uploadDoc('college_id', collegeIdFile, 'image/png')
+            }
+        } catch (err) {
+            setSaving(false)
+            setFormError(err.message || 'Document upload failed.')
+            return
+        }
+
         let result
         if (editing) {
             result = await api.patch(`/portal/${encodeURIComponent(formId)}/members/${encodeURIComponent(member.member_id)}`, {
@@ -159,6 +191,38 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
                     emailStatus={errors.email_id ? null : <EmailStatus state={emailState} />}
                     aadharHint={form.require_aadhar ? 'This registration needs an Aadhaar card upload for every member.' : undefined}
                 />
+                <div className="border-t border-white/10 pt-5">
+                    <div className="mb-3">
+                        <h3 className="text-sm font-semibold text-[#f3ecf7]">Verification documents</h3>
+                        <p className="text-xs text-[#9c8aa8]">Upload or replace Aadhaar Card (PDF) and College ID Card (PNG). Optional for drafts if members upload them via the join link.</p>
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        <FileDropzone
+                            label="Aadhaar card (PDF)"
+                            hint="Drop PDF here or click to browse (max 5 MB)"
+                            accept="application/pdf,.pdf"
+                            allowedMimeTypes={['application/pdf']}
+                            allowedExtensions={['pdf']}
+                            file={aadharFile}
+                            existingUploaded={editing && Boolean(member?.aadhar_uploaded)}
+                            onFileSelect={setAadharFile}
+                            disabled={saving}
+                            kind="file"
+                        />
+                        <FileDropzone
+                            label="College ID card (PNG)"
+                            hint="Drop PNG image here or click to browse (max 5 MB)"
+                            accept="image/png,.png"
+                            allowedMimeTypes={['image/png']}
+                            allowedExtensions={['png']}
+                            file={collegeIdFile}
+                            existingUploaded={editing && Boolean(member?.college_id_uploaded)}
+                            onFileSelect={setCollegeIdFile}
+                            disabled={saving}
+                            kind="image"
+                        />
+                    </div>
+                </div>
                 <div className="border-t border-white/10 pt-5">
                     <PassStayFields
                         idPrefix={formIdAttr}
