@@ -17,6 +17,7 @@ const INPUT_NAME = 'Switch'
 const DRAWER_LINKS = [
     { label: 'Home', href: '/', match: ['/'] },
     { label: 'Events', href: '/events', match: ['/events', '/events/[eventId]'] },
+    { label: 'Workshops', href: '/workshops', match: ['/workshops'] },
     { label: 'Multicity', href: '/coming-soon', match: ['/coming-soon', '/all-multicity'] },
     { label: 'Gallery', href: '/gallery', match: ['/gallery'] },
     { label: 'Sponsors', href: '/oursponsors', match: ['/oursponsors'] },
@@ -204,6 +205,22 @@ function Navigation() {
                                 href="/events"
                             >
                                 Events
+                            </Link>
+                        </li>
+                        <li>
+                            <Link
+                                className={styles.linknav}
+                                style={
+                                    router.pathname === '/workshops'
+                                        ? {
+                                            color: '#B8A947',
+                                        }
+                                        : null
+                                }
+                                href="/workshops"
+                                aria-current={router.pathname === '/workshops' ? 'page' : undefined}
+                            >
+                                Workshops
                             </Link>
                         </li>
                         <li>
