@@ -491,3 +491,13 @@
         display: none;
     }
 }
+
+@media (min-width: 1051px) and (max-width: 1440px) {
+    .mainNav {
+        padding: 0 2rem;
+    }
+
+    .navLinks a {
+        padding: 9px 12px;
+    }
+}

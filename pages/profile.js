@@ -6,6 +6,7 @@ import IdSubmissionCard from '../components/Profile/IdSubmissionCard'
 import MyAccommodation from '../components/Accommodation/MyAccommodation'
 import MyMerch from '../components/Profile/myMerch'
 import FestPassCard from '../components/Profile/FestPassCard'
+import MyWorkshops from '../components/Profile/MyWorkshops'
 import { useRouter } from 'next/router'
 import { genderLabel, normalizeGender } from '../lib/fest'
 import Head from 'next/head'
@@ -443,6 +444,8 @@ function Profile() {
                     </div>
 
                     <FestPassCard />
+
+                    <MyWorkshops />
 
                     <section className={ui.panel} aria-labelledby="profile-details-title">
                         <h2 id="profile-details-title" className={ui.sectionTitle}>Personal details</h2>

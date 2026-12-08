@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { api, loginUrl } from '../../lib/api'
 import { ORDER_STATUS, formatDateTime, stayDescription, bedGenderNoun } from '../../lib/fest'
+import { MY_WORKSHOPS_PATH, ONLINE_REGISTRATION_NOTE, WORKSHOPS_PATH, isWorkshopOrder, joinTitles, orderHasOnline, orderWorkshopTitles, workshopRetryPath } from '../../lib/workshops'
 import OrderBreakdown from './OrderBreakdown'
 import { Alert, Badge, ButtonLink, Spinner, cx } from './ui'
 
@@ -19,11 +20,12 @@ const phaseOf = (order) => {
 }
 
 const STEPS = ['Payment', 'Issuing passes', 'Confirmed']
+const WORKSHOP_STEPS = ['Payment', 'Registering', 'Confirmed']
 
-function Steps({ phase, failed, spinning }) {
+function Steps({ phase, failed, spinning, labels = STEPS }) {
     return (
         <ol className="grid grid-cols-3 gap-2" aria-label="Booking progress">
-            {STEPS.map((label, index) => {
+            {labels.map((label, index) => {
                 const step = index + 1
                 const complete = phase > step || (phase === 3 && step === 3)
                 const active = phase === step && !complete
@@ -52,8 +54,26 @@ function Steps({ phase, failed, spinning }) {
     )
 }
 
+const workshopHeadline = (order) => {
+    if (order.status === 'PAID' && order.fulfillment_state === 'DONE') {
+        const titles = joinTitles(orderWorkshopTitles(order))
+        return {
+            title: titles ? `You're registered for ${titles}` : "You're registered",
+            tone: 'success',
+            text: orderHasOnline(order) ? ONLINE_REGISTRATION_NOTE : 'Your workshop details are on your profile under My Workshops.',
+        }
+    }
+    if (order.status === 'PAID' && order.fulfillment_state === 'FAILED') {
+        return { title: 'Payment received, finishing up', tone: 'warning', text: 'We received your payment but need a moment to finish your workshop registration. Our team has been alerted and will complete it shortly. No action is needed from you.' }
+    }
+    if (order.status === 'PAID') return { title: 'Payment received', tone: 'info', text: 'We are confirming your workshop registration. This usually takes a few seconds.' }
+    return null
+}
+
 const headline = (order, polling) => {
     if (!order) return { title: 'Checking your booking…', tone: 'info', text: '' }
+    const workshopCopy = isWorkshopOrder(order) ? workshopHeadline(order) : null
+    if (workshopCopy) return workshopCopy
     if (order.status === 'PAID' && order.fulfillment_state === 'DONE') {
         return order.channel === 'WEBSITE'
             ? { title: 'Your pass is confirmed', tone: 'success', text: 'It is now in your profile. Show the QR from your profile at the gate.' }
@@ -138,9 +158,24 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
     const copy = headline(order, polling)
     const status = order ? ORDER_STATUS[order.status] : null
     const stalled = Boolean(order) && (TERMINAL.includes(order.status) || order.fulfillment_state === 'FAILED' || (!polling && order.status !== 'PAID'))
-    const isPortal = order && order.channel !== 'WEBSITE' && order.form_id
-    const homeHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : '/profile'
-    const retryHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : '/anweshapass#passes'
+    const isWorkshop = isWorkshopOrder(order)
+    const isPortal = order && !isWorkshop && order.channel !== 'WEBSITE' && order.form_id
+    const portalHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : ''
+    const links = isWorkshop
+        ? {
+              home: order.status === 'PAID' ? MY_WORKSHOPS_PATH : '/profile',
+              homeLabel: order.status === 'PAID' ? 'Go to My Workshops' : 'View my profile',
+              retry: workshopRetryPath(order),
+              browse: WORKSHOPS_PATH,
+              browseLabel: 'Back to workshops',
+          }
+        : {
+              home: portalHref || '/profile',
+              homeLabel: isPortal ? 'Back to leader portal' : 'View my pass',
+              retry: portalHref || '/anweshapass#passes',
+              browse: '/events',
+              browseLabel: 'Explore events',
+          }
 
     return (
         <section aria-labelledby="booking-title" aria-live="polite" className="space-y-5 text-left">
@@ -152,14 +187,14 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
                 </span>
             </div>
 
-            <Steps phase={phaseOf(order)} failed={stalled} spinning={polling} />
+            <Steps phase={phaseOf(order)} failed={stalled} spinning={polling} labels={isWorkshop ? WORKSHOP_STEPS : STEPS} />
 
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
                 <p className="font-semibold text-[#f3ecf7]">{copy.title}</p>
                 {copy.text && <p className="mt-1 text-sm leading-relaxed text-[#c3b5cd]">{copy.text}</p>}
                 {state === 'timeout' && (
                     <p className="mt-2 text-sm text-amber-200">
-                        This is taking longer than usual. We will email you once it is confirmed, and it will show in your {isPortal ? 'portal' : 'profile'}.
+                        This is taking longer than usual. We will email you once it is confirmed, and it will show in your {isPortal ? 'portal' : isWorkshop ? 'profile under My Workshops' : 'profile'}.
                     </p>
                 )}
                 {order?.refund_notes?.length > 0 && (
@@ -193,14 +228,18 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
             )}
 
             <div className="grid gap-3 sm:grid-cols-2">
-                <ButtonLink href={homeHref}>{isPortal ? 'Back to leader portal' : 'View my pass'}</ButtonLink>
+                <ButtonLink href={links.home}>{links.homeLabel}</ButtonLink>
                 {(order?.status === 'PENDING_PAYMENT' || order?.status === 'PAY_LATER') && !polling ? (
-                    <ButtonLink href={retryHref} variant="secondary">
+                    <ButtonLink href={links.retry} variant="secondary">
                         Try paying again
                     </ButtonLink>
+                ) : isWorkshop && ['EXPIRED', 'CANCELLED'].includes(order.status) ? (
+                    <ButtonLink href={links.retry} variant="secondary">
+                        Register again
+                    </ButtonLink>
                 ) : (
-                    <ButtonLink href="/events" variant="secondary">
-                        Explore events
+                    <ButtonLink href={links.browse} variant="secondary">
+                        {links.browseLabel}
                     </ButtonLink>
                 )}
             </div>
