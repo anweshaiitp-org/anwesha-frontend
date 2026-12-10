@@ -408,10 +408,17 @@ function Profile() {
                                 <Pencil size={16} aria-hidden="true" />
                                 Edit profile
                             </button>
-                            <Link href="/change-password" className={ui.secondaryButton}>
-                                <KeyRound size={16} aria-hidden="true" />
-                                Change password
-                            </Link>
+                            {profDetails.has_password === false ? (
+                                <Link href="/set-password?callbackUrl=/profile" className={ui.secondaryButton}>
+                                    <KeyRound size={16} aria-hidden="true" />
+                                    Add password login
+                                </Link>
+                            ) : (
+                                <Link href="/change-password" className={ui.secondaryButton}>
+                                    <KeyRound size={16} aria-hidden="true" />
+                                    Change password
+                                </Link>
+                            )}
                             {idVerified && <p className={ui.lockNote}>Details are locked after ID verification.</p>}
                         </div>
                     </section>

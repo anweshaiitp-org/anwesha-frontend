@@ -7,8 +7,9 @@ import { motion } from 'framer-motion'
 import { ToastContainer, toast } from 'react-toastify'
 import { AuthContext } from '../authContext'
 import 'react-toastify/dist/ReactToastify.css'
-import Image from 'next/image'
 import { safeInternalPath } from '../../lib/api'
+import { authenticateWithGoogleIdToken } from '../../lib/googleAuth'
+import GoogleSignInButton from './GoogleSignInButton'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -16,13 +17,20 @@ const cn = (...classes) => {
     return classes.filter(Boolean).join(' ')
 }
 
+const isStrongPassword = (value) => {
+    if (typeof value !== 'string') return false
+    const bytes = new TextEncoder().encode(value).length
+    return value.length >= 8 && bytes <= 72 && /[A-Za-z]/.test(value) && /\d/.test(value)
+}
+
 const UserLoginForm = () => {
     const router = useRouter()
     const context = useContext(AuthContext)
     const [email, setEmail] = React.useState('')
     const [password, setPassword] = React.useState('')
-    const [passwordShown, setPasswordShown] = React.useState(false)
     const [loaded, setloaded] = React.useState(false)
+    const [googleAccountPrompt, setGoogleAccountPrompt] = React.useState(false)
+    const [linkingPassword, setLinkingPassword] = React.useState(false)
 
     useEffect(() => {
         const checkIOS = () => {
@@ -51,8 +59,115 @@ const UserLoginForm = () => {
         checkIOS()
     }, [])
 
+    const getDestination = (userData) => {
+        const callbackUrl = safeInternalPath(
+            router.query.callbackUrl ||
+            router.query.redirect ||
+            router.query.returnUrl,
+            '/profile'
+        )
+        if (userData?.onboarding_required) {
+            return `/complete-profile?callbackUrl=${encodeURIComponent(callbackUrl)}`
+        }
+        if (userData?.must_change_password) {
+            return `/set-password?callbackUrl=${encodeURIComponent(callbackUrl)}`
+        }
+        return callbackUrl
+    }
+
+    const handleVerifyGoogleAndAddPassword = async (credential) => {
+        setLinkingPassword(true)
+        try {
+            const googleRes = await authenticateWithGoogleIdToken(credential)
+            if (!googleRes.ok || !googleRes.data?.token) {
+                toast.error(googleRes.message || 'Google verification failed.', {
+                    position: 'top-right',
+                    autoClose: 4000,
+                    theme: 'light',
+                })
+                return
+            }
+
+            const googleEmail = String(googleRes.data.user?.email_id || '').trim().toLowerCase()
+            const typedEmail = email.trim().toLowerCase()
+            if (typedEmail && googleEmail !== typedEmail) {
+                toast.error(
+                    `Please sign in with ${typedEmail} (you signed in with ${googleEmail}). No password was changed.`,
+                    {
+                        position: 'top-right',
+                        autoClose: 5500,
+                        theme: 'light',
+                    }
+                )
+                return
+            }
+
+            context.setSession(googleRes.data.token, googleRes.data.user)
+
+            if (!isStrongPassword(password)) {
+                toast.info(
+                    'Verified with Google! Choose a password (8+ chars, with a letter and a number) to enable email & password login.',
+                    {
+                        position: 'top-right',
+                        autoClose: 4500,
+                        theme: 'light',
+                    }
+                )
+                const callbackUrl = safeInternalPath(
+                    router.query.callbackUrl ||
+                    router.query.redirect ||
+                    router.query.returnUrl,
+                    '/profile'
+                )
+                router.push(`/set-password?callbackUrl=${encodeURIComponent(callbackUrl)}`)
+                return
+            }
+
+            const setRes = await fetch(`${host}/auth/set-password`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${googleRes.data.token}`,
+                },
+                body: JSON.stringify({
+                    new_password: password,
+                    confirm_password: password,
+                }),
+            })
+            const setData = await setRes.json().catch(() => ({}))
+
+            if (!setRes.ok || !setData.success || !setData.token) {
+                toast.error(setData.message || 'Verified with Google, but could not add password.', {
+                    position: 'top-right',
+                    autoClose: 4500,
+                    theme: 'light',
+                })
+                router.push(getDestination(googleRes.data.user))
+                return
+            }
+
+            context.setSession(setData.token, setData.user)
+            toast.success('Google verified and password login added! You can now sign in both ways.', {
+                position: 'top-right',
+                autoClose: 4000,
+                theme: 'light',
+            })
+            router.push(getDestination(setData.user))
+        } catch (err) {
+            console.error('[Login] Verify Google & add password error:', err)
+            toast.error('Could not verify Google account. Check your connection.', {
+                position: 'top-right',
+                autoClose: 3500,
+                theme: 'light',
+            })
+        } finally {
+            setLinkingPassword(false)
+        }
+    }
+
     const handleSubmit = async (event) => {
         event.preventDefault()
+        setGoogleAccountPrompt(false)
 
         if (email.length === 0 || password.length === 0) {
             toast.warning('Please fill email and password', {
@@ -116,22 +231,27 @@ const UserLoginForm = () => {
                     theme: 'light',
                 })
 
-                const callbackUrl = safeInternalPath(
-                    router.query.callbackUrl ||
-                    router.query.redirect ||
-                    router.query.returnUrl,
-                    '/profile'
-                )
-                const mustChangePassword = Boolean(data.user?.must_change_password)
-                const destination = mustChangePassword
-                    ? `/set-password?callbackUrl=${encodeURIComponent(callbackUrl)}`
-                    : callbackUrl
+                const destination = getDestination(data.user)
 
                 setTimeout(() => {
-                    context.getUser()
+                    context.getUser(token)
                     router.push(destination)
                 }, 150)
 
+                return
+            }
+
+            if (response.status === 403 && data.code === 'GOOGLE_ACCOUNT_NO_PASSWORD') {
+                setGoogleAccountPrompt(true)
+                toast.info(
+                    data.message ||
+                    'This account uses Google Sign-In. Sign in with Google or verify with Google to add this password.',
+                    {
+                        position: 'top-right',
+                        autoClose: 6000,
+                        theme: 'light',
+                    }
+                )
                 return
             }
 
@@ -222,9 +342,11 @@ const UserLoginForm = () => {
                                 type="email"
                                 name="Email_Id"
                                 placeholder="Enter your email address"
-                                onChange={(e) =>
+                                value={email}
+                                onChange={(e) => {
                                     setEmail(e.target.value)
-                                }
+                                    setGoogleAccountPrompt(false)
+                                }}
                                 required
                             />
                             <br />
@@ -238,6 +360,7 @@ const UserLoginForm = () => {
                                 id="pwd"
                                 name="Password"
                                 placeholder="Enter your password"
+                                value={password}
                                 onChange={(e) =>
                                     setPassword(e.target.value)
                                 }
@@ -261,6 +384,37 @@ const UserLoginForm = () => {
                             </div>
                         </div>
 
+                        {googleAccountPrompt && (
+                            <div
+                                style={{
+                                    marginTop: 14,
+                                    marginBottom: 8,
+                                    padding: '12px 14px',
+                                    borderRadius: 12,
+                                    border: '1px solid rgba(231, 193, 101, 0.45)',
+                                    background: 'rgba(231, 193, 101, 0.1)',
+                                    color: '#f3ecf7',
+                                    fontSize: '0.84rem',
+                                    lineHeight: 1.45,
+                                }}
+                            >
+                                <p style={{ fontWeight: 600, color: '#e7c165', marginBottom: 6 }}>
+                                    Google account without a password
+                                </p>
+                                <p style={{ marginBottom: 10 }}>
+                                    This email is registered with Google Sign-In. Continue with Google below, or verify ownership with Google to add your entered password as an additional login method.
+                                </p>
+                                <GoogleSignInButton
+                                    text="continue_with"
+                                    disabled={linkingPassword}
+                                    onCredential={handleVerifyGoogleAndAddPassword}
+                                />
+                                <p style={{ fontSize: '0.75rem', color: '#c3b5cd', marginTop: 6, textAlign: 'center' }}>
+                                    Clicking above verifies {email.trim() || 'your email'} via Google before setting the password.
+                                </p>
+                            </div>
+                        )}
+
                         <br />
 
                         <div className={styles.hero_button}>
@@ -269,11 +423,28 @@ const UserLoginForm = () => {
                                 className={cn(
                                     styles.register_button
                                 )}
-                                disabled={loaded}
+                                disabled={loaded || linkingPassword}
                             >
                                 <ButtonLoader loading={loaded} label="LOGGING IN">LOGIN</ButtonLoader>
                             </button>
                         </div>
+
+                        <div
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: 10,
+                                margin: '16px 0 12px',
+                                color: 'rgba(255,255,255,0.65)',
+                                fontSize: '0.78rem',
+                            }}
+                        >
+                            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.2)' }} />
+                            <span>OR</span>
+                            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.2)' }} />
+                        </div>
+
+                        <GoogleSignInButton text="continue_with" disabled={loaded || linkingPassword} />
 
                         <p
                             style={{

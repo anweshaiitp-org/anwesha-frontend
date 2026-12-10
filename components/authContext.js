@@ -1,7 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/router'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import {
+    ONE_TAP_EXCLUDED_PREFIXES,
+    authenticateWithGoogleIdToken,
+    cancelGoogleOneTap,
+    disableGoogleAutoSelect,
+    promptGoogleOneTap,
+    setDefaultGoogleHandler,
+} from '../lib/googleAuth'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -34,6 +42,7 @@ const getTokenRemainingMs = (token) => {
 
 const MUST_CHANGE_EXEMPT = [
     '/set-password',
+    '/complete-profile',
     '/ticket',
     '/payment-status',
     '/verify-email',
@@ -44,6 +53,21 @@ const MUST_CHANGE_EXEMPT = [
     '/user/reset_password',
 ]
 
+const ONBOARDING_EXEMPT = [
+    '/complete-profile',
+    '/set-password',
+    '/ticket',
+    '/payment-status',
+    '/verify-email',
+    '/send-verification',
+    '/reset-password',
+    '/password-reset',
+    '/forgot-password',
+    '/user/reset_password',
+    '/privacy',
+    '/terms',
+]
+
 const safeCallback = (value, fallback) => {
     const path = Array.isArray(value) ? value[0] : value
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return fallback
@@ -51,6 +75,7 @@ const safeCallback = (value, fallback) => {
 }
 
 const setPasswordUrl = (callback) => `/set-password?callbackUrl=${encodeURIComponent(callback || '/profile')}`
+const completeProfileUrl = (callback) => `/complete-profile?callbackUrl=${encodeURIComponent(callback || '/profile')}`
 
 const PrivateRoute = ({ children }) => {
     const router = useRouter()
@@ -65,6 +90,7 @@ const PrivateRoute = ({ children }) => {
             '/accommodation',
             '/portal',
             '/set-password',
+            '/complete-profile',
         ]
         const isProtectedRoute = protectedPrefixes.some((route) =>
             router.pathname.startsWith(route)
@@ -93,6 +119,7 @@ const PrivateRoute = ({ children }) => {
         if (!auth.isAuth && !hasStoredToken && isProtectedRoute && !isPublicAuthPage) {
             const callback = encodeURIComponent(router.asPath || router.pathname)
             router.push(`/userLogin?callbackUrl=${callback}`)
+            return
         }
 
         // Redirect logged-in users away from the login/register page
@@ -107,7 +134,19 @@ const PrivateRoute = ({ children }) => {
                 router.query.returnUrl,
                 '/profile'
             )
-            router.push(auth.mustChangePassword ? setPasswordUrl(target) : target)
+            if (auth.onboardingRequired) {
+                router.push(completeProfileUrl(target))
+            } else if (auth.mustChangePassword) {
+                router.push(setPasswordUrl(target))
+            } else {
+                router.push(target)
+            }
+            return
+        }
+
+        const isOnboardingExempt = ONBOARDING_EXEMPT.some((route) => router.pathname.startsWith(route))
+        if (auth.isAuth && auth.onboardingRequired && !isOnboardingExempt) {
+            router.replace(completeProfileUrl(router.asPath))
             return
         }
 
@@ -115,7 +154,14 @@ const PrivateRoute = ({ children }) => {
         if (auth.isAuth && auth.mustChangePassword && !isExempt) {
             router.replace(setPasswordUrl(router.asPath))
         }
-    }, [auth.isAuth, auth.mustChangePassword, router.pathname, router.asPath, router.query])
+    }, [
+        auth.isAuth,
+        auth.mustChangePassword,
+        auth.onboardingRequired,
+        router.pathname,
+        router.asPath,
+        router.query,
+    ])
 
     return children
 }
@@ -126,29 +172,7 @@ const AuthProvider = ({ children }) => {
     const router = useRouter()
     const expiryTimerRef = useRef(null)
 
-    const logout = (message) => {
-        if (expiryTimerRef.current) {
-            clearTimeout(expiryTimerRef.current)
-            expiryTimerRef.current = null
-        }
-        persistToken(null)
-        setUser(null)
-
-        if (message) {
-            toast.error(message, {
-                position: 'top-right',
-                autoClose: 3500,
-                hideProgressBar: false,
-                closeOnClick: true,
-                pauseOnHover: true,
-                draggable: true,
-                progress: undefined,
-                theme: 'light',
-            })
-        }
-    }
-
-    const persistToken = (value) => {
+    const persistToken = useCallback((value) => {
         if (value && isTokenExpired(value)) {
             console.warn('[Auth] Attempted to persist expired token')
             value = null
@@ -162,27 +186,52 @@ const AuthProvider = ({ children }) => {
                 localStorage.removeItem('anwesha_token')
             }
         }
-    }
+    }, [])
 
-    const setSession = (nextToken, nextUser) => {
+    const logout = useCallback((message) => {
+        if (expiryTimerRef.current) {
+            clearTimeout(expiryTimerRef.current)
+            expiryTimerRef.current = null
+        }
+        persistToken(null)
+        setUser(null)
+        disableGoogleAutoSelect()
+
+        if (message) {
+            toast.error(message, {
+                position: 'top-right',
+                autoClose: 3500,
+                hideProgressBar: false,
+                closeOnClick: true,
+                pauseOnHover: true,
+                draggable: true,
+                progress: undefined,
+                theme: 'light',
+            })
+        }
+    }, [persistToken])
+
+    const setSession = useCallback((nextToken, nextUser) => {
         persistToken(nextToken)
         if (nextUser) {
             setUser((current) => ({
                 ...(current || {}),
                 ...nextUser,
                 must_change_password: Boolean(nextUser.must_change_password),
+                onboarding_required: Boolean(nextUser.onboarding_required),
             }))
         }
-    }
+    }, [persistToken])
 
-    const getAuthHeaders = () => {
+    const getAuthHeaders = useCallback(() => {
         if (!token) return {}
         return { Authorization: `Bearer ${token}` }
-    }
+    }, [token])
 
     // Function to fetch user data and update the state
-    const getUser = async () => {
+    const getUser = useCallback(async (overrideToken) => {
         const currentToken =
+            overrideToken ||
             token ||
             (typeof window !== 'undefined'
                 ? localStorage.getItem('anwesha_token')
@@ -190,12 +239,12 @@ const AuthProvider = ({ children }) => {
         if (!currentToken) {
             console.warn('[Auth] No token available for getUser')
             setUser(null)
-            return
+            return null
         }
 
         if (isTokenExpired(currentToken)) {
             logout('Session expired. Please login again.')
-            return
+            return null
         }
 
         try {
@@ -211,22 +260,89 @@ const AuthProvider = ({ children }) => {
 
             if (response.status === 401 || response.status === 403) {
                 logout('Session expired. Please login again.')
-                return
+                return null
             }
 
             if (!response.ok) {
                 console.error(`[Auth] /users/profile returned ${response.status}`)
                 setUser(null)
-                return
+                return null
             }
 
             const result = await response.json()
-            console.log('[Auth] User data loaded:', result)
-            setUser(result.data || result) // Successfully authenticated, set the user data
+            const loaded = result.data || result
+            setUser(loaded)
+            return loaded
         } catch (error) {
             console.error('[Auth] Error fetching user data:', error)
+            return null
         }
-    }
+    }, [token, logout])
+
+    const signInWithGoogleCredential = useCallback(async (credential, options = {}) => {
+        try {
+            const result = await authenticateWithGoogleIdToken(credential)
+            if (!result.ok) {
+                toast.error(result.message, {
+                    position: 'top-right',
+                    autoClose: 4500,
+                    theme: 'light',
+                })
+                return result
+            }
+
+            const { data } = result
+            setSession(data.token, data.user)
+            cancelGoogleOneTap()
+
+            if (data.email_verified_now) {
+                toast.success('Signed in with Google! Your email is now verified.', {
+                    position: 'top-right',
+                    autoClose: 3500,
+                    theme: 'light',
+                })
+            } else {
+                toast.success('Signed in with Google!', {
+                    position: 'top-right',
+                    autoClose: 2500,
+                    theme: 'light',
+                })
+            }
+
+            const fromAuthPage =
+                options.fromAuthPage ??
+                (router.pathname === '/userLogin' || router.pathname === '/userRegister')
+
+            const fallbackTarget = fromAuthPage ? '/profile' : (router.asPath || '/profile')
+            const target = safeCallback(
+                options.callbackUrl ||
+                router.query.callbackUrl ||
+                router.query.redirect ||
+                router.query.returnUrl,
+                fallbackTarget
+            )
+
+            if (data.onboarding_required) {
+                router.push(completeProfileUrl(target))
+            } else if (data.user?.must_change_password) {
+                router.push(setPasswordUrl(target))
+            } else if (fromAuthPage) {
+                router.push(target)
+            } else {
+                getUser(data.token)
+            }
+
+            return result
+        } catch (err) {
+            console.error('[Auth] Google sign-in error:', err)
+            toast.error('Google Sign-In failed. Check your connection.', {
+                position: 'top-right',
+                autoClose: 3500,
+                theme: 'light',
+            })
+            return { ok: false, status: 0, data: {}, message: 'Network error' }
+        }
+    }, [router, setSession, getUser])
 
     // Load token on mount & check expiry
     useEffect(() => {
@@ -274,7 +390,46 @@ const AuthProvider = ({ children }) => {
                 expiryTimerRef.current = null
             }
         }
-    }, [token])
+    }, [token, getUser, logout])
+
+    // Wire up global Google One Tap side popup whenever user is not logged in
+    useEffect(() => {
+        setDefaultGoogleHandler((credential) => {
+            signInWithGoogleCredential(credential, {
+                fromAuthPage: router.pathname === '/userLogin' || router.pathname === '/userRegister',
+            })
+        })
+    }, [signInWithGoogleCredential, router.pathname])
+
+    useEffect(() => {
+        if (!router.isReady) return
+        const hasStored =
+            typeof window !== 'undefined' &&
+            Boolean(localStorage.getItem('anwesha_token')) &&
+            !isTokenExpired(localStorage.getItem('anwesha_token'))
+
+        if (token || hasStored) {
+            cancelGoogleOneTap()
+            return
+        }
+
+        const excluded = ONE_TAP_EXCLUDED_PREFIXES.some((prefix) =>
+            router.pathname.startsWith(prefix)
+        )
+        if (!excluded) {
+            promptGoogleOneTap()
+        }
+    }, [token, router.isReady, router.pathname])
+
+    const decodedToken = decodeJwt(token)
+    const mustChangePassword = Boolean(
+        decodedToken?.must_change_password ||
+        user?.must_change_password === true
+    )
+    const onboardingRequired = Boolean(
+        decodedToken?.onboarding_required ||
+        user?.onboarding_required === true
+    )
 
     return (
         <>
@@ -284,15 +439,14 @@ const AuthProvider = ({ children }) => {
                     setUser,
                     token,
                     isAuth: Boolean(token),
-                    mustChangePassword: Boolean(
-                        decodeJwt(token)?.must_change_password ||
-                        user?.must_change_password === true
-                    ),
+                    mustChangePassword,
+                    onboardingRequired,
                     setSession,
                     getUser,
                     persistToken,
                     logout,
                     getAuthHeaders,
+                    signInWithGoogleCredential,
                     decodeJwt: () => decodeJwt(token),
                 }}
             >

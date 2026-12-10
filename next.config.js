@@ -14,6 +14,7 @@ const nextConfig = {
             { protocol: 'https', hostname: 'drive.google.com' },
             { protocol: 'https', hostname: 'i.ibb.co' },
             { protocol: 'https', hostname: 'kvibbihar.com' },
+            { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
         ],
 
     },

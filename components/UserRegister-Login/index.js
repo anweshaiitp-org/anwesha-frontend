@@ -7,6 +7,7 @@ import { useRouter } from 'next/router'
 import details from '../prof_staff_details'
 import styles from './style.module.css'
 import { ButtonLoader } from '../Loader'
+import GoogleSignInButton from './GoogleSignInButton'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -341,6 +342,23 @@ const UserRegisterForm = () => {
                                 <ButtonLoader loading={loading} label="REGISTERING">REGISTER</ButtonLoader>
                             </button>
                         </div>
+
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 10,
+                                margin: "16px 0 12px",
+                                color: "rgba(255,255,255,0.65)",
+                                fontSize: "0.78rem",
+                            }}
+                        >
+                            <span style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.2)" }} />
+                            <span>OR</span>
+                            <span style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.2)" }} />
+                        </div>
+
+                        <GoogleSignInButton text="signup_with" disabled={loading} />
                         <br />
 
                         <p style={{ marginTop: 18, textAlign: 'center', fontSize: '0.8rem' }}>
