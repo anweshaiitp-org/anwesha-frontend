@@ -65,10 +65,13 @@ export default function SetPasswordPage() {
     const [submitting, setSubmitting] = useState(false)
     const [done, setDone] = useState(false)
 
+    const canAddPassword = auth.state?.user?.has_password === false
+    const allowedToSetPassword = auth.mustChangePassword || canAddPassword
+
     useEffect(() => {
         if (!router.isReady || done) return
-        if (auth.isAuth && !auth.mustChangePassword) router.replace(callback)
-    }, [router, router.isReady, auth.isAuth, auth.mustChangePassword, callback, done])
+        if (auth.isAuth && auth.state?.user && !allowedToSetPassword) router.replace(callback)
+    }, [router, router.isReady, auth.isAuth, auth.state?.user, allowedToSetPassword, callback, done])
 
     const validate = () => {
         const next = {}
@@ -112,7 +115,7 @@ export default function SetPasswordPage() {
         router.push('/userLogin')
     }
 
-    const ready = router.isReady && auth.isAuth && (auth.mustChangePassword || done)
+    const ready = router.isReady && auth.isAuth && (allowedToSetPassword || done)
 
     return (
         <>
@@ -130,9 +133,13 @@ export default function SetPasswordPage() {
                                 <KeyRound size={22} aria-hidden="true" />
                             </span>
                             <Eyebrow>Secure your account</Eyebrow>
-                            <h1 className="mt-3 text-2xl font-bold">Set a new password</h1>
+                            <h1 className="mt-3 text-2xl font-bold">
+                                {canAddPassword && !auth.mustChangePassword ? "Add password login" : "Set a new password"}
+                            </h1>
                             <p className="mt-2 text-sm text-[#c3b5cd]">
-                                You signed in with the temporary password we emailed you. Choose your own password to continue.
+                                {canAddPassword && !auth.mustChangePassword
+                                    ? "You signed in with Google. Add a password so you can also log in using email and password."
+                                    : "You signed in with the temporary password we emailed you. Choose your own password to continue."}
                             </p>
                         </div>
 
@@ -169,7 +176,9 @@ export default function SetPasswordPage() {
                                 />
                             </Field>
 
-                            <p className="text-xs text-[#9c8aa8]">Your new password must be different from the one we emailed you.</p>
+                            {auth.mustChangePassword && (
+                                <p className="text-xs text-[#9c8aa8]">Your new password must be different from the one we emailed you.</p>
+                            )}
 
                             <Button type="submit" size="lg" className="w-full" loading={submitting} loadingLabel="Saving password…">
                                 Save and continue
