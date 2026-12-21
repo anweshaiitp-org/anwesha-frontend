@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ToastContainer, toast } from 'react-toastify'
@@ -8,6 +8,7 @@ import details from '../prof_staff_details'
 import styles from './style.module.css'
 import { ButtonLoader } from '../Loader'
 import GoogleSignInButton from './GoogleSignInButton'
+import { captureReferral } from '../../lib/referral'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -25,6 +26,11 @@ const UserRegisterForm = () => {
     const [gender, setGender] = useState('MALE')
     const [dob, setDob] = useState('')
     const [referralCode, setReferralCode] = useState('')
+    useEffect(() => {
+        if (!router.isReady) return
+        const code = captureReferral(router.query)
+        if (code) setReferralCode((current) => current || code)
+    }, [router.isReady, router.query])
     const [passwordShown, setPasswordShown] = useState(false)
     const [usertype, setUserType] = useState('student')
     const [college_name, setCollegeName] = useState('')

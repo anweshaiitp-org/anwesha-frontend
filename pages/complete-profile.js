@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
+import { captureReferral } from '../lib/referral'
 import { toast } from 'react-toastify'
 import { BadgeCheck, Camera, CheckCircle2, Lock, UserCheck } from 'lucide-react'
 import { AuthContext } from '../components/authContext'
@@ -49,6 +50,11 @@ export default function CompleteProfilePage() {
     const [gender, setGender] = useState('')
     const [dob, setDob] = useState('')
     const [referralCode, setReferralCode] = useState('')
+    useEffect(() => {
+        if (!router.isReady) return
+        const code = captureReferral(router.query)
+        if (code) setReferralCode((current) => current || code)
+    }, [router.isReady, router.query])
     const [s3PhotoKey, setS3PhotoKey] = useState('')
     const [photoPreviewUrl, setPhotoPreviewUrl] = useState('')
     const [uploadingPhoto, setUploadingPhoto] = useState(false)
