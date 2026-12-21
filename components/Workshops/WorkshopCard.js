@@ -1,55 +1,44 @@
-import { CalendarDays, Check, Clock, Lock, MapPin, Plus } from 'lucide-react'
-import { MY_WORKSHOPS_PATH, feeFor, feeLabel, modeLabel, offeredModes, workshopDates } from '../../lib/workshops'
-import { GlassCard } from '../Fest/festive'
-import { Badge, Button, ButtonLink, cx } from '../Fest/ui'
+import { Check, Lock } from 'lucide-react'
+import { MY_WORKSHOPS_PATH, offeredModes, workshopDates } from '../../lib/workshops'
+import { Button, ButtonLink, cx } from '../Fest/ui'
 import ModePicker from './ModePicker'
 import WorkshopPoster from './WorkshopPoster'
+import { BODY_FONT, SUBTITLE_FONT } from './theme'
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-const statusLine = ({ state, selection, workshop, limit }) => {
-    const modes = offeredModes(workshop)
-    if (state === 'registered') return { tone: 'text-emerald-300', text: 'You are registered for this workshop.' }
-    if (state === 'closed') return { tone: 'text-[#9c8aa8]', text: 'Registrations for this workshop are closed.' }
-    if (selection?.mode) return { tone: 'text-emerald-300', text: `Added · ${modeLabel(selection.mode)} · ${feeLabel(feeFor(workshop, selection.mode))}` }
-    if (selection) return { tone: 'text-amber-200', text: 'Choose online or offline to continue.' }
-    if (state === 'full') return { tone: 'text-amber-200', text: `You can pick up to ${plural(limit, 'workshop')}. Remove one to add this.` }
-    if (modes.length > 1) return { tone: 'text-[#a998b5]', text: 'Pick online or offline to add it.' }
-    return { tone: 'text-[#a998b5]', text: `${modeLabel(modes[0])} only` }
+// Only speak up when something needs the person's attention; the button already shows the normal state.
+const notice = ({ state, selection, limit }) => {
+    if (state === 'registered' || state === 'closed' || selection?.mode) return null
+    if (selection) return 'Choose online or offline to continue.'
+    if (state === 'full') return `You can pick up to ${plural(limit, 'workshop')}. Remove one to add this.`
+    return null
 }
 
-function Meta({ icon: Icon, children }) {
-    return (
-        <li className="flex items-start gap-2">
-            <Icon size={16} className="mt-0.5 shrink-0 text-[#e7c165]" aria-hidden="true" />
-            <span className="min-w-0">{children}</span>
-        </li>
-    )
-}
-
-function PosterBadge({ state, selected }) {
+function PosterTag({ state, selected }) {
+    const base = 'inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-bold uppercase tracking-wider'
     if (state === 'registered') {
         return (
-            <Badge tone="success" className="bg-emerald-950/80 backdrop-blur">
+            <span className={cx(base, 'bg-white text-[#1a1020]')}>
                 <Check size={12} strokeWidth={3} aria-hidden="true" />
                 Registered
-            </Badge>
+            </span>
         )
     }
     if (state === 'closed') {
         return (
-            <Badge tone="muted" className="bg-black/70 text-[#e9ddf0] backdrop-blur">
+            <span className={cx(base, 'bg-black/80 text-[#c9c2d0]')}>
                 <Lock size={12} aria-hidden="true" />
-                Registrations closed
-            </Badge>
+                Closed
+            </span>
         )
     }
     if (selected) {
         return (
-            <Badge tone="gold" className="bg-[#1c1023]/85 backdrop-blur">
+            <span className={cx(base, 'bg-[#F2E279] text-[#1a1020]')}>
                 <Check size={12} strokeWidth={3} aria-hidden="true" />
                 Selected
-            </Badge>
+            </span>
         )
     }
     return null
@@ -86,13 +75,12 @@ function CardAction({ state, selected, title, disabled, onToggle }) {
     }
     return (
         <Button className="w-full" onClick={onToggle} disabled={disabled} aria-label={`Add workshop: ${title}`}>
-            <Plus size={16} aria-hidden="true" />
             Add workshop
         </Button>
     )
 }
 
-export default function WorkshopCard({ workshop, selection, registeredMode, state, limit, disabled, onPick, onToggle, index = 0 }) {
+export default function WorkshopCard({ workshop, selection, registeredMode, state, limit, disabled, onPick, onToggle }) {
     const id = workshop.workshop_id
     const titleId = `workshop-${id}-title`
     const selected = Boolean(selection)
@@ -101,52 +89,46 @@ export default function WorkshopCard({ workshop, selection, registeredMode, stat
     const venue = String(workshop.venue || '').trim()
     const summary = String(workshop.summary || '').trim()
     const description = String(workshop.description || '').trim()
-    const status = statusLine({ state, selection, workshop, limit })
+    const message = notice({ state, selection, limit })
     const pickerDisabled = disabled || state === 'registered' || state === 'closed' || (state === 'full' && !selected)
+    const meta = [workshop.duration_label, modes.includes('OFFLINE') ? (venue ? `Offline at ${venue}` : 'Venue to be announced') : null].filter(Boolean)
 
     return (
-        <GlassCard
-            as="li"
+        <li
             aria-labelledby={titleId}
             className={cx(
-                'flex h-full flex-col overflow-hidden motion-safe:animate-rise-in motion-safe:transition motion-safe:duration-300',
-                selected
-                    ? 'border-[#e7c165] shadow-[0_0_0_1px_#e7c165,0_24px_50px_rgba(212,175,78,0.18)]'
-                    : 'hover:border-[rgba(242,226,121,0.5)]'
+                'flex h-full flex-col overflow-hidden rounded-lg border bg-black/60 shadow-[0px_10px_10px_0px_rgba(0,0,0,0.15)] backdrop-blur-sm transition duration-300',
+                selected ? 'border-[#F2E279] shadow-[0_0_0_1px_#F2E279,0_12px_40px_rgba(242,226,121,0.15)]' : 'border-white/10 hover:border-[#9333EA]'
             )}
-            style={{ animationDelay: `${Math.min(index, 8) * 70}ms` }}
         >
-            <WorkshopPoster workshop={workshop} className={cx('border-b border-[rgba(231,193,101,0.18)]', state === 'closed' && 'opacity-70 grayscale')}>
-                <span className="absolute left-3 top-3 z-10 flex flex-wrap gap-2">
-                    <PosterBadge state={state} selected={selected} />
+            {/* Poster with the name over a dark fade, like the event cards */}
+            <WorkshopPoster workshop={workshop} showTitle={false} className={cx(state === 'closed' && 'grayscale')}>
+                <span className="absolute left-3 top-3 z-10">
+                    <PosterTag state={state} selected={selected} />
+                </span>
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5 bg-[linear-gradient(to_top,rgba(0,0,0,0.85)_0%,rgba(0,0,0,0.55)_55%,transparent_100%)] px-4 pb-6 pt-20 text-center">
+                    <h3 id={titleId} className={cx(SUBTITLE_FONT, 'text-2xl leading-tight text-white')}>
+                        {workshop.title}
+                    </h3>
+                    <span className={cx(BODY_FONT, 'text-sm text-white/90')}>{dates || 'Dates to be announced'}</span>
                 </span>
             </WorkshopPoster>
 
-            <div className="flex flex-1 flex-col gap-4 p-5">
-                <div>
-                    <h3 id={titleId} className="font-display text-2xl leading-tight text-[#f7f0fa]">
-                        {workshop.title}
-                    </h3>
-                    {summary && <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[#c3b5cd]">{summary}</p>}
-                </div>
-
-                <ul className="space-y-1.5 text-sm text-[#e9ddf0]">
-                    <Meta icon={CalendarDays}>{dates || 'Dates to be announced'}</Meta>
-                    {workshop.duration_label && <Meta icon={Clock}>{workshop.duration_label}</Meta>}
-                    {modes.includes('OFFLINE') && <Meta icon={MapPin}>{venue ? `Offline at ${venue}` : 'Offline venue to be announced'}</Meta>}
-                </ul>
+            <div className={cx(BODY_FONT, 'flex flex-1 flex-col gap-4 p-5')}>
+                {meta.length > 0 && <p className="text-sm text-[#c9c2d0]">{meta.join(' · ')}</p>}
+                {summary && <p className="line-clamp-3 text-sm leading-relaxed text-[#e6e2d8]">{summary}</p>}
 
                 {description && description !== summary && (
-                    <details className="group rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">
-                        <summary className="cursor-pointer list-none font-semibold text-[#e7c165] outline-none focus-visible:ring-2 focus-visible:ring-[#e7c165] [&::-webkit-details-marker]:hidden">
-                            <span className="group-open:hidden">About this workshop</span>
-                            <span className="hidden group-open:inline">Hide details</span>
+                    <details className="group text-sm">
+                        <summary className="w-fit cursor-pointer list-none text-[#F2E279] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#F2E279] [&::-webkit-details-marker]:hidden">
+                            <span className="group-open:hidden">Read more</span>
+                            <span className="hidden group-open:inline">Show less</span>
                         </summary>
-                        <p className="mt-2 whitespace-pre-line leading-relaxed text-[#c3b5cd]">{description}</p>
+                        <p className="mt-2 whitespace-pre-line leading-relaxed text-[#e6e2d8]">{description}</p>
                     </details>
                 )}
 
-                <div className="mt-auto space-y-3">
+                <div className="mt-auto space-y-3 pt-1 font-sans">
                     {modes.length > 0 && (
                         <ModePicker
                             name={`mode-${id}`}
@@ -156,12 +138,13 @@ export default function WorkshopCard({ workshop, selection, registeredMode, stat
                             disabled={pickerDisabled}
                             invalid={selected && !selection.mode}
                             legend={modes.length > 1 ? 'Choose mode' : 'Mode'}
+                            legendHidden
                         />
                     )}
-                    <p className={cx('min-h-[2rem] text-xs leading-4', status.tone)}>{status.text}</p>
+                    {message && <p className="text-xs text-[#F2E279]">{message}</p>}
                     <CardAction state={state} selected={selected} title={workshop.title} disabled={disabled} onToggle={() => onToggle(workshop)} />
                 </div>
             </div>
-        </GlassCard>
+        </li>
     )
 }

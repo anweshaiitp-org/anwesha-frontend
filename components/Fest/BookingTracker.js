@@ -3,12 +3,14 @@ import { Check } from 'lucide-react'
 import { api, loginUrl } from '../../lib/api'
 import { ORDER_STATUS, formatDateTime, stayDescription, bedGenderNoun } from '../../lib/fest'
 import { MY_WORKSHOPS_PATH, ONLINE_REGISTRATION_NOTE, WORKSHOPS_PATH, isWorkshopOrder, joinTitles, orderHasOnline, orderWorkshopTitles, workshopRetryPath } from '../../lib/workshops'
+import { externalPaymentPath, isUnderReview } from '../../lib/externalPayment'
 import OrderBreakdown from './OrderBreakdown'
 import { Alert, Badge, ButtonLink, Spinner, cx } from './ui'
 
 const POLL_MS = 2500
 const MAX_POLL_MS = 60000
 const TERMINAL = ['EXPIRED', 'CANCELLED', 'REFUND_REQUIRED']
+const REVIEW_STATUS = { label: 'Under verification', tone: 'info' }
 
 const isSettled = (order) =>
     (order.status === 'PAID' && ['DONE', 'FAILED'].includes(order.fulfillment_state)) || TERMINAL.includes(order.status)
@@ -72,6 +74,13 @@ const workshopHeadline = (order) => {
 
 const headline = (order, polling) => {
     if (!order) return { title: 'Checking your booking…', tone: 'info', text: '' }
+    if (isUnderReview(order)) {
+        return {
+            title: 'Payment under verification',
+            tone: 'info',
+            text: 'We received your payment details and the Anwesha team is verifying them with Razorpay. Your booking stays held while we check.',
+        }
+    }
     const workshopCopy = isWorkshopOrder(order) ? workshopHeadline(order) : null
     if (workshopCopy) return workshopCopy
     if (order.status === 'PAID' && order.fulfillment_state === 'DONE') {
@@ -115,7 +124,7 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
                 const next = result.data.order
                 setOrder(next)
                 setError('')
-                if (isSettled(next) || (!shouldPoll && next.status !== 'PAID')) {
+                if (isSettled(next) || isUnderReview(next) || (!shouldPoll && next.status !== 'PAID')) {
                     setState('done')
                     return
                 }
@@ -155,9 +164,10 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
     }
 
     const polling = state === 'loading' || state === 'polling'
+    const reviewing = isUnderReview(order)
     const copy = headline(order, polling)
-    const status = order ? ORDER_STATUS[order.status] : null
-    const stalled = Boolean(order) && (TERMINAL.includes(order.status) || order.fulfillment_state === 'FAILED' || (!polling && order.status !== 'PAID'))
+    const status = reviewing ? REVIEW_STATUS : order ? ORDER_STATUS[order.status] : null
+    const stalled = Boolean(order) && !reviewing && (TERMINAL.includes(order.status) || order.fulfillment_state === 'FAILED' || (!polling && order.status !== 'PAID'))
     const isWorkshop = isWorkshopOrder(order)
     const isPortal = order && !isWorkshop && order.channel !== 'WEBSITE' && order.form_id
     const portalHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : ''
@@ -229,7 +239,11 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
 
             <div className="grid gap-3 sm:grid-cols-2">
                 <ButtonLink href={links.home}>{links.homeLabel}</ButtonLink>
-                {(order?.status === 'PENDING_PAYMENT' || order?.status === 'PAY_LATER') && !polling ? (
+                {reviewing ? (
+                    <ButtonLink href={externalPaymentPath(order.payment_review_id)} variant="secondary">
+                        View payment status
+                    </ButtonLink>
+                ) : (order?.status === 'PENDING_PAYMENT' || order?.status === 'PAY_LATER') && !polling ? (
                     <ButtonLink href={links.retry} variant="secondary">
                         Try paying again
                     </ButtonLink>

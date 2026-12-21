@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Clock } from 'lucide-react'
+import { Clock, Hourglass } from 'lucide-react'
 import { toast } from 'react-toastify'
 import { api } from '../../lib/api'
 import { ORDER_STATUS, festErrorMessage, formatDateTime, formatINR, timeLeft } from '../../lib/fest'
+import { isUnderReview, underReviewPaymentId } from '../../lib/externalPayment'
 import { payForOrder } from '../../lib/orderPayment'
+import { ReviewLink } from '../ExternalPayment/ReviewNotice'
 import ConfirmDialog from '../Fest/ConfirmDialog'
 import OrderBreakdown from '../Fest/OrderBreakdown'
 import useNow from '../Fest/useNow'
@@ -16,9 +18,12 @@ const METHOD_LABEL = {
     ZERO_AMOUNT: 'No payment needed',
 }
 
+const REVIEW_STATUS = { label: 'Under verification', tone: 'info' }
+
 function OrderCard({ order, now, dueAt, onPay, onCancel, paying }) {
-    const status = ORDER_STATUS[order.status] || { label: order.status, tone: 'neutral' }
-    const remaining = order.status === 'PENDING_PAYMENT' ? timeLeft(order.hold_expires_at, now) : null
+    const reviewing = isUnderReview(order)
+    const status = reviewing ? REVIEW_STATUS : ORDER_STATUS[order.status] || { label: order.status, tone: 'neutral' }
+    const remaining = order.status === 'PENDING_PAYMENT' && !reviewing ? timeLeft(order.hold_expires_at, now) : null
     const members = order.member_ids?.length || 0
 
     return (
@@ -38,12 +43,17 @@ function OrderCard({ order, now, dueAt, onPay, onCancel, paying }) {
                         {formatDateTime(order.created_at)} · {members} member{members === 1 ? '' : 's'}
                         {order.payment_method && order.status === 'PAID' ? ` · ${METHOD_LABEL[order.payment_method] || order.payment_method}` : ''}
                     </p>
-                    {order.status === 'PENDING_PAYMENT' && (
+                    {reviewing ? (
+                        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+                            <Hourglass size={13} aria-hidden="true" />
+                            Payment details submitted. The Anwesha team is verifying them.
+                        </p>
+                    ) : order.status === 'PENDING_PAYMENT' ? (
                         <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300">
                             <Clock size={13} aria-hidden="true" />
                             {remaining ? `Beds and coupon held for ${remaining}` : 'Hold expired, refresh to update'}
                         </p>
-                    )}
+                    ) : null}
                     {order.status === 'PAY_LATER' && (
                         <p className="mt-2 text-xs font-semibold text-sky-300">
                             Members are registered and their passes work at the gate on their valid days.{' '}
@@ -53,7 +63,8 @@ function OrderCard({ order, now, dueAt, onPay, onCancel, paying }) {
                 </div>
                 <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
                     <p className="text-lg font-bold tabular-nums text-[#e7c165]">{formatINR(order.total_amount)}</p>
-                    {(order.status === 'PAY_LATER' || (order.status === 'PENDING_PAYMENT' && remaining)) && (
+                    {reviewing && <ReviewLink paymentId={order.payment_review_id} />}
+                    {!reviewing && (order.status === 'PAY_LATER' || (order.status === 'PENDING_PAYMENT' && remaining)) && (
                         <div className="flex gap-2">
                             {order.status === 'PENDING_PAYMENT' && (
                                 <Button variant="ghost" size="sm" onClick={() => onCancel(order)} disabled={paying}>
@@ -98,7 +109,7 @@ export default function OrdersList({ formId, orders, dueAt, reload }) {
     const [cancelBusy, setCancelBusy] = useState(false)
 
     const sorted = useMemo(() => [...orders].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))), [orders])
-    const hasPending = sorted.some((order) => order.status === 'PENDING_PAYMENT')
+    const hasPending = sorted.some((order) => order.status === 'PENDING_PAYMENT' && !isUnderReview(order))
     const now = useNow(1000, hasPending)
 
     const pay = async (order) => {
@@ -116,6 +127,12 @@ export default function OrdersList({ formId, orders, dueAt, reload }) {
         setCancelBusy(true)
         const result = await api.post(`/portal/${encodeURIComponent(formId)}/orders/${encodeURIComponent(cancelling.order_id)}/cancel`)
         setCancelBusy(false)
+        if (underReviewPaymentId(result)) {
+            toast.info(result.message)
+            setCancelling(null)
+            reload()
+            return
+        }
         if (!result.ok) {
             toast.error(festErrorMessage(result))
             return

@@ -5,6 +5,7 @@ import { AuthContext } from '../authContext'
 import { api, loginUrl } from '../../lib/api'
 import { festErrorMessage } from '../../lib/fest'
 import { payForOrder } from '../../lib/orderPayment'
+import { UNDER_VERIFICATION_CODE, underReviewPaymentId } from '../../lib/externalPayment'
 import {
     DETAIL_FIELDS,
     EMPTY_DETAILS,
@@ -22,7 +23,7 @@ import {
 import useNow from '../Fest/useNow'
 
 const CATALOG_REFRESH_CODES = ['WORKSHOP_CLOSED', 'INVALID_SELECTION']
-const ORDER_REFRESH_CODES = ['CHECKOUT_IN_PROGRESS', 'ORDER_EXPIRED']
+const ORDER_REFRESH_CODES = ['CHECKOUT_IN_PROGRESS', 'ORDER_EXPIRED', UNDER_VERIFICATION_CODE]
 
 export default function useWorkshopRegistration({ catalog, mine }) {
     const router = useRouter()
@@ -81,8 +82,8 @@ export default function useWorkshopRegistration({ catalog, mine }) {
 
     const openOrder = workshopOrders.find((order) => order.status === 'PENDING_PAYMENT') || null
     const processingOrder = workshopOrders.find((order) => order.status === 'PAID' && order.fulfillment_state !== 'DONE') || null
-    const now = useNow(1000, Boolean(openOrder))
-    const liveOpenOrder = openOrder && Date.parse(openOrder.hold_expires_at || '') > now ? openOrder : null
+    const now = useNow(1000, Boolean(openOrder) && !openOrder.payment_review_id)
+    const liveOpenOrder = openOrder && (openOrder.payment_review_id || Date.parse(openOrder.hold_expires_at || '') > now) ? openOrder : null
 
     useEffect(() => {
         if (!router.isReady || restored.current) return
@@ -177,7 +178,7 @@ export default function useWorkshopRegistration({ catalog, mine }) {
         }
         if (CATALOG_REFRESH_CODES.includes(result.code)) refreshCatalog()
         if (ORDER_REFRESH_CODES.includes(result.code)) reloadMine()
-        setServerError({ code: result.code || null, message: result.message || festErrorMessage(result) })
+        setServerError({ code: result.code || null, message: result.message || festErrorMessage(result), reviewPaymentId: underReviewPaymentId(result) })
     }
 
     const finishSubmit = () => {

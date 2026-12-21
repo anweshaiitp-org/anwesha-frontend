@@ -5,6 +5,7 @@ import OrderBreakdown from '../Fest/OrderBreakdown'
 import { GlassCard, LiveBadge, SectionIntro, Skeleton } from '../Fest/festive'
 import { Alert, Button, ButtonLink, cx } from '../Fest/ui'
 import StayCards from '../Accommodation/StayCards'
+import { ReviewLink } from '../ExternalPayment/ReviewNotice'
 import PassOption from './PassOption'
 import PassesTeaser from './PassesTeaser'
 import StayOption, { NoStayOption } from './StayOption'
@@ -176,10 +177,18 @@ export default function PassPurchase({ checkout, fest }) {
                         {error && (
                             <div ref={errorRef} className="mb-6 scroll-mt-28">
                                 <Alert
-                                    tone="danger"
-                                    title={error.code === 'ROOMS_FULL' ? 'Beds just ran out' : 'We could not complete your checkout'}
+                                    tone={error.reviewPaymentId ? 'info' : 'danger'}
+                                    title={
+                                        error.reviewPaymentId
+                                            ? 'Your payment is being verified'
+                                            : error.code === 'ROOMS_FULL'
+                                              ? 'Beds just ran out'
+                                              : 'We could not complete your checkout'
+                                    }
                                     action={
-                                        error.code === 'GENDER_REQUIRED' ? (
+                                        error.reviewPaymentId ? (
+                                            <ReviewLink paymentId={error.reviewPaymentId} />
+                                        ) : error.code === 'GENDER_REQUIRED' ? (
                                             <ButtonLink href="/profile?edit=gender" variant="secondary" size="sm">
                                                 Update gender
                                             </ButtonLink>

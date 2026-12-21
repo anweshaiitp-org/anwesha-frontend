@@ -3,6 +3,7 @@ import { useRouter } from 'next/router'
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import { startPayment } from '../../lib/atomPay'
 function loadScript(src) {
     return new Promise((resolve) => {
         const script = document.createElement('script')
@@ -233,65 +234,15 @@ async function soloEventRegistrationNew(eventID, router, closeHandler) {
             if (isPending) {
                 toast.info('Initiating secure payment gateway...', { autoClose: 2000 })
                 try {
-                    const payRes = await fetch(`${host}/payment/initiate`, {
-                        method: 'POST',
-                        headers: myHeaders,
-                        body: JSON.stringify({
-                            domain: "SOLO_EVENT",
-                            reference_id: eventID
-                        })
+                    await startPayment({
+                        domain: 'SOLO_EVENT',
+                        referenceId: eventID,
+                        authHeaders: { Authorization: `Bearer ${token}` },
                     })
-                    const payData = await payRes.json()
-                    
-                    if (payData.success && payData.atomTokenId) {
-                        const scriptLoaded = await loadScript("https://psa.atomtech.in/staticdata/ots/js/atomcheckout.js")
-                        if (scriptLoaded) {
-                            const options = {
-                                atomTokenId: String(payData.atomTokenId),
-                                merchId: String(payData.merchId || '564719'),
-                                custEmail: payData.custEmail || '',
-                                custMobile: payData.custMobile || '',
-                                returnUrl: payData.returnUrl || (typeof window !== 'undefined' ? window.location.origin + '/api/payment/verify' : '')
-                            }
-
-                            const handleCancel = async (e) => {
-                                if (e.data === 'cancelTransaction' || e.data === 'sessionTimeout') {
-                                    window.removeEventListener('message', handleCancel);
-                                    const orderId = payData.merchTxnId || payData.orderId;
-                                    if (orderId) {
-                                        try {
-                                            await fetch('/api/payment/verify', {
-                                                method: 'POST',
-                                                headers: { 'Content-Type': 'application/json' },
-                                                body: JSON.stringify({
-                                                    order_id: orderId,
-                                                    status: 'CANCELLED',
-                                                    action: 'cancel'
-                                                })
-                                            });
-                                        } catch (cancelErr) {
-                                            console.error('Cancel notify error:', cancelErr);
-                                        }
-                                        if (closeHandler) closeHandler();
-                                        router.push(`/payment-status?order=${encodeURIComponent(orderId)}&success=false&status=CANCELLED`);
-                                    }
-                                }
-                            };
-                            window.addEventListener('message', handleCancel);
-
-                            if (window.AtomPaynetz) {
-                                new window.AtomPaynetz(options, 'prod');
-                            }
-                            return { ...regData, openedGateway: true }
-                        } else {
-                            toast.error('Failed to load payment gateway.', { autoClose: 3000 })
-                        }
-                    } else {
-                        toast.error('Failed to initiate payment. Please try again from profile.', { autoClose: 3000 })
-                    }
+                    return { ...regData, openedGateway: true }
                 } catch (e) {
-                    console.error("Payment Error", e)
-                    toast.error('Payment Error', { autoClose: 3000 })
+                    console.error('Payment Error', e)
+                    toast.error(e.message || 'Failed to initiate payment. Please try again from profile.', { autoClose: 3000 })
                 }
                 return regData
             }

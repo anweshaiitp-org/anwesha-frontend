@@ -1,12 +1,14 @@
 import { useEffect } from 'react'
 import Head from 'next/head'
 import { useMyWorkshops, useWorkshopCatalog } from '../lib/useWorkshops'
-import { ErrorBlock, PageShell } from '../components/Fest/ui'
+import { ErrorBlock } from '../components/Fest/ui'
 import WorkshopCatalog from '../components/Workshops/WorkshopCatalog'
 import WorkshopOrderStatus from '../components/Workshops/WorkshopOrderStatus'
 import WorkshopRegistration from '../components/Workshops/WorkshopRegistration'
 import WorkshopsHero from '../components/Workshops/WorkshopsHero'
 import useWorkshopRegistration from '../components/Workshops/useWorkshopRegistration'
+
+
 
 const PAGE_URL = 'https://anwesha.iitp.ac.in/workshops'
 const PAGE_TITLE = 'Workshops | Anwesha 2027, IIT Patna'
@@ -66,22 +68,24 @@ export default function WorkshopsPage() {
                 <meta name="twitter:description" content={PAGE_DESCRIPTION} key="twitter:description" />
             </Head>
 
-            <PageShell width="max-w-6xl">
-                <WorkshopsHero catalog={catalog} />
+            <div className="min-h-screen bg-black bg-[url('/assets/sponsors.png')] bg-repeat bg-[length:100%] md:bg-fixed">
+                <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-28 text-[#f3ecf7] sm:px-6">
+                    <WorkshopsHero catalog={catalog} />
 
-                <div className="mt-10 space-y-16 sm:mt-14 sm:space-y-24">
-                    <WorkshopOrderStatus registration={registration} registrations={mine.registrations} />
+                    <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">
+                        <WorkshopOrderStatus registration={registration} registrations={mine.registrations} />
 
-                    {failed ? (
-                        <ErrorBlock title="Could not load workshops" message={catalog.error} onRetry={catalog.refresh} />
-                    ) : (
-                        <>
-                            <WorkshopCatalog catalog={catalog} registration={registration} />
-                            {!catalog.loading && catalog.workshops.length > 0 && <WorkshopRegistration registration={registration} />}
-                        </>
-                    )}
+                        {failed ? (
+                            <ErrorBlock title="Could not load workshops" message={catalog.error} onRetry={catalog.refresh} />
+                        ) : (
+                            <>
+                                <WorkshopCatalog catalog={catalog} registration={registration} />
+                                {!catalog.loading && catalog.workshops.length > 0 && <WorkshopRegistration registration={registration} />}
+                            </>
+                        )}
+                    </div>
                 </div>
-            </PageShell>
+            </div>
         </>
     )
 }

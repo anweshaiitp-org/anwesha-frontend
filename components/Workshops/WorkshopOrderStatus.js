@@ -1,19 +1,19 @@
-import { CheckCircle2, GraduationCap } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { MY_WORKSHOPS_PATH, ONLINE_REGISTRATION_NOTE, isRegistrationActive, joinTitles, orderHasOnline, orderWorkshopTitles } from '../../lib/workshops'
 import OrderBreakdown from '../Fest/OrderBreakdown'
-import { GlassCard } from '../Fest/festive'
-import { Alert, Button, ButtonLink } from '../Fest/ui'
+import { Alert, Button, ButtonLink, cx } from '../Fest/ui'
+import { BODY_FONT, SUBTITLE_FONT, panelClass } from './theme'
 import OpenOrderCard from '../Passes/OpenOrderCard'
 
 function ConfirmedPanel({ order, onDismiss }) {
     const titles = joinTitles(orderWorkshopTitles(order))
     return (
-        <GlassCard className="border-emerald-400/40 p-5 sm:p-6" role="status">
-            <p className="flex items-start gap-2 font-display text-2xl text-emerald-200">
-                <CheckCircle2 size={24} className="mt-1 shrink-0" aria-hidden="true" />
+        <div className={panelClass('border-[#F2E279]/60 p-5 sm:p-7')} role="status">
+            <p className={cx(SUBTITLE_FONT, 'flex items-start gap-2 text-2xl text-white')}>
+                <CheckCircle2 size={24} className="mt-0.5 shrink-0 text-[#F2E279]" aria-hidden="true" />
                 <span>{titles ? `You're registered for ${titles}` : "You're registered"}</span>
             </p>
-            <p className="mt-2 text-sm text-[#c3b5cd]">
+            <p className={cx(BODY_FONT, 'mt-2 text-sm text-[#e6e2d8]')}>
                 {orderHasOnline(order) ? ONLINE_REGISTRATION_NOTE : 'Your workshop details are on your profile under My Workshops.'}
             </p>
             <div className="mt-4">
@@ -25,29 +25,27 @@ function ConfirmedPanel({ order, onDismiss }) {
                     Browse more workshops
                 </Button>
             </div>
-        </GlassCard>
+        </div>
     )
 }
 
 function RegisteredBanner({ registrations }) {
     const titles = registrations.map((registration) => registration.title).filter(Boolean)
     return (
-        <GlassCard className="flex flex-col gap-4 border-emerald-400/30 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div className="flex items-start gap-4">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(145deg,#F2E279,#d4af4e)] text-[#1c1023]" aria-hidden="true">
-                    <GraduationCap size={24} />
-                </span>
+        <div className={panelClass('flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6')}>
+            <div className="flex items-start gap-3">
+                <CheckCircle2 size={22} className="mt-1 shrink-0 text-[#F2E279]" aria-hidden="true" />
                 <div className="min-w-0">
-                    <p className="font-display text-xl text-[#f7f0fa]">
+                    <p className={cx(SUBTITLE_FONT, 'text-xl text-white')}>
                         {`You're registered for ${registrations.length} workshop${registrations.length === 1 ? '' : 's'}`}
                     </p>
-                    {titles.length > 0 && <p className="text-sm text-[#c3b5cd]">{joinTitles(titles)}</p>}
+                    {titles.length > 0 && <p className={cx(BODY_FONT, 'text-sm text-[#e6e2d8]')}>{joinTitles(titles)}</p>}
                 </div>
             </div>
             <ButtonLink href={MY_WORKSHOPS_PATH} variant="secondary" className="shrink-0">
                 Open My Workshops
             </ButtonLink>
-        </GlassCard>
+        </div>
     )
 }
 

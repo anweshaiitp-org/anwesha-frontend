@@ -2,7 +2,19 @@ import { useEffect, useRef } from 'react'
 import { CalendarDays, Clock, ExternalLink, IndianRupee, MapPin, Video } from 'lucide-react'
 import { formatDateTime, formatINR } from '../../lib/fest'
 import { useMyWorkshops } from '../../lib/useWorkshops'
-import { MEETING_PENDING_NOTE, REGISTRATION_STATUS, WORKSHOPS_PATH, isRegistrationActive, modeLabel, safeExternalUrl, workshopDates } from '../../lib/workshops'
+import {
+    MEETING_PENDING_NOTE,
+    REGISTRATION_STATUS,
+    WORKSHOPS_PATH,
+    isRegistrationActive,
+    joinTitles,
+    modeLabel,
+    orderWorkshopTitles,
+    safeExternalUrl,
+    workshopDates,
+} from '../../lib/workshops'
+import { isUnderReview } from '../../lib/externalPayment'
+import ReviewNotice from '../ExternalPayment/ReviewNotice'
 import { LiveBadge } from '../Fest/festive'
 import { Badge, ButtonLink, buttonClass } from '../Fest/ui'
 import WorkshopPoster from '../Workshops/WorkshopPoster'
@@ -111,10 +123,11 @@ function WorkshopRegistrationCard({ registration }) {
 }
 
 export default function MyWorkshops() {
-    const { registrations, loading } = useMyWorkshops({ live: true })
+    const { registrations, orders, loading } = useMyWorkshops({ live: true })
     const sectionRef = useRef(null)
     const scrolled = useRef(false)
-    const visible = !loading && registrations.length > 0
+    const reviewing = orders.filter(isUnderReview)
+    const visible = !loading && (registrations.length > 0 || reviewing.length > 0)
 
     useEffect(() => {
         if (!visible || scrolled.current || window.location.hash !== `#${SECTION_ID}`) return
@@ -135,11 +148,22 @@ export default function MyWorkshops() {
                     Browse workshops
                 </ButtonLink>
             </div>
-            <ul className="grid gap-4 lg:grid-cols-2">
-                {registrations.map((registration) => (
-                    <WorkshopRegistrationCard key={`${registration.workshop_id}-${registration.order_id || ''}`} registration={registration} />
-                ))}
-            </ul>
+            {reviewing.length > 0 && (
+                <div className={registrations.length > 0 ? 'mb-4 space-y-3' : 'space-y-3'}>
+                    {reviewing.map((order) => (
+                        <ReviewNotice key={order.order_id} paymentId={order.payment_review_id}>
+                            {`We received your payment details for ${joinTitles(orderWorkshopTitles(order)) || `booking ${order.order_id}`}. Your registration appears here once the Anwesha team verifies the payment.`}
+                        </ReviewNotice>
+                    ))}
+                </div>
+            )}
+            {registrations.length > 0 && (
+                <ul className="grid gap-4 lg:grid-cols-2">
+                    {registrations.map((registration) => (
+                        <WorkshopRegistrationCard key={`${registration.workshop_id}-${registration.order_id || ''}`} registration={registration} />
+                    ))}
+                </ul>
+            )}
         </section>
     )
 }

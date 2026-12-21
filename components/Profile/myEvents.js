@@ -7,6 +7,7 @@ import Loader, { ButtonLoader } from '../Loader'
 import Link from 'next/link'
 import { CalendarDays, CreditCard, DoorOpen, LogOut, MapPin, Ticket, Users } from 'lucide-react'
 import ev from './MyEvents.module.css'
+import { startPayment } from '../../lib/atomPay'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -278,71 +279,10 @@ function MyEvents() {
         setPayingId(teamId || eventId)
         try {
             toast.info('Initiating secure payment gateway...', { autoClose: 2000 })
-            const payload = {
-                domain: domain,
-                reference_id: eventId
-            }
-            if (teamId) payload.team_id = teamId;
-
-            const payRes = await fetch(`${host}/payment/initiate`, {
-                method: 'POST',
-                headers: {
-                    ...authHeaders,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            })
-            const payData = await payRes.json()
-            
-            if (payData.success && payData.atomTokenId) {
-                // Dynamically load the AtomPay script
-                const script = document.createElement('script');
-                script.src = "https://psa.atomtech.in/staticdata/ots/js/atomcheckout.js";
-                script.onload = () => {
-                    const options = {
-                        atomTokenId: String(payData.atomTokenId),
-                        merchId: String(payData.merchId || '564719'),
-                        custEmail: payData.custEmail || '',
-                        custMobile: payData.custMobile || '',
-                        returnUrl: payData.returnUrl || window.location.origin + '/api/payment/verify'
-                    }
-
-                    const handleCancel = async (e) => {
-                        if (e.data === 'cancelTransaction' || e.data === 'sessionTimeout') {
-                            window.removeEventListener('message', handleCancel);
-                            const orderId = payData.merchTxnId || payData.orderId;
-                            if (orderId) {
-                                try {
-                                    await fetch('/api/payment/verify', {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({
-                                            order_id: orderId,
-                                            status: 'CANCELLED',
-                                            action: 'cancel'
-                                        })
-                                    });
-                                } catch (cancelErr) {
-                                    console.error('Cancel notify error:', cancelErr);
-                                }
-                                window.location.href = `/payment-status?order=${encodeURIComponent(orderId)}&success=false&status=CANCELLED`;
-                            }
-                        }
-                    };
-                    window.addEventListener('message', handleCancel);
-
-                    if (window.AtomPaynetz) {
-                        new window.AtomPaynetz(options, 'prod');
-                    }
-                };
-                script.onerror = () => toast.error('Failed to load payment gateway.', { autoClose: 3000 });
-                document.body.appendChild(script);
-            } else {
-                toast.error(payData.message || 'Failed to initiate payment.', { autoClose: 3000 })
-            }
+            await startPayment({ domain, referenceId: eventId, teamId, authHeaders })
         } catch (error) {
-            console.error("Payment Error", error)
-            toast.error('Payment Error. Please try again.', { autoClose: 3000 })
+            console.error('Payment Error', error)
+            toast.error(error.message || 'Payment Error. Please try again.', { autoClose: 3000 })
         } finally {
             setPayingId(null)
         }

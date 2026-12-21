@@ -89,6 +89,7 @@ const PrivateRoute = ({ children }) => {
             '/submit-id',
             '/accommodation',
             '/portal',
+            '/pay/',
             '/set-password',
             '/complete-profile',
         ]

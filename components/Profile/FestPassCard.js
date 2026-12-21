@@ -4,6 +4,7 @@ import { toast } from 'react-toastify'
 import { api } from '../../lib/api'
 import { ENTITLEMENT_STATUS, FORM_TYPE_LABEL, PAY_LATER_NOTE, describeDays, genderLabel, passName, stayDescription, stayName } from '../../lib/fest'
 import AadharUploadModal from '../Fest/AadharUploadModal'
+import ReviewNotice from '../ExternalPayment/ReviewNotice'
 import { Alert, Badge, Button, ButtonLink, Spinner } from '../Fest/ui'
 import ui from '../../styles/profile-page.module.css'
 
@@ -178,7 +179,9 @@ export default function FestPassCard() {
     const entitlement = data?.entitlement
     const pass = entitlement?.pass || null
     const stay = entitlement?.accommodation || null
-    const unpaid = (data?.orders || []).find((order) => order.channel === 'WEBSITE' && order.status === 'PENDING_PAYMENT' && Date.parse(order.hold_expires_at || '') > Date.now())
+    const unpaid = (data?.orders || []).find(
+        (order) => order.channel === 'WEBSITE' && order.status === 'PENDING_PAYMENT' && (order.payment_review_id || Date.parse(order.hold_expires_at || '') > Date.now())
+    )
 
     return (
         <section className={ui.panel} aria-labelledby="fest-pass-title">
@@ -204,7 +207,11 @@ export default function FestPassCard() {
                 </Alert>
             ) : (
                 <>
-                    {unpaid && (
+                    {unpaid?.payment_review_id ? (
+                        <ReviewNotice paymentId={unpaid.payment_review_id} className="mb-4">
+                            We received your payment details for booking {unpaid.order_id}. The Anwesha team is verifying them with Razorpay.
+                        </ReviewNotice>
+                    ) : unpaid ? (
                         <Alert
                             tone="warning"
                             className="mb-4"
@@ -216,7 +223,7 @@ export default function FestPassCard() {
                         >
                             You have an unpaid checkout ({unpaid.order_id}). Complete it before the hold expires.
                         </Alert>
-                    )}
+                    ) : null}
                     <div className="grid gap-4 md:grid-cols-2">
                         <PassBlock pass={pass} source={entitlement?.source} />
                         <StayBlock stay={stay} hasPass={Boolean(pass && ['ACTIVE', 'PAYMENT_DUE'].includes(pass.status))} />

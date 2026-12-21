@@ -5,11 +5,12 @@ import { AuthContext } from '../authContext'
 import { api, loginUrl } from '../../lib/api'
 import { PASS_TIERS, STAY_VARIANTS, festErrorMessage, isBedGender } from '../../lib/fest'
 import { payForOrder } from '../../lib/orderPayment'
+import { UNDER_VERIFICATION_CODE, underReviewPaymentId } from '../../lib/externalPayment'
 import { heldEntitlement } from '../../lib/useFestMe'
 import useNow from '../Fest/useNow'
 
 const CATALOG_REFRESH_CODES = ['ROOMS_FULL', 'ROOMS_BUSY', 'PASSES_CLOSED', 'ACCOMMODATION_CLOSED']
-const ME_REFRESH_CODES = ['PASS_EXISTS', 'ACCOMMODATION_EXISTS', 'CHECKOUT_IN_PROGRESS', 'ACCOMMODATION_NEEDS_PASS', 'ORDER_EXPIRED']
+const ME_REFRESH_CODES = ['PASS_EXISTS', 'ACCOMMODATION_EXISTS', 'CHECKOUT_IN_PROGRESS', 'ACCOMMODATION_NEEDS_PASS', 'ORDER_EXPIRED', UNDER_VERIFICATION_CODE]
 
 const pickQuery = (value, allowed) => {
     const candidate = Array.isArray(value) ? value[0] : value
@@ -38,8 +39,8 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
     const orders = me?.orders || []
     const openOrder = orders.find((order) => order.channel === 'WEBSITE' && order.status === 'PENDING_PAYMENT')
     const processingOrder = orders.find((order) => order.channel === 'WEBSITE' && order.status === 'PAID' && order.fulfillment_state !== 'DONE')
-    const now = useNow(1000, Boolean(openOrder))
-    const liveOpenOrder = openOrder && Date.parse(openOrder.hold_expires_at || '') > now ? openOrder : null
+    const now = useNow(1000, Boolean(openOrder) && !openOrder.payment_review_id)
+    const liveOpenOrder = openOrder && (openOrder.payment_review_id || Date.parse(openOrder.hold_expires_at || '') > now) ? openOrder : null
 
     const selectedPass = passes.find((pass) => pass.tier === tier) || null
     const selectedStay = variants.find((entry) => entry.variant === variant) || null
@@ -90,7 +91,7 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
         }
         if (CATALOG_REFRESH_CODES.includes(result.code)) refreshCatalog()
         if (ME_REFRESH_CODES.includes(result.code)) reloadMe()
-        setError({ code: result.code, message: festErrorMessage(result) })
+        setError({ code: result.code, message: festErrorMessage(result), reviewPaymentId: underReviewPaymentId(result) })
     }
 
     const submitCheckout = async () => {
