@@ -2,48 +2,60 @@ import { useContext, useEffect, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { toast } from 'react-toastify'
-import { Check, Eye, EyeOff, KeyRound, X } from 'lucide-react'
+import { Check, Lock, X } from 'lucide-react'
 import { AuthContext } from '../components/authContext'
 import { api, safeInternalPath } from '../lib/api'
-import { Alert, Button, Eyebrow, Field, Input, LoadingBlock, PageShell, Panel, cx } from '../components/Fest/ui'
+import {
+    AuthAlert,
+    AuthButton,
+    AuthLayout,
+    AuthPasswordField,
+    AuthStatusSpinner,
+    authShellStyles as shell,
+} from '../components/UserRegister-Login/AuthShell'
+import styles from '../styles/account-forms.module.css'
 
 const byteLength = (value) => new TextEncoder().encode(value).length
 
 const RULES = [
-    { id: 'length', label: 'At least 8 characters', test: (value) => value.length >= 8 },
-    { id: 'letter', label: 'At least one letter', test: (value) => /[A-Za-z]/.test(value) },
-    { id: 'number', label: 'At least one number', test: (value) => /\d/.test(value) },
-    { id: 'bytes', label: 'Not longer than 72 bytes', test: (value) => byteLength(value) <= 72 },
+    {
+        id: 'length',
+        label: 'At least 8 characters',
+        test: (value) => value.length >= 8,
+    },
+    {
+        id: 'letter',
+        label: 'At least one letter',
+        test: (value) => /[A-Za-z]/.test(value),
+    },
+    {
+        id: 'number',
+        label: 'At least one number',
+        test: (value) => /\d/.test(value),
+    },
+    {
+        id: 'bytes',
+        label: 'Not longer than 72 bytes',
+        test: (value) => byteLength(value) <= 72,
+    },
 ]
-
-function PasswordInput({ id, visible, onToggle, ...props }) {
-    return (
-        <div className="relative">
-            <Input id={id} type={visible ? 'text' : 'password'} className="pr-12" {...props} />
-            <button
-                type="button"
-                onClick={onToggle}
-                aria-label={visible ? 'Hide password' : 'Show password'}
-                aria-pressed={visible}
-                aria-controls={id}
-                className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-xl text-[#c3b5cd] transition hover:text-[#e7c165] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e7c165]"
-            >
-                {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-            </button>
-        </div>
-    )
-}
 
 function RuleList({ value }) {
     return (
-        <ul className="grid gap-1.5 sm:grid-cols-2" aria-label="Password requirements">
+        <ul className={styles.rules} aria-label="Password requirements">
             {RULES.map((rule) => {
                 const met = value.length > 0 && rule.test(value)
                 return (
-                    <li key={rule.id} className={cx('flex items-center gap-2 text-xs', met ? 'text-emerald-300' : 'text-[#9c8aa8]')}>
-                        {met ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
+                    <li key={rule.id} data-met={met || undefined}>
+                        {met ? (
+                            <Check size={15} aria-hidden="true" />
+                        ) : (
+                            <X size={15} aria-hidden="true" />
+                        )}
                         <span>{rule.label}</span>
-                        <span className="sr-only">{met ? '(done)' : '(not yet)'}</span>
+                        <span className="sr-only">
+                            {met ? '(done)' : '(not yet)'}
+                        </span>
                     </li>
                 )
             })}
@@ -58,8 +70,6 @@ export default function SetPasswordPage() {
 
     const [password, setPassword] = useState('')
     const [confirm, setConfirm] = useState('')
-    const [showPassword, setShowPassword] = useState(false)
-    const [showConfirm, setShowConfirm] = useState(false)
     const [errors, setErrors] = useState({})
     const [formError, setFormError] = useState('')
     const [submitting, setSubmitting] = useState(false)
@@ -70,8 +80,17 @@ export default function SetPasswordPage() {
 
     useEffect(() => {
         if (!router.isReady || done) return
-        if (auth.isAuth && auth.state?.user && !allowedToSetPassword) router.replace(callback)
-    }, [router, router.isReady, auth.isAuth, auth.state?.user, allowedToSetPassword, callback, done])
+        if (auth.isAuth && auth.state?.user && !allowedToSetPassword)
+            router.replace(callback)
+    }, [
+        router,
+        router.isReady,
+        auth.isAuth,
+        auth.state?.user,
+        allowedToSetPassword,
+        callback,
+        done,
+    ])
 
     const validate = () => {
         const next = {}
@@ -91,16 +110,24 @@ export default function SetPasswordPage() {
         if (!validate()) return
 
         setSubmitting(true)
-        const result = await api.post('/auth/set-password', { new_password: password, confirm_password: confirm })
+        const result = await api.post('/auth/set-password', {
+            new_password: password,
+            confirm_password: confirm,
+        })
         setSubmitting(false)
 
         if (result.status === 401) {
             auth.logout('Your session has expired. Please log in again.')
-            router.replace(`/userLogin?callbackUrl=${encodeURIComponent(callback)}`)
+            router.replace(
+                `/userLogin?callbackUrl=${encodeURIComponent(callback)}`
+            )
             return
         }
         if (!result.ok || !result.data.token) {
-            setFormError(result.message || 'Could not update your password. Please try again.')
+            setFormError(
+                result.message ||
+                    'Could not update your password. Please try again.'
+            )
             return
         }
 
@@ -115,7 +142,15 @@ export default function SetPasswordPage() {
         router.push('/userLogin')
     }
 
-    const ready = router.isReady && auth.isAuth && (allowedToSetPassword || done)
+    const addingPassword = canAddPassword && !auth.mustChangePassword
+    const rulesMet = password
+        ? RULES.filter((rule) => rule.test(password)).length
+        : 0
+    const progress =
+        (rulesMet / RULES.length) * 0.7 +
+        (password && confirm === password ? 0.3 : 0)
+    const ready =
+        router.isReady && auth.isAuth && (allowedToSetPassword || done)
 
     return (
         <>
@@ -123,77 +158,84 @@ export default function SetPasswordPage() {
                 <title>Set a new password | Anwesha 2027</title>
                 <meta name="robots" content="noindex" />
             </Head>
-            <PageShell width="max-w-lg">
+            <AuthLayout
+                title={addingPassword ? 'Add a password' : 'Set a new password'}
+                subtitle={
+                    addingPassword
+                        ? 'You signed in with Google. With a password you can also log in using your email.'
+                        : 'You signed in with the temporary password we emailed you. Choose your own to continue.'
+                }
+                cardTitle="Choose a password"
+                cardSubtitle={
+                    auth.mustChangePassword
+                        ? 'It must be different from the one we emailed you.'
+                        : 'Use one you do not use anywhere else.'
+                }
+                progress={progress}
+            >
                 {!ready ? (
-                    <LoadingBlock label="Checking your session…" />
+                    <AuthStatusSpinner label="Checking your session…" />
                 ) : (
-                    <Panel className="sm:p-8">
-                        <div className="mb-6 text-center">
-                            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[rgba(212,175,78,0.12)] text-[#e7c165]">
-                                <KeyRound size={22} aria-hidden="true" />
-                            </span>
-                            <Eyebrow>Secure your account</Eyebrow>
-                            <h1 className="mt-3 text-2xl font-bold">
-                                {canAddPassword && !auth.mustChangePassword ? "Add password login" : "Set a new password"}
-                            </h1>
-                            <p className="mt-2 text-sm text-[#c3b5cd]">
-                                {canAddPassword && !auth.mustChangePassword
-                                    ? "You signed in with Google. Add a password so you can also log in using email and password."
-                                    : "You signed in with the temporary password we emailed you. Choose your own password to continue."}
-                            </p>
-                        </div>
-
-                        <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                            {formError && <Alert tone="danger">{formError}</Alert>}
-
-                            <Field id="new-password" label="New password" required error={errors.password}>
-                                <PasswordInput
-                                    id="new-password"
-                                    autoComplete="new-password"
-                                    value={password}
-                                    onChange={(event) => setPassword(event.target.value)}
-                                    visible={showPassword}
-                                    onToggle={() => setShowPassword((value) => !value)}
-                                    error={errors.password}
-                                    placeholder="Create a strong password"
-                                    disabled={submitting}
-                                />
-                            </Field>
-
+                    <>
+                        {formError && (
+                            <AuthAlert variant="error">{formError}</AuthAlert>
+                        )}
+                        <form
+                            onSubmit={handleSubmit}
+                            noValidate
+                            className={shell.form}
+                        >
+                            <AuthPasswordField
+                                id="new-password"
+                                label="New password"
+                                icon={Lock}
+                                autoComplete="new-password"
+                                value={password}
+                                onChange={(event) =>
+                                    setPassword(event.target.value)
+                                }
+                                error={errors.password}
+                                placeholder="Create a strong password"
+                                disabled={submitting}
+                                required
+                            />
                             <RuleList value={password} />
-
-                            <Field id="confirm-password" label="Confirm new password" required error={errors.confirm}>
-                                <PasswordInput
-                                    id="confirm-password"
-                                    autoComplete="new-password"
-                                    value={confirm}
-                                    onChange={(event) => setConfirm(event.target.value)}
-                                    visible={showConfirm}
-                                    onToggle={() => setShowConfirm((value) => !value)}
-                                    error={errors.confirm}
-                                    placeholder="Type it again"
-                                    disabled={submitting}
-                                />
-                            </Field>
-
-                            {auth.mustChangePassword && (
-                                <p className="text-xs text-[#9c8aa8]">Your new password must be different from the one we emailed you.</p>
-                            )}
-
-                            <Button type="submit" size="lg" className="w-full" loading={submitting} loadingLabel="Saving password…">
+                            <AuthPasswordField
+                                id="confirm-password"
+                                label="Confirm new password"
+                                icon={Lock}
+                                autoComplete="new-password"
+                                value={confirm}
+                                onChange={(event) =>
+                                    setConfirm(event.target.value)
+                                }
+                                error={errors.confirm}
+                                placeholder="Type it again"
+                                disabled={submitting}
+                                required
+                            />
+                            <AuthButton
+                                loading={submitting}
+                                loadingLabel="Saving"
+                            >
                                 Save and continue
-                            </Button>
+                            </AuthButton>
                         </form>
-
-                        <p className="mt-6 text-center text-sm text-[#9c8aa8]">
-                            Not your account?{' '}
-                            <button type="button" onClick={handleLogout} className="font-semibold text-[#e7c165] underline-offset-2 hover:underline">
-                                Log out
-                            </button>
-                        </p>
-                    </Panel>
+                        <div className={shell.footerLinks}>
+                            <span>
+                                Not your account?{' '}
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    className={shell.linkButton}
+                                >
+                                    Log out
+                                </button>
+                            </span>
+                        </div>
+                    </>
                 )}
-            </PageShell>
+            </AuthLayout>
         </>
     )
 }

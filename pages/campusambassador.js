@@ -1,4 +1,4 @@
-import Head from 'next/head'
+import Seo from '../components/Seo'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import GreetingLottie from '../components/displaylottie'
@@ -19,14 +19,11 @@ export default function CampusAmbassador() {
     }, [])
     return (
         <div className={styles.campusamb_body}>
-            <Head>
-                <title>Anwesha 2027 - Campus Ambassador</title>
-                <meta
-                    name="description"
-                    content="Represent Anwesha 2027, IIT Patna at your college. Refer friends, promote the fest, bring in sponsors and climb the leaderboard."
-                />
-                <link rel="icon" href="./logo_no_bg.svg" />
-            </Head>
+            <Seo
+                title="Campus Ambassador Program | Anwesha 2027, IIT Patna"
+                description="Represent Anwesha 2027, IIT Patna at your college. Refer friends, promote the fest, bring in sponsors and climb the leaderboard."
+                path="/campusambassador"
+            />
             {/* <div style={{ height: '100px' }}></div> */}
             <div className={styles.anwesha_bg_img}>
                 <motion.div

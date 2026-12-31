@@ -1,0 +1,317 @@
+/* /payment-status. The result comes as a torn ticket in the site's colours. Fonts load in pages/_document.js. */
+
+.page {
+    --backdrop: #0b1330;
+    --ink: #14213d;
+    --cream: #ffebd2;
+    --display: 'Jaro', 'DM Serif Display', Impact, sans-serif;
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: 118px 20px 72px;
+    background: linear-gradient(180deg, #0b1330 0%, #0e111b 68%, #14151f 100%);
+    color: var(--cream);
+    font-family: 'Laila', Georgia, serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    overflow: clip;
+}
+
+.cancelled {
+    --top: #ffa31a;
+    --ray: #ffb133;
+}
+
+.timeout {
+    --top: #f8701c;
+    --ray: #fb8133;
+}
+
+.success {
+    --top: #7fd0c8;
+    --ray: #92dad3;
+}
+
+.failed {
+    --top: #f58467;
+    --ray: #f79379;
+}
+
+/* The collage's ribbons, sweeping behind the ticket */
+.waves {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 38%;
+}
+
+.page :focus-visible {
+    outline: 3px solid #ffbe5c;
+    outline-offset: 3px;
+}
+
+.waiting {
+    position: relative;
+    text-align: center;
+}
+
+.waiting svg {
+    margin: 0 auto 12px;
+    color: #ffa31a;
+    animation: spin 1s linear infinite;
+}
+
+.ticket {
+    position: relative;
+    width: min(100%, 580px);
+    filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.55));
+    animation: arrive 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.head {
+    position: relative;
+    padding: 34px 40px 38px;
+    border-radius: 18px 18px 0 0;
+    background: var(--top);
+    color: var(--ink);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.head::before {
+    position: absolute;
+    top: 40%;
+    left: 86%;
+    z-index: -1;
+    width: 1500px;
+    aspect-ratio: 1;
+    margin: -750px;
+    background: repeating-conic-gradient(var(--ray) 0 9deg, #0000 9deg 18deg);
+    content: '';
+}
+
+.head h1 {
+    max-width: 9em;
+    font-family: var(--display);
+    font-size: clamp(2.3rem, 7vw, 3.3rem);
+    font-weight: 400;
+    line-height: 1.02 !important;
+}
+
+.head p {
+    max-width: 25em;
+    margin-top: 12px;
+    font-weight: 500;
+}
+
+.icon {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--top);
+}
+
+.bird {
+    position: absolute;
+    top: 22px;
+    right: 26px;
+    width: 132px;
+    animation: hover 5s ease-in-out infinite;
+}
+
+/* Tear line with a notch at each end */
+.body {
+    position: relative;
+    padding: 28px 40px 26px;
+    border-top: 3px dashed #0e111b;
+    border-radius: 0 0 18px 18px;
+    background: #141824;
+}
+
+.body::before,
+.body::after {
+    position: absolute;
+    top: -14px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #0e111b;
+    content: '';
+}
+
+.body::before {
+    left: -13px;
+}
+
+.body::after {
+    right: -13px;
+}
+
+.details {
+    margin-bottom: 24px;
+}
+
+.details > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px 18px;
+    padding: 10px 0;
+    border-bottom: 1px solid #fff3df26;
+}
+
+.details dt {
+    color: #cdbfae;
+}
+
+.details dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 3px 10px;
+    border: 1.5px solid #ffbe5c;
+    border-radius: 6px;
+    background: transparent;
+    color: #ffbe5c;
+    font-size: 0.9rem;
+}
+
+.copy:hover {
+    background: #ffbe5c;
+    color: var(--ink);
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.primary,
+.secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+    padding: 10px 14px;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition: translate 0.15s ease, box-shadow 0.15s ease;
+}
+
+.primary {
+    background: #ffa31a;
+    box-shadow: 4px 4px 0 #e8481f;
+    color: var(--ink);
+}
+
+.secondary {
+    background: var(--cream);
+    box-shadow: 4px 4px 0 #0a7f76;
+    color: var(--ink);
+}
+
+.primary:hover,
+.secondary:hover {
+    color: var(--ink);
+    translate: -2px -2px;
+    box-shadow: 6px 6px 0 #e8481f;
+}
+
+.secondary:hover {
+    box-shadow: 6px 6px 0 #0a7f76;
+}
+
+.primary:active,
+.secondary:active {
+    translate: 3px 3px;
+    box-shadow: 1px 1px 0 #e8481f;
+}
+
+.help {
+    margin-top: 24px;
+    color: #cdbfae;
+    font-size: 1rem;
+}
+
+.help a {
+    color: #ffbe5c;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+}
+
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(26px) rotate(-1.5deg);
+    }
+}
+
+@keyframes hover {
+    50% {
+        transform: translateY(-7px) rotate(3deg);
+    }
+}
+
+@keyframes spin {
+    to {
+        rotate: 1turn;
+    }
+}
+
+@media (max-width: 560px) {
+    .page {
+        place-items: start center;
+        padding: 94px 14px 56px;
+    }
+
+    .head {
+        padding: 24px 22px 28px;
+    }
+
+    .body {
+        padding: 22px 22px 24px;
+    }
+
+    .bird {
+        top: 16px;
+        right: 14px;
+        width: 100px;
+    }
+
+    .actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page * {
+        animation: none !important;
+        transition: none !important;
+    }
+}

@@ -1,0 +1,580 @@
+.hero {
+    position: relative;
+    width: 100%;
+    margin-top: 70px;
+    /* Preserve full 16:9 composition from Figma so statue head, origami bird,
+       camera, and CTAs are never sliced off below the 70px navbar. */
+    aspect-ratio: 16 / 9;
+    max-height: 1080px;
+    min-height: 460px;
+    background-color: #000000;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.collageWrap {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+}
+
+.collageBase {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0.56;
+    filter: grayscale(100%) contrast(1.06);
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Replicates Figma Vector 1916 organic wipe across the monochrome collage */
+.collageColorMask {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: url('/home27/hero/collage-mask.svg');
+    mask-image: url('/home27/hero/collage-mask.svg');
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 86.81% 90.83%;
+    mask-size: 86.81% 90.83%;
+    -webkit-mask-position: right 22%;
+    mask-position: right 22%;
+}
+
+.collageColor {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* WebGL collage. Fades in over the static one, which then stops painting. */
+.scene {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    /* Vertical swipes still scroll the page; sideways ones paint. */
+    touch-action: pan-y;
+}
+
+.live .scene {
+    opacity: 1;
+}
+
+.live .collageWrap {
+    visibility: hidden;
+    transition: visibility 0s 0.35s;
+}
+
+.vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, transparent 14%, transparent 74%, rgba(2, 6, 18, 0.72) 100%),
+        radial-gradient(ellipse at 50% 88%, rgba(0, 0, 0, 0.3), transparent 55%);
+}
+
+/* The theme name sits on the printed sun at every size. One --u is one artwork unit, found
+   the same way `object-fit: cover` finds it, so no script has to measure anything. */
+.titleBox {
+    --art-x: 0.5;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    container-type: size;
+    pointer-events: none;
+}
+
+.sunTitle {
+    --u: max(100cqw / 1900, 100cqh / 1069);
+    position: absolute;
+    /* On the sun, but never off the right edge of a narrow phone. */
+    left: min(calc((100cqw - 1900 * var(--u)) * var(--art-x) + 1064 * var(--u)), calc(100cqw - 208 * var(--u)));
+    top: calc(134 * var(--u));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    translate: -50% 0;
+    font-family: 'Cinzel Decorative', serif;
+    font-weight: 700;
+    line-height: 1.06;
+    white-space: nowrap;
+    /* Cream ink with a dark misprint: reads on the grey plate and on the orange one */
+    color: #fff4dc;
+    text-shadow:
+        calc(2.5 * var(--u)) calc(2.5 * var(--u)) 0 #4a0d1c,
+        0 0 calc(16 * var(--u)) rgba(43, 7, 22, 0.75);
+}
+
+.sunWord {
+    display: block;
+    font-size: calc(54 * var(--u));
+}
+
+.sunWord:nth-child(2) {
+    font-size: calc(74 * var(--u));
+}
+
+.sunWord > span {
+    display: inline-block;
+}
+
+.sunMeta {
+    margin-top: calc(10 * var(--u));
+    font-family: 'Poppins', sans-serif;
+    font-size: max(10px, calc(17 * var(--u)));
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.houseLights {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: linear-gradient(180deg, rgba(5, 4, 10, 0.55), #05040a 82%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.stagePool,
+.cameraShade {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.stagePool {
+    left: 50%;
+    bottom: 0;
+    width: min(760px, 120%);
+    height: 46%;
+    transform: translateX(-50%);
+    background: radial-gradient(ellipse 50% 60% at 50% 78%, rgba(6, 3, 18, 0.66), rgba(6, 3, 18, 0.26) 58%, transparent 78%);
+}
+
+.cameraShade {
+    left: 0;
+    bottom: 0;
+    width: clamp(200px, 27vw, 500px);
+    height: clamp(120px, 15vw, 280px);
+    background: radial-gradient(ellipse 60% 62% at 42% 88%, rgba(4, 2, 12, 0.72), transparent 74%);
+}
+
+.cameraWrap {
+    position: absolute;
+    left: clamp(12px, 4.48%, 86px);
+    bottom: clamp(4px, 1.4%, 20px);
+    width: clamp(110px, 14.5vw, 278px);
+    aspect-ratio: 278 / 199;
+    z-index: 2;
+    padding: 0;
+    border: 0;
+    border-radius: 18px;
+    background: none;
+    transform-origin: 60% 90%;
+    pointer-events: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.live .cameraWrap {
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+.cameraWrap:focus-visible {
+    outline: 2px solid #deb25b;
+    outline-offset: 4px;
+}
+
+.cameraImg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.65));
+}
+
+/* Profile dropdown pill matching Figma Group 48095874 */
+.profileControl {
+    position: absolute;
+    top: clamp(14px, 2vw, 28px);
+    right: clamp(14px, 2.2vw, 32px);
+    z-index: 25;
+}
+
+.profilePill {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: clamp(46px, 3.8vw, 66px);
+    padding: 0 clamp(12px, 1.2vw, 20px) 0 8px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(0, 0, 0, 0.48);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.profilePill:hover {
+    background: rgba(0, 0, 0, 0.68);
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.profilePill:focus-visible {
+    outline: 2px solid #deb25b;
+    outline-offset: 3px;
+}
+
+.avatarCircle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(32px, 2.6vw, 46px);
+    height: clamp(32px, 2.6vw, 46px);
+    border-radius: 9999px;
+    background: #22244d;
+    color: #ffffff;
+    flex-shrink: 0;
+}
+
+.avatarInitial {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(18px, 1.5vw, 24px);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.chevron {
+    transition: transform 0.2s ease;
+}
+
+.chevronOpen {
+    transform: rotate(180deg);
+}
+
+.dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    min-width: 220px;
+    padding: 8px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(18, 18, 22, 0.94);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+}
+
+.dropdownHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 6px;
+}
+
+.dropdownName {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: #ffffff;
+    line-height: 1.2;
+}
+
+.dropdownId {
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: #deb25b;
+}
+
+.dropdownItem {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #f3f3f3;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.dropdownItem:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.dropdownDanger:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+}
+
+/* Stacked translucent Jaro CTA buttons matching Figma 3782:1023..1026 */
+.ctaStack {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(44px, 8%, 96px);
+    transform: translateX(-50%);
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(12px, 1.5vw, 24px);
+}
+
+.ctaButton {
+    --mx: 50%;
+    --my: 50%;
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(200px, 16.5vw, 281px);
+    height: clamp(48px, 4vw, 69px);
+    padding: 0 24px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(0, 0, 0, 0.74);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: clamp(26px, 2.5vw, 46px);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+    white-space: nowrap;
+}
+
+/* On hover the button becomes a length of the collage's film strip, running past. */
+.ctaButton::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        repeating-linear-gradient(90deg, #14102b 0 9px, #ffe9cf 9px 17px, #14102b 17px 22px) 0 3px / 100% 6px repeat-x,
+        repeating-linear-gradient(90deg, #14102b 0 9px, #ffe9cf 9px 17px, #14102b 17px 22px) 0 calc(100% - 3px) / 100% 6px repeat-x,
+        linear-gradient(#14102b, #14102b) 0 0 / 100% 12px no-repeat,
+        linear-gradient(#14102b, #14102b) 0 100% / 100% 12px no-repeat,
+        repeating-linear-gradient(90deg,
+            #ffa31a 0 84px, #14102b 84px 88px,
+            #ff5fa8 88px 172px, #14102b 172px 176px,
+            #2ccfe0 176px 260px, #14102b 260px 264px,
+            #ffd02e 264px 348px, #14102b 348px 352px,
+            #3ddc9a 352px 436px, #14102b 436px 440px);
+    /* 440px is one full run of frames and exactly 20 sprocket holes, so the loop is seamless. */
+    width: calc(100% + 440px);
+    clip-path: circle(0 at var(--mx) var(--my));
+    transition: clip-path 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ctaLabel {
+    position: relative;
+    transition: color 0.2s ease;
+}
+
+.ctaButton:hover,
+.ctaButton:focus-visible {
+    border-color: #ffe9cf;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+}
+
+.ctaButton:hover::before,
+.ctaButton:focus-visible::before {
+    clip-path: circle(760px at var(--mx) var(--my));
+    animation: filmRun 5s linear infinite;
+}
+
+.ctaButton:hover .ctaLabel,
+.ctaButton:focus-visible .ctaLabel {
+    color: #14102b;
+}
+
+.ctaButton:active {
+    transform: scale(0.97);
+}
+
+@keyframes filmRun {
+    to {
+        transform: translateX(-440px);
+    }
+}
+
+.ctaButton:focus-visible {
+    outline: 2px solid #deb25b;
+    outline-offset: 4px;
+}
+
+/* Keep the full 16:9 top uncropped on shorter laptop screens */
+@media (max-height: 820px) and (min-width: 900px) {
+    .hero {
+        aspect-ratio: auto;
+        height: calc(100svh - 70px);
+        min-height: 520px;
+    }
+
+    .collageBase,
+    .collageColor {
+        object-fit: cover;
+        object-position: center top;
+    }
+
+    .ctaStack {
+        bottom: clamp(34px, 5.2%, 48px);
+        gap: 12px;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Small-screen composition: stage on top, CTAs below, camera on the ground at the left as on
+       desktop. Tablets have room for it beside the CTAs; phones stand it just above them.
+       Either way the two edges of the colour beam meet at the lens.
+       --cta-block is the space the two buttons take. */
+    .hero {
+        --cta-block: 150px;
+        aspect-ratio: auto;
+        height: clamp(480px, min(82svh, 100svh - 90px), 740px);
+        min-height: 480px;
+    }
+
+    .vignette {
+        background:
+            linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, transparent 14%, transparent 58%, rgba(4, 2, 14, 0.82) 100%);
+    }
+
+    .titleBox {
+        --art-x: 0.42;
+    }
+
+    .sunWord {
+        font-size: calc(47 * var(--u));
+    }
+
+    .sunWord:nth-child(2) {
+        font-size: calc(66 * var(--u));
+    }
+
+    .cameraShade {
+        width: 220px;
+        height: 130px;
+    }
+
+    .collageBase,
+    .collageColor {
+        object-position: 42% top;
+    }
+
+    .cameraWrap {
+        z-index: 4;
+        /* Narrower than the gap left of the 300px buttons */
+        width: 18vw;
+        left: 4.48%;
+        bottom: 26px;
+    }
+
+    .ctaStack {
+        bottom: 26px;
+        gap: 12px;
+    }
+
+    .ctaButton {
+        width: min(78vw, 300px);
+        height: 56px;
+        background: rgba(0, 0, 0, 0.8);
+        border-radius: 14px;
+        font-size: 28px;
+    }
+}
+
+@media (max-width: 559px) {
+    .cameraShade {
+        bottom: calc(var(--cta-block) - 10px);
+    }
+
+    .cameraWrap {
+        width: clamp(96px, 27vw, 120px);
+        left: 16px;
+        bottom: calc(var(--cta-block) + 12px);
+    }
+
+    /* Beam box: 87px from the left, 20px from the top, 180px from the bottom, which puts its
+       point on the lens. PHONE_BEAM in heroScene.js holds the same numbers for the live scene. */
+    .collageColorMask {
+        -webkit-mask-size: calc(100% - 87px) calc(100% - 200px);
+        mask-size: calc(100% - 87px) calc(100% - 200px);
+        -webkit-mask-position: right 0 top 20px;
+        mask-position: right 0 top 20px;
+    }
+}
+
+@media (max-width: 480px) {
+    .profileControl {
+        top: 14px;
+        right: 12px;
+    }
+
+    .profilePill {
+        height: 44px;
+        padding: 0 10px 0 6px;
+        gap: 8px;
+    }
+
+    .avatarCircle {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ctaButton,
+    .ctaButton::before,
+    .ctaLabel,
+    .profilePill,
+    .chevron {
+        transition: none;
+        animation: none !important;
+    }
+}

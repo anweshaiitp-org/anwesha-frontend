@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import Head from 'next/head'
 import { useMyWorkshops, useWorkshopCatalog } from '../lib/useWorkshops'
 import { ErrorBlock } from '../components/Fest/ui'
+import { SectionFrameMarks } from '../components/Home/shared/HomePrimitives'
 import WorkshopCatalog from '../components/Workshops/WorkshopCatalog'
 import WorkshopOrderStatus from '../components/Workshops/WorkshopOrderStatus'
 import WorkshopRegistration from '../components/Workshops/WorkshopRegistration'
@@ -14,7 +15,7 @@ const PAGE_URL = 'https://anwesha.iitp.ac.in/workshops'
 const PAGE_TITLE = 'Workshops | Anwesha 2027, IIT Patna'
 const PAGE_DESCRIPTION =
     'Register for 2-day workshops at Anwesha 2027, IIT Patna. Learn AI, cyber security, web development, robotics, data science and more, online or offline.'
-const OG_IMAGE = 'https://anwesha.iitp.ac.in/newanweshalogo.svg?v=2027'
+const OG_IMAGE = 'https://anwesha.iitp.ac.in/og-image.jpg'
 
 const smoothScroll = (target) => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -68,8 +69,15 @@ export default function WorkshopsPage() {
                 <meta name="twitter:description" content={PAGE_DESCRIPTION} key="twitter:description" />
             </Head>
 
-            <div className="min-h-screen bg-black bg-[url('/assets/sponsors.png')] bg-repeat bg-[length:100%] md:bg-fixed">
-                <div className="mx-auto w-full max-w-6xl px-4 pb-20 pt-28 text-[#f3ecf7] sm:px-6">
+            <div
+                className="relative min-h-screen overflow-x-clip text-[#e6f7f4]"
+                style={{
+                    background:
+                        'radial-gradient(ellipse 68% 42% at 50% 6%, rgba(20, 184, 166, 0.24) 0%, transparent 62%), radial-gradient(ellipse 52% 40% at 20% 28%, rgba(13, 148, 136, 0.28) 0%, transparent 68%), radial-gradient(ellipse 46% 36% at 82% 72%, rgba(15, 118, 110, 0.22) 0%, transparent 68%), linear-gradient(180deg, #041518 0%, #07242a 48%, #020d10 100%)',
+                }}
+            >
+                <SectionFrameMarks />
+                <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-20 pt-28 sm:px-6">
                     <WorkshopsHero catalog={catalog} />
 
                     <div className="mt-16 space-y-24 sm:mt-20 sm:space-y-32">

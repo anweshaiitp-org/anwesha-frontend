@@ -1,0 +1,231 @@
+{
+    "_readme": "All text and photos for /gallery live here. Add, remove or reorder entries freely. width/height are the image file's size in pixels. border is the white margin baked into the file, in pixels (use 0 for a clean photo). artist is optional and only shows when filled in.",
+    "collections": [
+        {
+            "slug": "pronite-nights",
+            "title": "Pronite Nights",
+            "description": "When the sun drops, the main stage takes over. Headline acts, live bands and a crowd that knows every word.",
+            "photos": [
+                {
+                    "id": "pronite-full-stage",
+                    "src": "/gallery/figma/image 488.png",
+                    "width": 655,
+                    "height": 453,
+                    "border": 27,
+                    "title": "The Whole Stage, Lit",
+                    "description": "A singer out front, dancers in silver with their arms thrown high, and a full band behind them under a wall of blue starlight. This is what a pronite looks like at its peak.",
+                    "alt": "A singer centre stage with a line of dancers in silver costumes, a live band and blue galaxy visuals behind them",
+                    "artist": ""
+                },
+                {
+                    "id": "pronite-light-storm",
+                    "src": "/gallery/photos/pronite-light-storm.webp",
+                    "width": 1547,
+                    "height": 870,
+                    "border": 0,
+                    "title": "Storm of Blue Light",
+                    "description": "From high above, the stage is an island in the dark. Blue beams sweep over the campus while one voice walks down the ramp to meet the crowd.",
+                    "alt": "Aerial view of an outdoor concert at night, with blue light beams crossing over the stage and a singer at the end of the ramp",
+                    "artist": "Laqshay Kapoor"
+                },
+                {
+                    "id": "pronite-neon-sunset",
+                    "src": "/gallery/photos/pronite-neon-sunset.webp",
+                    "width": 1305,
+                    "height": 870,
+                    "border": 0,
+                    "title": "Neon Sunset",
+                    "description": "A retro sun glows behind the band and the singer takes a second to smile at the crowd. Some songs are half sung by the people listening.",
+                    "alt": "A smiling singer in a blue jacket on stage, with two guitarists behind him and a glowing sunset on the LED screen",
+                    "artist": "Laqshay Kapoor"
+                },
+                {
+                    "id": "pronite-back-row",
+                    "src": "/gallery/photos/pronite-back-row.webp",
+                    "width": 580,
+                    "height": 870,
+                    "border": 0,
+                    "title": "This One Is for the Back Row",
+                    "description": "White kurta, microphone in hand, one arm thrown up to the farthest seats. Behind him the screen burns orange, and the cheer comes back twice as loud.",
+                    "alt": "A man in a white kurta speaking into a microphone and pointing up at the crowd, in front of a fiery orange screen",
+                    "artist": ""
+                },
+                {
+                    "id": "pronite-red-haze",
+                    "src": "/gallery/figma/image 487.png",
+                    "width": 339,
+                    "height": 483,
+                    "border": 27,
+                    "title": "Out of the Red Haze",
+                    "description": "Suede jacket, dark glasses, microphone up. The smoke turns crimson and the first line of the song walks out ahead of the singer.",
+                    "alt": "A singer in a tan jacket and sunglasses performing in front of thick red stage smoke",
+                    "artist": ""
+                },
+                {
+                    "id": "pronite-crimson-beams",
+                    "src": "/gallery/figma/image 486.png",
+                    "width": 349,
+                    "height": 499,
+                    "border": 27,
+                    "title": "Crimson Beams",
+                    "description": "Red light cuts across the dark as the vocalist leans into the mic, one hand open, holding the note and the crowd together.",
+                    "alt": "A vocalist in a long dark coat singing under red beams and a glowing red screen",
+                    "artist": ""
+                },
+                {
+                    "id": "pronite-held-note",
+                    "src": "/gallery/figma/image 485.png",
+                    "width": 586,
+                    "height": 408,
+                    "border": 27,
+                    "title": "One Held Note",
+                    "description": "The band drops out, the lights go down, and for a few seconds there is only a voice. A quiet moment in the loudest night of the fest.",
+                    "alt": "Close view of a singer in a dark fur coat holding a microphone against a black background",
+                    "artist": ""
+                },
+                {
+                    "id": "pronite-blue-portal",
+                    "src": "/gallery/figma/image 484.png",
+                    "width": 399,
+                    "height": 573,
+                    "border": 27,
+                    "title": "Through the Blue Portal",
+                    "description": "Yellow cap, red boots and a ring of electric blue blazing behind. The visuals open like a doorway and the performance steps right through it.",
+                    "alt": "A singer in a yellow cap, red top and tall red boots in front of a glowing blue ring on the LED screen",
+                    "artist": ""
+                },
+                {
+                    "id": "pronite-dj-booth",
+                    "src": "/gallery/figma/image 483.png",
+                    "width": 483,
+                    "height": 435,
+                    "border": 27,
+                    "title": "Hands Up at the Booth",
+                    "description": "Headphones on, one arm in the air, a grin that says the drop is coming. The DJ set keeps the night going long after the last encore.",
+                    "alt": "A smiling DJ in headphones raising one arm behind a Red Bull branded booth",
+                    "artist": ""
+                }
+            ]
+        },
+        {
+            "slug": "laugh-lines",
+            "title": "Laugh Lines",
+            "description": "One microphone, one spotlight and a full house waiting for the punchline. Stand-up evenings at Anwesha.",
+            "photos": [
+                {
+                    "id": "comedy-opening-line",
+                    "src": "/gallery/figma/image 476.png",
+                    "width": 345,
+                    "height": 493,
+                    "border": 27,
+                    "title": "The Opening Line",
+                    "description": "Head-to-toe denim, an easy smile and a row of white beams overhead. The first joke has landed and the room already belongs to the comic.",
+                    "alt": "A smiling stand-up comic in a denim outfit holding a microphone under white stage beams",
+                    "artist": ""
+                },
+                {
+                    "id": "comedy-the-pause",
+                    "src": "/gallery/figma/image 481.png",
+                    "width": 330,
+                    "height": 470,
+                    "border": 27,
+                    "title": "The Pause Before the Punchline",
+                    "description": "A hand in the pocket, a glance to the side, and a silence held just long enough. Good comedy is mostly timing.",
+                    "alt": "A comic in a maroon turban and tan jacket holding a microphone against a dark stage",
+                    "artist": ""
+                }
+            ]
+        },
+        {
+            "slug": "culture-on-stage",
+            "title": "Culture on Stage",
+            "description": "Classical grace, qawwali, theatre and street dance. The many voices of the fest, sharing the same few days.",
+            "photos": [
+                {
+                    "id": "culture-classical-dance",
+                    "src": "/gallery/figma/image 475.png",
+                    "width": 307,
+                    "height": 436,
+                    "border": 27,
+                    "title": "Grace in Every Gesture",
+                    "description": "Pink and violet silk, temple jewellery and hands that tell the story. A classical dancer balances in the soft light of late afternoon.",
+                    "alt": "A classical dancer in pink and purple silk balancing on one foot on an open-air stage",
+                    "artist": ""
+                },
+                {
+                    "id": "culture-qawwali",
+                    "src": "/gallery/figma/image 477.png",
+                    "width": 525,
+                    "height": 366,
+                    "border": 27,
+                    "title": "Qawwali Night",
+                    "description": "Harmoniums, claps and voices climbing over one another. A hand flies up on the high note and the whole audience goes with it.",
+                    "alt": "Four qawwali singers in black caps seated on stage with harmoniums, singing and clapping",
+                    "artist": ""
+                },
+                {
+                    "id": "culture-winged",
+                    "src": "/gallery/figma/image 489.png",
+                    "width": 662,
+                    "height": 459,
+                    "border": 27,
+                    "title": "Wings Against the Sun",
+                    "description": "A great orange sun, a pair of outstretched wings and a cast in gold and silver. For one tableau, the stage turns into a myth.",
+                    "alt": "A performer with large feathered wings before an orange sun backdrop, with costumed performers on either side",
+                    "artist": ""
+                },
+                {
+                    "id": "culture-street-dance",
+                    "src": "/gallery/figma/image 480.png",
+                    "width": 565,
+                    "height": 394,
+                    "border": 27,
+                    "title": "Circle Up",
+                    "description": "No spotlight needed. A crew drops to the floor in formation while the crowd closes in on every side to watch.",
+                    "alt": "A street dance crew performing low to the ground on a red mat, surrounded by a crowd of students",
+                    "artist": ""
+                },
+                {
+                    "id": "culture-red-arena",
+                    "src": "/gallery/photos/culture-red-arena.webp",
+                    "width": 1547,
+                    "height": 870,
+                    "border": 0,
+                    "title": "The Red Arena",
+                    "description": "A red floor, long evening shadows and a wall of people on every side. Seen from the sky, a dance battle looks like the centre of the world.",
+                    "alt": "Aerial view of dancers on a large red mat on a sports court, surrounded by a dense crowd of students",
+                    "artist": ""
+                }
+            ]
+        },
+        {
+            "slug": "campus-thrills",
+            "title": "Campus Thrills",
+            "description": "Not everything happens on stage. By day, the campus roads turn into a playground on wheels.",
+            "photos": [
+                {
+                    "id": "thrills-go-kart",
+                    "src": "/gallery/figma/image 478.png",
+                    "width": 536,
+                    "height": 374,
+                    "border": 27,
+                    "title": "Kart No. 4",
+                    "description": "Helmet on, elbows in, barely an inch off the tarmac. Go-karting turns an ordinary campus road into a race track.",
+                    "alt": "A helmeted driver in go-kart number 4 on a tree-lined campus road",
+                    "artist": ""
+                },
+                {
+                    "id": "thrills-atv",
+                    "src": "/gallery/figma/image 479.png",
+                    "width": 673,
+                    "height": 466,
+                    "border": 27,
+                    "title": "The Long Straight",
+                    "description": "Two helmets, four fat tyres and an open avenue. An ATV ride down the campus road, with a clear winter sky overhead.",
+                    "alt": "Two helmeted riders on an ATV coming down a wide campus road lined with street lamps and trees",
+                    "artist": ""
+                }
+            ]
+        }
+    ]
+}

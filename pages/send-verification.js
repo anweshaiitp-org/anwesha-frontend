@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import Link from 'next/link'
-import { motion } from 'framer-motion'
-import { ToastContainer, toast } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
-import styles from '../styles/send-verification.module.css' // Update path to your CSS module
-import { ButtonLoader } from '../components/Loader'
+import Head from 'next/head'
+import { Mail } from 'lucide-react'
+import { toast } from 'react-toastify'
+import {
+    AuthAlert,
+    AuthBackToLogin,
+    AuthButton,
+    AuthField,
+    AuthLayout,
+    AuthStatusSpinner,
+    authShellStyles,
+} from '../components/UserRegister-Login/AuthShell'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -51,7 +57,7 @@ const SendVerification = () => {
     useEffect(() => {
         if (!router.isReady) return
 
-        const raw = router.query.email 
+        const raw = router.query.email
         const queryEmail = Array.isArray(raw) ? raw[0] : raw
 
         if (queryEmail) {
@@ -77,7 +83,11 @@ const SendVerification = () => {
 
     // When the 30-minute window ends, reset the counter
     useEffect(() => {
-        if (email && record.windowStart && now - record.windowStart >= WINDOW_MS) {
+        if (
+            email &&
+            record.windowStart &&
+            now - record.windowStart >= WINDOW_MS
+        ) {
             const fresh = { ...EMPTY_RECORD }
             setRecord(fresh)
             saveRecord(email, fresh)
@@ -102,7 +112,10 @@ const SendVerification = () => {
         e.preventDefault()
 
         if (!email) {
-            toast.error('Email address is missing.', { position: 'top-right', theme: 'light' })
+            toast.error('Email address is missing.', {
+                position: 'top-right',
+                theme: 'light',
+            })
             return
         }
         if (disabled) return
@@ -130,10 +143,13 @@ const SendVerification = () => {
                     cooldownUntil: count >= MAX_EMAILS ? 0 : t + COOLDOWN_MS,
                 }
                 update(next)
-                toast.success('Verification email sent! Check your inbox and spam folder.', {
-                    position: 'top-right',
-                    theme: 'light',
-                })
+                toast.success(
+                    'Verification email sent! Check your inbox and spam folder.',
+                    {
+                        position: 'top-right',
+                        theme: 'light',
+                    }
+                )
             } else if (response.status === 429) {
                 // Backend's per-user limit message vs. the generic IP rate limiter
                 if (/limit exceeded|30 minutes/i.test(message)) {
@@ -148,17 +164,27 @@ const SendVerification = () => {
                     )
                 } else {
                     update({ ...record, cooldownUntil: t + COOLDOWN_MS })
-                    toast.error(message || 'Too many requests. Please wait a minute and try again.', {
+                    toast.error(
+                        message ||
+                            'Too many requests. Please wait a minute and try again.',
+                        {
+                            position: 'top-right',
+                            theme: 'light',
+                        }
+                    )
+                }
+            } else if (
+                response.status === 400 &&
+                /already verified/i.test(message)
+            ) {
+                toast.info(
+                    'Your email is already verified. Redirecting to login...',
+                    {
                         position: 'top-right',
                         theme: 'light',
-                    })
-                }
-            } else if (response.status === 400 && /already verified/i.test(message)) {
-                toast.info('Your email is already verified. Redirecting to login...', {
-                    position: 'top-right',
-                    theme: 'light',
-                    autoClose: 2000,
-                })
+                        autoClose: 2000,
+                    }
+                )
                 setTimeout(() => router.push('/userLogin'), 2000)
             } else if (response.status === 404) {
                 toast.error('Account not found. Please register again.', {
@@ -166,10 +192,13 @@ const SendVerification = () => {
                     theme: 'light',
                 })
             } else {
-                toast.error(message || 'Failed to send email. Please try again.', {
-                    position: 'top-right',
-                    theme: 'light',
-                })
+                toast.error(
+                    message || 'Failed to send email. Please try again.',
+                    {
+                        position: 'top-right',
+                        theme: 'light',
+                    }
+                )
             }
         } catch (err) {
             setLoading(false)
@@ -180,104 +209,74 @@ const SendVerification = () => {
         }
     }
 
-    if (isValidating) {
-        return (
-            <div>
-                <ToastContainer />
-                <div style={{ textAlign: 'center', marginTop: '50px', color: 'white' }}>
-                    Loading...
-                </div>
-            </div>
-        )
-    }
+    const buttonLabel = limitReached
+        ? 'Limit reached'
+        : cooldown > 0
+        ? `Resend in ${cooldown}s`
+        : emailSent
+        ? 'Resend email'
+        : 'Send email'
 
     return (
-        <div>
-            <ToastContainer />
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8 }}
+        <>
+            <Head>
+                <title>Verify your email - Anwesha 2027</title>
+                <meta name="robots" content="noindex" />
+            </Head>
+            <AuthLayout
+                title="Verify your email"
+                subtitle="One click in your inbox and your account is ready."
+                cardTitle={emailSent ? 'Check your inbox' : 'Get your link'}
+                cardSubtitle={
+                    emailSent
+                        ? 'We sent a verification link. It is valid for 15 minutes. Look in the spam folder too.'
+                        : `We will send a verification link to this address. You can ask for up to ${MAX_EMAILS} emails every 30 minutes.`
+                }
+                progress={emailSent ? 1 : 0.5}
             >
-                <div className={styles.container}>
-                    <div className={styles.form}>
-                        <div className={styles.register_page_heading}>
-                            Verify Your Email
-                            <p className={styles.register_page_subheading}>
-                                {emailSent ? (
-                                    <>
-                                        Verification link sent! Check your inbox (and spam folder).
-                                        The link is valid for 15 minutes.
-                                    </>
-                                ) : (
-                                    <>
-                                        Click SEND EMAIL below and we&apos;ll send a verification
-                                        link to your address. You can request up to {MAX_EMAILS}{' '}
-                                        verification emails every 30 minutes.
-                                    </>
-                                )}
-                            </p>
-                        </div>
-
-                        <div
-                            className={styles.field}
-                            style={{ marginTop: '10px', textAlign: 'left', width: '100%' }}
+                {isValidating ? (
+                    <AuthStatusSpinner label="Loading…" />
+                ) : (
+                    <>
+                        {limitReached && (
+                            <AuthAlert variant="warning">
+                                You have used all {MAX_EMAILS} verification
+                                emails. Try again in about {minutesLeft} minute
+                                {minutesLeft === 1 ? '' : 's'}.
+                            </AuthAlert>
+                        )}
+                        <form
+                            className={authShellStyles.form}
+                            onSubmit={handleResend}
                         >
-                            <label htmlFor="email">Email Address</label>
-                            <br />
-                            <input
+                            <AuthField
+                                id="email"
                                 type="email"
+                                label="Email address"
+                                icon={Mail}
                                 value={email}
                                 readOnly
-                                style={{
-                                    opacity: 0.6,
-                                    cursor: 'not-allowed',
-                                    outline: 'none',
-                                    pointerEvents: 'none',
-                                }}
+                                hint={
+                                    limitReached
+                                        ? null
+                                        : `Emails left: ${attemptsLeft} of ${MAX_EMAILS}`
+                                }
                             />
-                        </div>
-
-                        <p style={{ marginTop: 14, fontSize: '0.85rem', textAlign: 'center' }}>
-                            {limitReached
-                                ? `You've used all ${MAX_EMAILS} verification emails. Please try again in about ${minutesLeft} minute${minutesLeft === 1 ? '' : 's'}.`
-                                : `Emails remaining: ${attemptsLeft} of ${MAX_EMAILS}`}
-                        </p>
-
-                        <div className={styles.hero_button} style={{ marginTop: '20px' }}>
-                            <button
-                                onClick={handleResend}
+                            <AuthButton
+                                loading={loading}
+                                loadingLabel="Sending"
                                 disabled={disabled}
-                                className={styles.register_button}
-                                style={{
-                                    cursor: disabled ? 'not-allowed' : 'pointer',
-                                    filter: disabled
-                                        ? 'opacity(60%) grayscale(100%)'
-                                        : 'drop-shadow(0px 0px 0px #ffffff)',
-                                }}
                             >
-                                {loading
-                                    ? <ButtonLoader loading label="SENDING" />
-                                    : limitReached
-                                        ? 'LIMIT REACHED'
-                                        : cooldown > 0
-                                            ? `RESEND IN ${cooldown}s`
-                                            : emailSent
-                                                ? 'RESEND EMAIL'
-                                                : 'SEND EMAIL'}
-                            </button>
+                                {buttonLabel}
+                            </AuthButton>
+                        </form>
+                        <div className={authShellStyles.footerLinks}>
+                            <AuthBackToLogin label="Already verified? Log in" />
                         </div>
-
-                        <p style={{ marginTop: '30px', fontSize: '0.9rem', textAlign: 'center' }}>
-                            Verified your account? &nbsp;
-                            <Link href="/userLogin" style={{ color: '#ffffff', fontWeight: 600 }}>
-                                Login here.
-                            </Link>
-                        </p>
-                    </div>
-                </div>
-            </motion.div>
-        </div>
+                    </>
+                )}
+            </AuthLayout>
+        </>
     )
 }
 

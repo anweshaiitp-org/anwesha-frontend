@@ -7,13 +7,14 @@ import { payForOrder } from '../../lib/orderPayment'
 import ConfirmDialog from '../Fest/ConfirmDialog'
 import OrderBreakdown from '../Fest/OrderBreakdown'
 import { Alert, Button, Field, Input, Panel, SectionHeading, Spinner } from '../Fest/ui'
+import { missingDocuments } from '../Fest/documents'
 import MemberPicker from './MemberPicker'
 import OrdersList from './OrdersList'
 
 const MAX_CHECKOUT = 60
 
 const describeMember = (member) =>
-    [passName(member.pass_tier), member.accommodation_variant ? stayName(member.accommodation_variant) : null, member.form_require_aadhar && !member.aadhar_uploaded ? 'Aadhaar missing' : null]
+    [passName(member.pass_tier), member.accommodation_variant ? stayName(member.accommodation_variant) : null, missingDocuments(member).length > 0 ? `${missingDocuments(member).join(' and ')} missing` : null]
         .filter(Boolean)
         .join(' · ')
 
@@ -44,8 +45,8 @@ function QuotePanel({ loading, quote, error }) {
 
 export default function CheckoutTab({ formId, form, members, orders, initialCoupon, reload, onGoToMembers }) {
     const drafts = useMemo(
-        () => members.filter((member) => member.status === 'DRAFT').map((member) => ({ ...member, form_require_aadhar: form.require_aadhar })),
-        [members, form.require_aadhar]
+        () => members.filter((member) => member.status === 'DRAFT'),
+        [members]
     )
     const [selected, setSelected] = useState([])
     const [couponInput, setCouponInput] = useState(form.coupons_enabled ? initialCoupon || '' : '')
@@ -235,9 +236,9 @@ export default function CheckoutTab({ formId, form, members, orders, initialCoup
                         )}
 
                         <QuotePanel loading={quoteLoading} quote={quote} error={quoteError} />
-                        {quoteCode === 'AADHAR_REQUIRED' && (
+                        {['AADHAR_REQUIRED', 'COLLEGE_ID_REQUIRED'].includes(quoteCode) && (
                             <Button variant="secondary" size="sm" className="mt-3" onClick={onGoToMembers}>
-                                Upload Aadhaar in Members
+                                Upload documents in Members
                             </Button>
                         )}
 

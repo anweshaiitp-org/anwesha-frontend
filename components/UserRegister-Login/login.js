@@ -1,21 +1,40 @@
-import React, { useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
-import styles from './style.module.css'
-import { ButtonLoader } from '../Loader'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Eye, EyeOff } from 'lucide-react'
 import { ToastContainer, toast } from 'react-toastify'
-import { AuthContext } from '../authContext'
 import 'react-toastify/dist/ReactToastify.css'
+import styles from './login.module.css'
+import { ButtonLoader } from '../Loader'
+import { AuthContext } from '../authContext'
 import { safeInternalPath } from '../../lib/api'
-import { authenticateWithGoogleIdToken } from '../../lib/googleAuth'
+import { GOOGLE_CLIENT_ID, authenticateWithGoogleIdToken } from '../../lib/googleAuth'
+import { createPhoenixScene } from '../home27/phoenixScene'
 import GoogleSignInButton from './GoogleSignInButton'
 
-const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
+const GoogleIcon = () => (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+            fill="#4285F4"
+            d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47a5.54 5.54 0 0 1-2.4 3.63v3h3.86c2.26-2.09 3.56-5.17 3.56-8.87Z"
+        />
+        <path
+            fill="#34A853"
+            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09A12 12 0 0 0 12 24Z"
+        />
+        <path
+            fill="#FBBC05"
+            d="M5.27 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.37-2.29V6.62H1.29A12 12 0 0 0 0 12c0 1.94.46 3.77 1.29 5.38l3.98-3.09Z"
+        />
+        <path
+            fill="#EA4335"
+            d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.29 6.62l3.98 3.09C6.22 6.86 8.87 4.75 12 4.75Z"
+        />
+    </svg>
+)
 
-const cn = (...classes) => {
-    return classes.filter(Boolean).join(' ')
-}
+const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
 const isStrongPassword = (value) => {
     if (typeof value !== 'string') return false
@@ -26,11 +45,48 @@ const isStrongPassword = (value) => {
 const UserLoginForm = () => {
     const router = useRouter()
     const context = useContext(AuthContext)
+    const reduceMotion = useReducedMotion()
     const [email, setEmail] = React.useState('')
     const [password, setPassword] = React.useState('')
+    const [showPassword, setShowPassword] = React.useState(false)
     const [loaded, setloaded] = React.useState(false)
     const [googleAccountPrompt, setGoogleAccountPrompt] = React.useState(false)
     const [linkingPassword, setLinkingPassword] = React.useState(false)
+
+    const canvasRef = useRef(null)
+    const glowRef = useRef(null)
+    const sceneRef = useRef(null)
+    const prevStepsRef = useRef(0)
+
+    const completedSteps = (email.includes('@') ? 1 : 0) + (password.length > 0 ? 1 : 0)
+    const progress = completedSteps / 2
+
+    useEffect(() => {
+        const canvas = canvasRef.current
+        if (!canvas) return undefined
+        let scene = null
+        try {
+            scene = createPhoenixScene(canvas, glowRef.current, { centerInCanvas: true })
+        } catch (err) {
+            console.error('[Login] Phoenix WebGL2 init error:', err)
+        }
+        sceneRef.current = scene
+        if (scene) scene.setProgress(progress)
+        return () => {
+            scene?.destroy()
+            sceneRef.current = null
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
+    useEffect(() => {
+        const scene = sceneRef.current
+        if (scene) {
+            scene.setProgress(progress)
+            if (completedSteps > prevStepsRef.current) scene.pulse()
+        }
+        prevStepsRef.current = completedSteps
+    }, [progress, completedSteps])
 
     useEffect(() => {
         const checkIOS = () => {
@@ -308,7 +364,7 @@ const UserLoginForm = () => {
     }
 
     return (
-        <div className={styles.container_login}>
+        <>
             <ToastContainer
                 position="top-right"
                 autoClose={3000}
@@ -321,27 +377,61 @@ const UserLoginForm = () => {
                 pauseOnHover
                 theme="light"
             />
-
-            <motion.form
-                initial={{ opacity: 0, x: '-20%' }}
-                whileInView={{ opacity: 1, x: '0%' }}
-                transition={{ duration: 1 }}
+            <section
+                className={styles.page}
+                style={{ '--p': progress.toFixed(3) }}
+                aria-label="User login"
+                onPointerMove={(e) => sceneRef.current?.setPointer(e.clientX, e.clientY)}
+                onPointerLeave={() => sceneRef.current?.clearPointer()}
             >
-                <div className={styles.container}>
-                    <div className={styles.form_login}>
-                        <h1
-                            className={styles.register_page_heading}
-                        >
-                            Welcome Back!
-                        </h1>
 
+            {/* Left dark editorial panel with live WebGL2 origami phoenix */}
+            <div className={styles.artPanel}>
+                <div className={styles.scene} aria-hidden="true">
+                    <div ref={glowRef} className={styles.glow} />
+                    <canvas ref={canvasRef} className={styles.birds} />
+                </div>
+
+                <motion.div
+                    className={styles.brandCopy}
+                    initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                >
+                    <h1 className={styles.headline}>Welcome back</h1>
+                    <p className={styles.subtitle}>
+                        Sign in to access your fest pass, events, workshops, and profile.
+                    </p>
+                </motion.div>
+            </div>
+
+            {/* Right warm cream form panel */}
+            <div className={styles.formPanel}>
+                <motion.div
+                    className={styles.formInner}
+                    initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                >
+                    <header className={styles.formHeader}>
+                        <h2 className={styles.formTitle}>Sign in</h2>
+                        <p className={styles.formLead}>
+                            Use your registered email or continue with Google.
+                        </p>
+                    </header>
+
+                    <form className={styles.form} onSubmit={handleSubmit} noValidate>
                         <div className={styles.field}>
-                            <label htmlFor="email_id">Email ID</label>
-                            <br />
+                            <label htmlFor="email_id" className={styles.label}>
+                                Email ID
+                            </label>
                             <input
                                 type="email"
+                                id="email_id"
                                 name="Email_Id"
-                                placeholder="Enter your email address"
+                                className={styles.input}
+                                placeholder="Eg: name@gmail.com"
+                                autoComplete="email"
                                 value={email}
                                 onChange={(e) => {
                                     setEmail(e.target.value)
@@ -349,125 +439,122 @@ const UserLoginForm = () => {
                                 }}
                                 required
                             />
-                            <br />
                         </div>
 
                         <div className={styles.field}>
-                            <label htmlFor="password">Password</label>
-                            <br />
-                            <input
-                                type="password"
-                                id="pwd"
-                                name="Password"
-                                placeholder="Enter your password"
-                                value={password}
-                                onChange={(e) =>
-                                    setPassword(e.target.value)
-                                }
-                                required
-                            />
-                            <br />
-
-                            <br />
-
-                            <div className={styles.passwd_box}>
-                                <Link
-                                    href="/password-reset"
-                                    style={{
-                                        color: '#ffffff',
-                                        marginTop: -8,
-                                        textAlign: 'right',
-                                    }}
-                                >
+                            <div className={styles.labelRow}>
+                                <label htmlFor="pwd" className={styles.label}>
+                                    Password
+                                </label>
+                                <Link href="/password-reset" className={styles.forgotLink}>
                                     Forgot password?
                                 </Link>
+                            </div>
+                            <div className={styles.inputWrap}>
+                                <input
+                                    type={showPassword ? 'text' : 'password'}
+                                    id="pwd"
+                                    name="Password"
+                                    className={`${styles.input} ${styles.inputWithToggle}`}
+                                    placeholder="Enter your password"
+                                    autoComplete="current-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    className={styles.togglePwd}
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                    aria-pressed={showPassword}
+                                >
+                                    {showPassword ? (
+                                        <EyeOff size={18} strokeWidth={2} aria-hidden="true" />
+                                    ) : (
+                                        <Eye size={18} strokeWidth={2} aria-hidden="true" />
+                                    )}
+                                </button>
                             </div>
                         </div>
 
                         {googleAccountPrompt && (
-                            <div
-                                style={{
-                                    marginTop: 14,
-                                    marginBottom: 8,
-                                    padding: '12px 14px',
-                                    borderRadius: 12,
-                                    border: '1px solid rgba(231, 193, 101, 0.45)',
-                                    background: 'rgba(231, 193, 101, 0.1)',
-                                    color: '#f3ecf7',
-                                    fontSize: '0.84rem',
-                                    lineHeight: 1.45,
-                                }}
-                            >
-                                <p style={{ fontWeight: 600, color: '#e7c165', marginBottom: 6 }}>
+                            <div className={styles.googlePrompt} role="status">
+                                <p className={styles.googlePromptTitle}>
                                     Google account without a password
                                 </p>
-                                <p style={{ marginBottom: 10 }}>
+                                <p className={styles.googlePromptText}>
                                     This email is registered with Google Sign-In. Continue with Google below, or verify ownership with Google to add your entered password as an additional login method.
                                 </p>
                                 <GoogleSignInButton
                                     text="continue_with"
                                     disabled={linkingPassword}
                                     onCredential={handleVerifyGoogleAndAddPassword}
-                                />
-                                <p style={{ fontSize: '0.75rem', color: '#c3b5cd', marginTop: 6, textAlign: 'center' }}>
+                                    faceClassName={styles.googleBtn}
+                                >
+                                    <GoogleIcon />
+                                    <span aria-hidden="true">Verify with Google</span>
+                                </GoogleSignInButton>
+                                <p className={styles.googlePromptHint}>
                                     Clicking above verifies {email.trim() || 'your email'} via Google before setting the password.
                                 </p>
                             </div>
                         )}
 
-                        <br />
+                        <button
+                            type="submit"
+                            className={styles.submitBtn}
+                            disabled={loaded || linkingPassword}
+                        >
+                            <ButtonLoader loading={loaded} label="LOGGING IN">
+                                LOGIN
+                            </ButtonLoader>
+                        </button>
+                    </form>
 
-                        <div className={styles.hero_button}>
-                            <button
-                                onClick={handleSubmit}
-                                className={cn(
-                                    styles.register_button
-                                )}
+                    <div className={styles.divider}>
+                        <span>OR</span>
+                    </div>
+
+                    <div className={styles.googleWrap}>
+                        {GOOGLE_CLIENT_ID ? (
+                            <GoogleSignInButton
+                                text="continue_with"
                                 disabled={loaded || linkingPassword}
+                                faceClassName={styles.googleBtn}
                             >
-                                <ButtonLoader loading={loaded} label="LOGGING IN">LOGIN</ButtonLoader>
-                            </button>
-                        </div>
-
-                        <div
-                            style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 10,
-                                margin: '16px 0 12px',
-                                color: 'rgba(255,255,255,0.65)',
-                                fontSize: '0.78rem',
-                            }}
-                        >
-                            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.2)' }} />
-                            <span>OR</span>
-                            <span style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.2)' }} />
-                        </div>
-
-                        <GoogleSignInButton text="continue_with" disabled={loaded || linkingPassword} />
-
-                        <p
-                            style={{
-                                fontSize: '0.8rem',
-                                marginTop: 18,
-                                textAlign: 'center',
-                            }}
-                        >
-                            Don&apos;t have an account? &nbsp;
-                            <Link
-                                href="/userRegister"
-                                style={{
-                                    color: '#ffffff',
-                                    fontWeight: 600,
+                                <GoogleIcon />
+                                <span aria-hidden="true">Continue with Google</span>
+                            </GoogleSignInButton>
+                        ) : (
+                            <button
+                                type="button"
+                                className={styles.googleBtn}
+                                disabled={loaded || linkingPassword}
+                                onClick={() => {
+                                    toast.info('Google Sign-In requires NEXT_PUBLIC_GOOGLE_CLIENT_ID in .env.local', {
+                                        position: 'top-right',
+                                        autoClose: 4000,
+                                        theme: 'light',
+                                    })
                                 }}
                             >
-                                Register here.
-                            </Link>
-                        </p>
+                                <GoogleIcon />
+                                <span>Continue with Google</span>
+                            </button>
+                        )}
                     </div>
-                </div>
-            </motion.form>
-        </div>
+
+                    <p className={styles.registerPrompt}>
+                        Don&apos;t have an account?{' '}
+                        <Link href="/userRegister" className={styles.registerLink}>
+                            Register here.
+                        </Link>
+                    </p>
+                </motion.div>
+            </div>
+        </section>
+        </>
     )
 }
 

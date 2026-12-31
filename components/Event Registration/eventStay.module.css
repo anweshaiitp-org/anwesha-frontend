@@ -1,0 +1,85 @@
+.bill {
+    margin: 0;
+    font-size: 16px;
+}
+
+.bill div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+}
+
+.bill div + div {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.bill dt {
+    font-weight: 400;
+}
+
+.bill dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.bill div:last-child {
+    color: #f2e279;
+    font-size: 19px;
+}
+
+.question {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: #14102b;
+    font-size: 14.5px;
+    line-height: 1.5;
+}
+
+.question legend {
+    margin-bottom: 6px;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.question p {
+    margin: 0 0 12px;
+}
+
+.question label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 10px;
+    padding: 12px 14px;
+    border: 1.5px solid #14102b;
+    border-radius: 10px;
+    background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.question label:has(input:checked) {
+    border-color: #ef0f7e;
+    box-shadow: 3px 3px 0 #ef0f7e;
+}
+
+.question label:has(input:focus-visible) {
+    outline: 2px solid #ef0f7e;
+    outline-offset: 3px;
+}
+
+.question input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0;
+    accent-color: #ef0f7e;
+}
+
+.question small {
+    display: block;
+    color: #b00d3d;
+    font-size: 14px;
+}

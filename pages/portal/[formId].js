@@ -8,7 +8,8 @@ import CheckoutTab from '../../components/Portal/CheckoutTab'
 import EventsTab from '../../components/Portal/EventsTab'
 import MembersTab from '../../components/Portal/MembersTab'
 import PortalHeader from '../../components/Portal/PortalHeader'
-import { Button, ButtonLink, ErrorBlock, LoadingBlock, PageShell, Panel, cx } from '../../components/Fest/ui'
+import { Button, ButtonLink, ErrorBlock, LoadingBlock, Panel, cx } from '../../components/Fest/ui'
+import editorialStyles from '../../styles/fest-editorial.module.css'
 
 const TABS = [
     { id: 'members', label: 'Members', Icon: Users },
@@ -67,8 +68,8 @@ function Tabs({ active, onChange, counts }) {
                         onClick={() => onChange(id)}
                         onKeyDown={(event) => handleKey(event, index)}
                         className={cx(
-                            'flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e7c165]',
-                            selected ? 'bg-[#e7c165] text-[#1c1023]' : 'text-[#c3b5cd] hover:bg-white/5 hover:text-[#f3ecf7]'
+                            'flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffa31a]',
+                            selected ? 'bg-[#ffa31a] text-[#14102b] shadow-sm' : 'text-[rgba(20,16,43,0.72)] hover:bg-[#14102b]/5 hover:text-[#14102b]'
                         )}
                     >
                         <Icon size={16} aria-hidden="true" />
@@ -126,7 +127,7 @@ export default function LeaderPortalPage() {
         router.push(loginUrl(`/forms/${encodeURIComponent(formId)}`))
     }
 
-    const title = overview?.form?.title ? `${overview.form.title} · Leader portal | Anwesha 2027` : 'Leader portal | Anwesha 2027'
+    const title = overview?.form?.title ? `${overview.form.title} · Leader portal | Anwesha` : 'Leader portal | Anwesha'
     const members = overview?.members || []
     const counts = {
         members: members.filter((member) => member.status !== 'CANCELLED').length,
@@ -180,7 +181,13 @@ export default function LeaderPortalPage() {
                 <title>{title}</title>
                 <meta name="robots" content="noindex" />
             </Head>
-            <PageShell width="max-w-6xl">{content}</PageShell>
+            <div className={editorialStyles.portalPage}>
+                <div className={editorialStyles.portalContainer}>
+                    <div className={editorialStyles.portalCard}>
+                        <div className={editorialStyles.creamScope}>{content}</div>
+                    </div>
+                </div>
+            </div>
         </>
     )
 }

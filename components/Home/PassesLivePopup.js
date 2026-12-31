@@ -4,7 +4,7 @@ import { ArrowRight, BedDouble, CalendarDays } from 'lucide-react'
 import Modal from '../Fest/Modal'
 import { AuthContext } from '../authContext'
 import { api } from '../../lib/api'
-import { formatINR, istDateKey } from '../../lib/fest'
+import { istDateKey } from '../../lib/fest'
 import { useFestCatalog } from '../../lib/useFestCatalog'
 import { HELD_STATUSES } from '../../lib/useFestMe'
 import { GoldText, LiveBadge, Sparkles } from '../Fest/festive'
@@ -59,7 +59,7 @@ function Banner({ dateRange }) {
 
 export default function PassesLivePopup() {
     const auth = useContext(AuthContext)
-    const { passesLive, passes, dateRange, stayOpen, stayStartingPrice } = useFestCatalog()
+    const { passesLive, passes, dateRange, stayOpen } = useFestCatalog()
     const [open, setOpen] = useState(false)
     const loggedIn = Boolean(auth?.isAuth)
     const mustChangePassword = Boolean(auth?.mustChangePassword)
@@ -94,7 +94,7 @@ export default function PassesLivePopup() {
             size="lg"
             banner={<Banner dateRange={dateRange} />}
             title="Fest passes are live"
-            description={`One pass covers all 3 days${dateRange ? ` of Anwesha, ${dateRange} at IIT Patna` : ''}.`}
+            description={`Pick 1, 2 or all 3 days${dateRange ? ` of Anwesha, ${dateRange} at IIT Patna` : ''}. Every pass includes Day 3.`}
             footer={
                 <>
                     <Link href="/anweshapass#teams" onClick={close} className={buttonClass('secondary', 'md', 'w-full sm:w-auto')}>
@@ -107,16 +107,16 @@ export default function PassesLivePopup() {
                 </>
             }
         >
-            <ul className="grid gap-3" aria-label="Fest pass">
+            <ul className="grid gap-3 sm:grid-cols-3" aria-label="Pass tiers">
                 {passes.map((pass, index) => (
                     <TierMiniCard key={pass.tier} pass={pass} index={index} />
                 ))}
             </ul>
-            {stayOpen && stayStartingPrice !== null && (
+            {stayOpen && (
                 <p className="mt-4 flex items-start gap-2.5 rounded-xl border border-[rgba(231,193,101,0.25)] bg-[rgba(212,175,78,0.08)] px-4 py-3 text-sm text-[#f3ecf7]">
                     <BedDouble size={18} className="mt-0.5 shrink-0 text-[#e7c165]" aria-hidden="true" />
                     <span>
-                        Accommodation at <strong className="text-[#F2E279]">{formatINR(stayStartingPrice)}</strong> for all 3 days — limited beds.
+                        Accommodation is open for all 3 days. Beds are limited.
                     </span>
                 </p>
             )}

@@ -1,9 +1,11 @@
 import Image from 'next/image'
+import { FaStar } from 'react-icons/fa'
 import { lowestFee } from '../../lib/workshops'
 import { formatINR } from '../../lib/fest'
 import { Skeleton } from '../Fest/festive'
 import { cx } from '../Fest/ui'
-import { BODY_FONT, EDUVITAE_NAME, EDUVITAE_URL, SUBTITLE_FONT, ornateButtonClass } from './theme'
+import { MarbleButton } from '../Home/shared/HomePrimitives'
+import { BODY_FONT, EDUVITAE_NAME, EDUVITAE_URL, SUBTITLE_FONT } from './theme'
 
 // Lives in public/assets, the same folder as the starry background, which already loads fine in production.
 const LOGO_SRC = '/assets/eduvitae-logo.png'
@@ -49,7 +51,7 @@ function Facts({ catalog }) {
                 <span key={part} className="inline-flex items-center gap-3">
                     {index > 0 && (
                         <span aria-hidden="true" className="text-[#F2E279]">
-                            ✦
+                            <FaStar size={10} />
                         </span>
                     )}
                     {part}
@@ -63,11 +65,11 @@ function Facts({ catalog }) {
 export default function WorkshopsHero({ catalog }) {
     return (
         <header className="flex flex-col items-center pt-8 text-center sm:pt-16">
-            <p className={cx(SUBTITLE_FONT, 'text-base tracking-wide text-[#F2E279] sm:text-xl')}>Anwesha 2027 · IIT Patna</p>
-            <h1 className="mt-3 font-display text-5xl uppercase leading-none text-white [text-shadow:0_4px_40px_rgba(0,0,0,0.6)] sm:text-7xl lg:text-8xl">
+            <p className={cx(SUBTITLE_FONT, 'text-sm font-bold uppercase tracking-[0.2em] text-[#5eead4] sm:text-lg')}>Anwesha 2027 · IIT Patna</p>
+            <h1 className="mt-3 font-['DM_Serif_Display',serif] text-5xl font-normal uppercase leading-none text-[#ecfdf5] [text-shadow:0_4px_40px_rgba(0,0,0,0.6)] sm:text-7xl lg:text-8xl">
                 Workshops
             </h1>
-            <p className={cx(SUBTITLE_FONT, 'mt-4 text-xl text-white sm:text-2xl')}>Two days of hands-on learning</p>
+            <p className={cx(SUBTITLE_FONT, 'mt-4 text-lg font-bold uppercase tracking-[0.12em] text-[#99f6e4] sm:text-2xl')}>Two days of hands-on learning</p>
 
             <p className={cx(BODY_FONT, 'mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#e6e2d8] sm:text-lg')}>
                 Join live online from anywhere or attend in person at IIT Patna. Pick your workshops, choose a mode for each, and register in minutes.
@@ -80,11 +82,10 @@ export default function WorkshopsHero({ catalog }) {
                 <EduVitaeLogoLink />
             </div>
 
-            {/* The ornate button resets its own margins (all: unset), so spacing lives on a wrapper */}
             <div className="mt-10 flex w-full justify-center">
-                <a href="#workshops" className={ornateButtonClass()}>
+                <MarbleButton href="#workshops" size="lg">
                     Browse workshops
-                </a>
+                </MarbleButton>
             </div>
         </header>
     )

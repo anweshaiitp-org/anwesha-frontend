@@ -3,28 +3,29 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { captureReferral } from '../lib/referral'
 import { toast } from 'react-toastify'
-import { BadgeCheck, Camera, CheckCircle2, Lock, UserCheck } from 'lucide-react'
+import { Camera, Lock } from 'lucide-react'
 import { AuthContext } from '../components/authContext'
 import details from '../components/prof_staff_details'
 import { API_HOST, api, safeInternalPath } from '../lib/api'
 import { normalizeGender } from '../lib/fest'
 import {
-    Alert,
-    Badge,
-    Button,
-    Eyebrow,
-    Field,
-    Input,
-    LoadingBlock,
-    PageShell,
-    Panel,
-    Select,
-} from '../components/Fest/ui'
+    AuthAlert,
+    AuthButton,
+    AuthField,
+    AuthLayout,
+    AuthSelect,
+    AuthStatusSpinner,
+    authShellStyles as shell,
+} from '../components/UserRegister-Login/AuthShell'
+import styles from '../styles/account-forms.module.css'
 
 const mapBackendUserTypeToSelect = (user) => {
     const type = String(user?.user_type || '').toUpperCase()
-    const college = String(user?.college_name || user?.collage_name || '').trim()
-    if (type === 'STUDENT' && college.toLowerCase() === 'iit patna') return 'iitp_student'
+    const college = String(
+        user?.college_name || user?.collage_name || ''
+    ).trim()
+    if (type === 'STUDENT' && college.toLowerCase() === 'iit patna')
+        return 'iitp_student'
     if (type === 'STUDENT') return 'student'
     if (type === 'NON_STUDENT' || type === 'NON-STUDENT') return 'non-student'
     if (type === 'ALUMNI') return 'alumni'
@@ -73,15 +74,24 @@ export default function CompleteProfilePage() {
         initializedRef.current = true
 
         const isProf = details.some(
-            (entry) => String(entry.webmail || '').toLowerCase() === String(user.email_id || '').toLowerCase()
+            (entry) =>
+                String(entry.webmail || '').toLowerCase() ===
+                String(user.email_id || '').toLowerCase()
         )
-        const initialCollege = user.college_name || user.collage_name || (isProf ? 'IIT Patna' : '')
-        const initialUserType = isProf ? 'faculty' : mapBackendUserTypeToSelect(user)
+        const initialCollege =
+            user.college_name ||
+            user.collage_name ||
+            (isProf ? 'IIT Patna' : '')
+        const initialUserType = isProf
+            ? 'faculty'
+            : mapBackendUserTypeToSelect(user)
 
         setFullName(user.full_name || '')
         setPhoneNumber(user.phone_number || '')
         setUserType(initialUserType)
-        setCollegeName(initialUserType === 'iitp_student' ? 'IIT Patna' : initialCollege)
+        setCollegeName(
+            initialUserType === 'iitp_student' ? 'IIT Patna' : initialCollege
+        )
         setGender(normalizeGender(user.gender))
         setDob(user.dob || '')
         setS3PhotoKey(user.profile_photo || '')
@@ -97,7 +107,15 @@ export default function CompleteProfilePage() {
         if (user && !auth.onboardingRequired) {
             router.replace(callback)
         }
-    }, [router, router.isReady, auth.isAuth, auth.onboardingRequired, user, done, callback])
+    }, [
+        router,
+        router.isReady,
+        auth.isAuth,
+        auth.onboardingRequired,
+        user,
+        done,
+        callback,
+    ])
 
     const handleUserTypeChange = (nextType) => {
         setUserType(nextType)
@@ -114,9 +132,13 @@ export default function CompleteProfilePage() {
 
         setUploadingPhoto(true)
         try {
-            const authHeaders = auth?.getAuthHeaders ? auth.getAuthHeaders() : {}
+            const authHeaders = auth?.getAuthHeaders
+                ? auth.getAuthHeaders()
+                : {}
             const urlRes = await fetch(
-                `${API_HOST}/users/profile/upload-url?fileName=${encodeURIComponent(file.name)}&contentType=${encodeURIComponent(file.type)}`,
+                `${API_HOST}/users/profile/upload-url?fileName=${encodeURIComponent(
+                    file.name
+                )}&contentType=${encodeURIComponent(file.type)}`,
                 {
                     method: 'GET',
                     headers: { ...authHeaders },
@@ -124,7 +146,9 @@ export default function CompleteProfilePage() {
             )
             const urlData = await urlRes.json().catch(() => ({}))
             if (!urlRes.ok || !urlData.success) {
-                throw new Error(urlData.message || 'Failed to get photo upload URL')
+                throw new Error(
+                    urlData.message || 'Failed to get photo upload URL'
+                )
             }
 
             const s3Res = await fetch(urlData.uploadUrl, {
@@ -156,10 +180,12 @@ export default function CompleteProfilePage() {
         if (!userType) {
             next.user_type = 'Select your user type.'
         } else if (userType === 'iitp_student' && email.match(/\dres\d/)) {
-            next.user_type = 'Online IITP students should select the standard "Student" type.'
+            next.user_type =
+                'Online IITP students should select the standard "Student" type.'
         }
 
-        const resolvedCollege = userType === 'iitp_student' ? 'IIT Patna' : collegeName.trim()
+        const resolvedCollege =
+            userType === 'iitp_student' ? 'IIT Patna' : collegeName.trim()
         if (!resolvedCollege) {
             next.college_name = 'Enter your college or institution name.'
         }
@@ -172,7 +198,10 @@ export default function CompleteProfilePage() {
             next.gender = 'Select your gender.'
         }
 
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dob.trim()) || dob.trim() > todayIso()) {
+        if (
+            !/^\d{4}-\d{2}-\d{2}$/.test(dob.trim()) ||
+            dob.trim() > todayIso()
+        ) {
             next.dob = 'Enter a valid date of birth.'
         }
 
@@ -190,7 +219,8 @@ export default function CompleteProfilePage() {
             full_name: fullName.trim(),
             phone_number: phoneNumber.trim(),
             user_type: userType,
-            college_name: userType === 'iitp_student' ? 'IIT Patna' : collegeName.trim(),
+            college_name:
+                userType === 'iitp_student' ? 'IIT Patna' : collegeName.trim(),
             gender,
             dob: dob.trim(),
             referral_code: referralCode.trim() || undefined,
@@ -201,7 +231,10 @@ export default function CompleteProfilePage() {
         setSubmitting(false)
 
         if (!result.ok || !result.data?.token) {
-            setFormError(result.message || 'Could not save your details. Please try again.')
+            setFormError(
+                result.message ||
+                    'Could not save your details. Please try again.'
+            )
             return
         }
 
@@ -216,7 +249,20 @@ export default function CompleteProfilePage() {
         router.push('/userLogin')
     }
 
-    const ready = router.isReady && auth.isAuth && user && (auth.onboardingRequired || done)
+    const filled = [
+        fullName.trim().length > 1,
+        userType,
+        userType === 'iitp_student' || collegeName.trim(),
+        phoneNumber.length === 10,
+        gender,
+        dob,
+    ]
+    const progress = filled.filter(Boolean).length / filled.length
+    const ready =
+        router.isReady &&
+        auth.isAuth &&
+        user &&
+        (auth.onboardingRequired || done)
 
     return (
         <>
@@ -224,50 +270,42 @@ export default function CompleteProfilePage() {
                 <title>Confirm Your Details | Anwesha 2027</title>
                 <meta name="robots" content="noindex" />
             </Head>
-            <PageShell width="max-w-2xl">
+            <AuthLayout
+                title="Almost there"
+                subtitle="Check what Google told us, fill in the rest, and you are in."
+                cardTitle="Confirm your details"
+                cardSubtitle="You can change everything except your verified email."
+                progress={progress}
+                wide
+            >
                 {!ready ? (
-                    <LoadingBlock label="Loading your Google account details…" />
+                    <AuthStatusSpinner label="Loading your Google account details…" />
                 ) : (
-                    <Panel className="sm:p-8">
-                        <div className="mb-6 text-center">
-                            <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[rgba(212,175,78,0.12)] text-[#e7c165]">
-                                <UserCheck size={22} aria-hidden="true" />
-                            </span>
-                            <Eyebrow>Complete Registration</Eyebrow>
-                            <h1 className="mt-3 text-2xl font-bold">Confirm &amp; complete your details</h1>
-                            <p className="mt-2 text-sm text-[#c3b5cd]">
-                                Review what Google provided (you can edit any field below except your verified email) and fill in the remaining details to continue.
-                            </p>
-                        </div>
-
-                        <div className="mb-6 flex flex-col items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:justify-between">
-                            <div className="flex items-center gap-4">
+                    <>
+                        {formError && (
+                            <AuthAlert variant="error">{formError}</AuthAlert>
+                        )}
+                        <form
+                            onSubmit={handleSubmit}
+                            noValidate
+                            className={shell.form}
+                        >
+                            <div className={styles.photo}>
                                 <img
                                     src={photoPreviewUrl || '/home/mascott.png'}
                                     alt={`${fullName || 'Profile'} preview`}
-                                    className="h-16 w-16 rounded-full border border-[rgba(212,175,78,0.4)] object-cover"
+                                    referrerPolicy="no-referrer"
                                 />
                                 <div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <span className="text-sm font-semibold text-[#f3ecf7]">Profile Photo</span>
-                                        {s3PhotoKey ? (
-                                            <Badge tone="success">Uploaded to AWS S3</Badge>
-                                        ) : googlePrefilledFields.google_picture ? (
-                                            <Badge tone="info">From Google</Badge>
-                                        ) : (
-                                            <Badge tone="muted">Optional</Badge>
-                                        )}
-                                    </div>
-                                    <p className="mt-1 text-xs text-[#9c8aa8]">
+                                    <b>Profile photo</b>
+                                    <p className={shell.note}>
                                         {s3PhotoKey
-                                            ? 'Your uploaded S3 photo will be used on your Anwesha profile.'
+                                            ? 'Your uploaded photo will be on your profile.'
                                             : googlePrefilledFields.google_picture
-                                                ? 'Using your Google photo by default, or upload a custom photo.'
-                                                : 'Optionally upload a profile photo now or later from your profile.'}
+                                            ? 'Your Google photo, unless you upload another.'
+                                            : 'Optional. You can also add one later.'}
                                     </p>
                                 </div>
-                            </div>
-                            <div>
                                 <input
                                     ref={fileInputRef}
                                     type="file"
@@ -275,182 +313,178 @@ export default function CompleteProfilePage() {
                                     className="hidden"
                                     onChange={handlePhotoUpload}
                                 />
-                                <Button
+                                <button
                                     type="button"
-                                    variant="secondary"
-                                    size="sm"
-                                    loading={uploadingPhoto}
-                                    loadingLabel="Uploading…"
-                                    onClick={() => fileInputRef.current?.click()}
+                                    className={styles.smallButton}
+                                    disabled={uploadingPhoto}
+                                    onClick={() =>
+                                        fileInputRef.current?.click()
+                                    }
                                 >
-                                    <Camera size={15} aria-hidden="true" />
-                                    {s3PhotoKey ? 'Change Photo' : 'Upload Photo'}
-                                </Button>
+                                    <Camera size={17} aria-hidden="true" />
+                                    {uploadingPhoto
+                                        ? 'Uploading…'
+                                        : s3PhotoKey
+                                        ? 'Change'
+                                        : 'Upload'}
+                                </button>
                             </div>
-                        </div>
 
-                        <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                            {formError && <Alert tone="danger">{formError}</Alert>}
-
-                            <Field
+                            <AuthField
                                 id="google-email"
-                                label={
-                                    <span className="inline-flex items-center gap-2">
-                                        Email ID
-                                        <Badge tone="success">
-                                            <BadgeCheck size={12} aria-hidden="true" />
-                                            Verified by Google
-                                        </Badge>
-                                    </span>
-                                }
-                                hint="Email is tied to your Google Sign-In and cannot be edited."
-                            >
-                                <div className="relative">
-                                    <Input
-                                        id="google-email"
-                                        type="email"
-                                        value={user.email_id || ''}
-                                        readOnly
-                                        disabled
-                                        className="pr-10 opacity-80"
-                                    />
-                                    <Lock
-                                        size={16}
-                                        aria-hidden="true"
-                                        className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9c8aa8]"
-                                    />
-                                </div>
-                            </Field>
+                                type="email"
+                                label="Email ID"
+                                icon={Lock}
+                                value={user.email_id || ''}
+                                readOnly
+                                hint="Verified by Google"
+                                hintTone="ok"
+                            />
 
-                            <Field
+                            <AuthField
                                 id="full-name"
-                                label={
-                                    <span className="inline-flex items-center gap-2">
-                                        Full Name
-                                        {googlePrefilledFields.full_name && (
-                                            <Badge tone="gold">
-                                                <CheckCircle2 size={12} aria-hidden="true" />
-                                                Pre-filled (editable)
-                                            </Badge>
-                                        )}
-                                    </span>
-                                }
-                                required
+                                type="text"
+                                label="Full name"
+                                autoComplete="name"
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                placeholder="Enter your full name"
                                 error={errors.full_name}
-                            >
-                                <Input
-                                    id="full-name"
-                                    type="text"
-                                    value={fullName}
-                                    onChange={(e) => setFullName(e.target.value)}
-                                    placeholder="Enter your full name"
-                                    invalid={Boolean(errors.full_name)}
+                                hint={
+                                    googlePrefilledFields.full_name
+                                        ? 'Filled in from Google. Change it if it is wrong.'
+                                        : null
+                                }
+                                disabled={submitting}
+                                required
+                            />
+
+                            <div className={shell.pair}>
+                                <AuthSelect
+                                    id="user-type"
+                                    label="User type"
+                                    value={userType}
+                                    onChange={(e) =>
+                                        handleUserTypeChange(e.target.value)
+                                    }
+                                    error={errors.user_type}
                                     disabled={submitting}
+                                    required
+                                >
+                                    <option value="">Select user type</option>
+                                    <option value="iitp_student">
+                                        IITP Student
+                                    </option>
+                                    <option value="student">Student</option>
+                                    <option value="non-student">
+                                        Non-Student
+                                    </option>
+                                    <option value="alumni">Alumni</option>
+                                    <option value="faculty">Faculty</option>
+                                </AuthSelect>
+                                <AuthField
+                                    id="phone-number"
+                                    type="tel"
+                                    inputMode="numeric"
+                                    autoComplete="tel-national"
+                                    maxLength={10}
+                                    label="Mobile number"
+                                    value={phoneNumber}
+                                    onChange={(e) =>
+                                        setPhoneNumber(
+                                            e.target.value
+                                                .replace(/\D/g, '')
+                                                .slice(0, 10)
+                                        )
+                                    }
+                                    placeholder="10-digit mobile number"
+                                    error={errors.phone_number}
+                                    disabled={submitting}
+                                    required
                                 />
-                            </Field>
-
-                            <div className="grid gap-5 sm:grid-cols-2">
-                                <Field id="user-type" label="User Type" required error={errors.user_type}>
-                                    <Select
-                                        id="user-type"
-                                        value={userType}
-                                        onChange={(e) => handleUserTypeChange(e.target.value)}
-                                        invalid={Boolean(errors.user_type)}
-                                        disabled={submitting}
-                                    >
-                                        <option value="">Select user type</option>
-                                        <option value="iitp_student">IITP Student</option>
-                                        <option value="student">Student</option>
-                                        <option value="non-student">Non-Student</option>
-                                        <option value="alumni">Alumni</option>
-                                        <option value="faculty">Faculty</option>
-                                    </Select>
-                                </Field>
-
-                                <Field id="phone-number" label="Mobile Number" required error={errors.phone_number}>
-                                    <Input
-                                        id="phone-number"
-                                        type="tel"
-                                        inputMode="numeric"
-                                        maxLength={10}
-                                        value={phoneNumber}
-                                        onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                                        placeholder="10-digit mobile number"
-                                        invalid={Boolean(errors.phone_number)}
-                                        disabled={submitting}
-                                    />
-                                </Field>
                             </div>
 
-                            <Field id="college-name" label="College / Institution" required error={errors.college_name}>
-                                <Input
-                                    id="college-name"
-                                    type="text"
-                                    value={userType === 'iitp_student' ? 'IIT Patna' : collegeName}
-                                    onChange={(e) => setCollegeName(e.target.value)}
-                                    readOnly={userType === 'iitp_student'}
-                                    placeholder="Enter your college or institution name"
-                                    invalid={Boolean(errors.college_name)}
+                            <AuthField
+                                id="college-name"
+                                type="text"
+                                label="College or institution"
+                                value={
+                                    userType === 'iitp_student'
+                                        ? 'IIT Patna'
+                                        : collegeName
+                                }
+                                onChange={(e) => setCollegeName(e.target.value)}
+                                readOnly={userType === 'iitp_student'}
+                                placeholder="Enter your college or institution name"
+                                error={errors.college_name}
+                                disabled={submitting}
+                                required
+                            />
+
+                            <div className={shell.pair}>
+                                <AuthSelect
+                                    id="gender"
+                                    label="Gender"
+                                    value={gender}
+                                    onChange={(e) => setGender(e.target.value)}
+                                    error={errors.gender}
                                     disabled={submitting}
+                                    required
+                                >
+                                    <option value="">Select gender</option>
+                                    <option value="MALE">Male</option>
+                                    <option value="FEMALE">Female</option>
+                                    <option value="OTHER">Other</option>
+                                </AuthSelect>
+                                <AuthField
+                                    id="dob"
+                                    type="date"
+                                    max={todayIso()}
+                                    label="Date of birth"
+                                    value={dob}
+                                    onChange={(e) => setDob(e.target.value)}
+                                    error={errors.dob}
+                                    disabled={submitting}
+                                    required
                                 />
-                            </Field>
-
-                            <div className="grid gap-5 sm:grid-cols-2">
-                                <Field id="gender" label="Gender" required error={errors.gender}>
-                                    <Select
-                                        id="gender"
-                                        value={gender}
-                                        onChange={(e) => setGender(e.target.value)}
-                                        invalid={Boolean(errors.gender)}
-                                        disabled={submitting}
-                                    >
-                                        <option value="">Select gender</option>
-                                        <option value="MALE">Male</option>
-                                        <option value="FEMALE">Female</option>
-                                        <option value="OTHER">Other</option>
-                                    </Select>
-                                </Field>
-
-                                <Field id="dob" label="Date of Birth" required error={errors.dob}>
-                                    <Input
-                                        id="dob"
-                                        type="date"
-                                        max={todayIso()}
-                                        value={dob}
-                                        onChange={(e) => setDob(e.target.value)}
-                                        invalid={Boolean(errors.dob)}
-                                        disabled={submitting}
-                                    />
-                                </Field>
                             </div>
 
                             {!user.referredBy && (
-                                <Field id="referral-code" label="Referral Code (Optional)" hint="Enter a Campus Ambassador referral code if you have one.">
-                                    <Input
-                                        id="referral-code"
-                                        type="text"
-                                        value={referralCode}
-                                        onChange={(e) => setReferralCode(e.target.value)}
-                                        placeholder="Enter CA referral code"
-                                        disabled={submitting}
-                                    />
-                                </Field>
+                                <AuthField
+                                    id="referral-code"
+                                    type="text"
+                                    label="Referral code (optional)"
+                                    value={referralCode}
+                                    onChange={(e) =>
+                                        setReferralCode(e.target.value)
+                                    }
+                                    placeholder="Enter CA referral code"
+                                    disabled={submitting}
+                                />
                             )}
 
-                            <Button type="submit" size="lg" className="w-full" loading={submitting} loadingLabel="Saving details…">
-                                Confirm &amp; Continue
-                            </Button>
+                            <AuthButton
+                                loading={submitting}
+                                loadingLabel="Saving"
+                            >
+                                Confirm and continue
+                            </AuthButton>
                         </form>
-
-                        <p className="mt-6 text-center text-sm text-[#9c8aa8]">
-                            Wrong Google account?{' '}
-                            <button type="button" onClick={handleLogout} className="font-semibold text-[#e7c165] underline-offset-2 hover:underline">
-                                Log out
-                            </button>
-                        </p>
-                    </Panel>
+                        <div className={shell.footerLinks}>
+                            <span>
+                                Wrong Google account?{' '}
+                                <button
+                                    type="button"
+                                    onClick={handleLogout}
+                                    className={shell.linkButton}
+                                >
+                                    Log out
+                                </button>
+                            </span>
+                        </div>
+                    </>
                 )}
-            </PageShell>
+            </AuthLayout>
         </>
     )
 }

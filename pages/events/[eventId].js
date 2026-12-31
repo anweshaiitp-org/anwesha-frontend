@@ -1,22 +1,52 @@
 import React, { useEffect, useState, useContext } from 'react'
+import { FiCheckCircle } from 'react-icons/fi'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
+import Link from 'next/link'
 import { AuthContext } from '../../components/authContext'
 import { soloEventRegistrationNew } from '../../components/Event Registration/soloEventRegistration'
+import { useStayQuestion } from '../../components/Event Registration/eventStay'
 import { ToastContainer, toast } from 'react-toastify'
 import { ArrowLeft, CalendarDays, Clock, FileText, MapPin, Phone, PlayCircle, Trophy, Users } from 'lucide-react'
 import Loader, { ButtonLoader } from '../../components/Loader'
 import styles from '../../styles/event-details.module.css'
 import SubEventCard from '../../components/Fest/SubEventCard'
 import useAadharRetry from '../../components/Fest/useAadharRetry'
+import {
+    DEFAULT_POSTER,
+    isAbsolutePosterUrl,
+    isLocalAssetPath,
+    makePosterUrl as resolvePosterUrl,
+} from '../../components/Events/eventsData'
+import Seo from '../../components/Seo'
+import { eventPath, matchesEventAddress } from '../../lib/eventAddress'
+import { cacheFor, getPublishedEvent, getPublishedEvents, isPageChange } from '../../lib/serverEvents'
+import { OG_IMAGE } from '../../lib/site'
+import { eventStructuredData } from '../../lib/structuredData'
 
 const IST = { timeZone: 'Asia/Kolkata' }
+
+// Node and browsers disagree on this space, which would make React draw the page again
+const plainSpaces = (text) => text.replace(/[\u202f\u00a0]/g, ' ')
 
 const formatDay = (date) =>
     date.toLocaleDateString('en-IN', { ...IST, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 const formatTime = (date) =>
-    date.toLocaleTimeString('en-IN', { ...IST, hour: 'numeric', minute: '2-digit' })
+    plainSpaces(date.toLocaleTimeString('en-IN', { ...IST, hour: 'numeric', minute: '2-digit' }))
+
+/** An event's text without HTML, cut at a word for search results. */
+const summaryOf = (text, max = 155) => {
+    const clean = String(text || '')
+        .replace(/<[^>]*>?/gm, ' ')
+        .replace(/\\n/g, ' ')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim()
+    if (clean.length <= max) return clean
+    return `${clean.slice(0, max).replace(/\s+\S*$/, '').replace(/[\s,.;:!?-]+$/, '')}…`
+}
 
 const getSchedule = (start, end) => {
     const startDate = start ? new Date(start) : null
@@ -54,96 +84,80 @@ const getOrganizers = (organizer) => {
         .filter((person) => person.name)
 }
 
-const EventDetailsPage = () => {
+/**
+ * `initialEvent` comes with the page so that Google and link previews can read it; the browser then looks for newer
+ * details. `settled` is false when only the browser can tell: after a click on a link, or when the backend did not
+ * answer the server.
+ */
+const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
     const router = useRouter()
     const { eventId } = router.query
     const userData = useContext(AuthContext)
-    const [event, setEvent] = useState(null)
-    const [loading, setLoading] = useState(true)
+    const [event, setEvent] = useState(initialEvent)
+    const [loading, setLoading] = useState(!settled)
 
     const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
     const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE || host
 
-    const makePosterUrl = (url) => {
-        if (!url) return '/events/poster.png'
-        if (url.startsWith('http://') || url.startsWith('https://')) return url
-        if (
-            url === '/events/poster.png' ||
-            url === '/events/poster1.png' ||
-            url === 'events/poster.png' ||
-            url === 'events/poster1.png' ||
-            url.startsWith('/images/') ||
-            url.startsWith('/pics/') ||
-            url.startsWith('/home/') ||
-            url.startsWith('/assets/') ||
-            url.startsWith('/multicity/')
-        ) {
-            return url.startsWith('/') ? url : `/${url}`
-        }
-        const base = (mediaBase || '').replace(/\/$/, '')
-        const path = url.startsWith('/') ? url : `/${url}`
-        return `${base}${path}`
-    }
-
     useEffect(() => {
         if (!eventId) return
-        
+
         const fetchEvent = async () => {
-            setLoading(true)
-            setEvent(null)
             try {
-                // First try to fetch all events and find the specific one
-                const res = await fetch(`${host}/events`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                })
-                const data = await res.json()
-                const eventsArray = Array.isArray(data) ? data : (data.events || [])
-                const targetIdLower = String(eventId || '').toLowerCase().replace(/[\s_-]+/g, '')
-                const matchesEvent = (e) => {
-                    if (!e) return false
-                    if (e.id === eventId || e._id === eventId) return true
-                    const name = (e.name || e['Event Name'] || e['Event'] || '').toLowerCase().replace(/[\s_-]+/g, '')
-                    return Boolean(name && name === targetIdLower)
-                }
+                const matchesEvent = (e) => matchesEventAddress(e, eventId)
 
-                let foundEvent = eventsArray.find(matchesEvent)
-                
-                if (!foundEvent) {
-                    // Try special events
-                    const specialRes = await fetch(`${host}/events/special`, {
-                        method: 'GET',
-                        headers: { 'Content-Type': 'application/json' },
-                    })
-                    const specialData = await specialRes.json()
-                    const specialList = Array.isArray(specialData) ? specialData : (specialData.events || specialData.special_events || specialData.specialEvents || specialData.data || [])
-                    foundEvent = specialList.find(matchesEvent)
-                }
+                let foundEvent = null
 
-                if (!foundEvent) {
-                    // Try single event endpoint directly
-                    const singleRes = await fetch(`${host}/events/${eventId}`, {
+                // 1. Fetch single event directly from the live backend API
+                try {
+                    const singleRes = await fetch(`${host}/events/${encodeURIComponent(eventId)}`, {
                         method: 'GET',
                         headers: { 'Content-Type': 'application/json' },
                     })
                     if (singleRes.ok) {
                         const singleData = await singleRes.json()
-                        foundEvent = singleData.event || singleData.data || singleData
+                        const candidate = singleData.event || singleData.data || singleData
+                        if (candidate && (candidate.id || candidate._id || candidate.name)) {
+                            foundEvent = candidate
+                        }
+                    }
+                } catch {
+                    // continue to collection endpoints
+                }
+
+                // 2. Fallback to live /events list (supports slug/name URLs)
+                if (!foundEvent) {
+                    try {
+                        const res = await fetch(`${host}/events`, {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json' },
+                        })
+                        if (res.ok) {
+                            const data = await res.json()
+                            const eventsArray = Array.isArray(data) ? data : (data.events || data.data || [])
+                            foundEvent = eventsArray.find(matchesEvent)
+                        }
+                    } catch {
+                        // continue to special events endpoint
                     }
                 }
 
+                // 3. Fallback to live /events/special list
                 if (!foundEvent) {
-                    // Fallback to local events_data.json
                     try {
-                        const localRes = await fetch('/events/events_data.json')
-                        if (localRes.ok) {
-                            const localData = await localRes.json()
-                            if (Array.isArray(localData)) {
-                                foundEvent = localData.find(matchesEvent)
-                            }
+                        const specialRes = await fetch(`${host}/events/special`, {
+                            method: 'GET',
+                            headers: { 'Content-Type': 'application/json' },
+                        })
+                        if (specialRes.ok) {
+                            const specialData = await specialRes.json()
+                            const specialList = Array.isArray(specialData)
+                                ? specialData
+                                : (specialData.events || specialData.special_events || specialData.specialEvents || specialData.data || [])
+                            foundEvent = specialList.find(matchesEvent)
                         }
                     } catch {
-                        // ignore fallback error
+                        // no event found from live API
                     }
                 }
 
@@ -164,27 +178,16 @@ const EventDetailsPage = () => {
 
                 if (foundEvent) {
                     let resolvedPoster = ''
-                    const candidatePoster = foundEvent.poster_url || foundEvent.poster || foundEvent.poster_file
-                    if (candidatePoster && (candidatePoster.startsWith('http://') || candidatePoster.startsWith('https://'))) {
+                    const candidatePoster = foundEvent.poster_url || foundEvent.poster || foundEvent.poster_file || foundEvent.image
+                    if (isAbsolutePosterUrl(candidatePoster)) {
                         resolvedPoster = candidatePoster
-                    } else if (
-                        candidatePoster &&
-                        (candidatePoster === '/events/poster.png' ||
-                         candidatePoster === '/events/poster1.png' ||
-                         candidatePoster === 'events/poster.png' ||
-                         candidatePoster === 'events/poster1.png' ||
-                         candidatePoster.startsWith('/images/') ||
-                         candidatePoster.startsWith('/pics/') ||
-                         candidatePoster.startsWith('/home/') ||
-                         candidatePoster.startsWith('/assets/') ||
-                         candidatePoster.startsWith('/multicity/'))
-                    ) {
+                    } else if (isLocalAssetPath(candidatePoster)) {
                         resolvedPoster = candidatePoster.startsWith('/') ? candidatePoster : `/${candidatePoster}`
                     } else if (candidatePoster) {
-                        // S3 key (e.g. events/EVT-...) - fetch the signed URL
+                        // S3 key (e.g. events/EVT-...) - fetch the signed URL dynamically
                         try {
                             const targetId = foundEvent.id || foundEvent._id || eventId
-                            const posterRes = await fetch(`${host}/events/${targetId}/poster`)
+                            const posterRes = await fetch(`${host}/events/${encodeURIComponent(targetId)}/poster`)
                             if (posterRes.ok) {
                                 const posterData = await posterRes.json()
                                 if (posterData?.success && posterData?.url) {
@@ -197,14 +200,17 @@ const EventDetailsPage = () => {
                     }
 
                     if (!resolvedPoster) {
-                        resolvedPoster = makePosterUrl(candidatePoster)
+                        resolvedPoster = resolvePosterUrl(candidatePoster, mediaBase) || DEFAULT_POSTER
                     }
+
+                    // The address of a poster is signed anew each time: keep the one that is already on the page
+                    if (isAbsolutePosterUrl(initialEvent?.poster)) resolvedPoster = initialEvent.poster
 
                     setEvent({
                         ...foundEvent,
                         poster: resolvedPoster,
                         poster_url: resolvedPoster,
-                        name: foundEvent.name || foundEvent["Event Name"] || '',
+                        name: foundEvent.name || foundEvent.title || '',
                     })
                 }
             } catch (e) {
@@ -213,13 +219,14 @@ const EventDetailsPage = () => {
                 setLoading(false)
             }
         }
-        
+
         fetchEvent()
-    }, [eventId, host])
+    }, [eventId, host, mediaBase, initialEvent])
 
     const [registeringId, setRegisteringId] = useState('')
     const [registrationResult, setRegistrationResult] = useState(null)
     const { run: runWithAadhar, modal: aadharModal } = useAadharRetry()
+    const { ask: askForStay, modal: stayModal } = useStayQuestion()
     const isRegistering = Boolean(registeringId)
 
     useEffect(() => {
@@ -247,7 +254,9 @@ const EventDetailsPage = () => {
         try {
             const isSolo = target.is_solo || (target.max_team_size === 1 && target.min_team_size === 1) || target.max_team_size === 1
             if (isSolo) {
-                const result = await runWithAadhar(() => soloEventRegistrationNew(targetId, router, () => {}))
+                const withStay = await askForStay(target)
+                if (withStay === null) return
+                const result = await runWithAadhar(() => soloEventRegistrationNew(targetId, router, () => {}, { withStay }))
                 if (result && !result.openedGateway) {
                     setRegistrationResult({ ...result, event_name: (target.name || '').split('#')[0] })
                 }
@@ -281,7 +290,6 @@ const EventDetailsPage = () => {
             <>
                 <Head>
                     <title>Loading Event - Anwesha 2027</title>
-                    <link rel="icon" href="/logo_no_bg.svg" />
                 </Head>
                 <div className={styles.eventPage}>
                     <Loader label="Loading event…" fullPage />
@@ -295,7 +303,7 @@ const EventDetailsPage = () => {
             <>
                 <Head>
                     <title>Event Not Found - Anwesha 2027</title>
-                    <link rel="icon" href="/logo_no_bg.svg" />
+                    <meta name="robots" content="noindex, follow" />
                 </Head>
                 <div className={styles.eventPage}>
                     <div className={styles.state}>
@@ -349,25 +357,36 @@ const EventDetailsPage = () => {
         teamSize && { label: 'Team size', value: teamSize, Icon: Users },
         prize && { label: 'Prizes', value: prize, Icon: Trophy },
     ].filter(Boolean)
-    const cleanDesc = (event.description || event.Description || '').replace(/<[^>]*>?/gm, '').slice(0, 160)
-    const eventUrl = `https://anwesha.iitp.ac.in/events/${eventId}`
-    const posterImg = event.poster_url || event.poster || '/home/logo.png'
+    const cleanDesc = summaryOf(event.description || event.Description)
+    const pageTitle = title
+        ? `${title} | Anwesha 2027, IIT Patna`
+        : 'Event Details | Anwesha 2027, IIT Patna'
+    const pageDescription = cleanDesc || `${title} at Anwesha 2027, the annual socio-cultural festival of IIT Patna.`
+    const pagePath = path || eventPath(event)
+    const rawPoster = event.poster_url || event.poster
+    // Signed poster addresses stop working after a while, this one always leads to the poster
+    const shareImage =
+        rawPoster && rawPoster !== DEFAULT_POSTER
+            ? `/api/backend/events/${encodeURIComponent(event.id || event._id)}/poster?redirect=true`
+            : undefined
 
     return (
         <>
+            <Seo
+                title={pageTitle}
+                description={pageDescription}
+                path={pagePath}
+                image={shareImage}
+                imageAlt={`${title} at Anwesha 2027`}
+                jsonLd={eventStructuredData({
+                    event,
+                    title,
+                    description: pageDescription,
+                    path: pagePath,
+                    image: shareImage || OG_IMAGE,
+                })}
+            />
             <Head>
-                <title>{title ? `${title} - Anwesha 2027 | IIT Patna` : 'Event Details - Anwesha 2027'}</title>
-                <link rel="icon" href="/logo_no_bg.svg" />
-                {cleanDesc && <meta name="description" content={cleanDesc} />}
-                <link rel="canonical" href={eventUrl} />
-                <meta property="og:title" content={`${title} - Anwesha 2027 | IIT Patna`} />
-                {cleanDesc && <meta property="og:description" content={cleanDesc} />}
-                <meta property="og:url" content={eventUrl} />
-                <meta property="og:type" content="website" />
-                <meta property="og:image" content={posterImg.startsWith('http') ? posterImg : `https://anwesha.iitp.ac.in${posterImg.startsWith('/') ? '' : '/'}${posterImg}`} />
-                <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:title" content={`${title} - Anwesha 2027 | IIT Patna`} />
-                {cleanDesc && <meta name="twitter:description" content={cleanDesc} />}
                 <link
                     href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap"
                     rel="stylesheet"
@@ -375,10 +394,10 @@ const EventDetailsPage = () => {
             </Head>
             <div className={styles.eventPage}>
                 <div className={styles.eventShell}>
-                    <button className={styles.backLink} onClick={() => router.push('/events')}>
+                    <Link className={styles.backLink} href="/events">
                         <ArrowLeft size={16} aria-hidden="true" />
                         All events
-                    </button>
+                    </Link>
 
                     <header className={styles.hero}>
                         <h1 className={styles.eventTitle}>{title}</h1>
@@ -393,7 +412,7 @@ const EventDetailsPage = () => {
 
                     {registrationResult ? (
                         <div className={`${styles.resultCard} ${isPaymentPending ? styles.resultPending : styles.resultSuccess}`}>
-                            <h2>{isPaymentPending ? 'Complete your payment' : '✓ You are registered'}</h2>
+                            <h2>{isPaymentPending ? 'Complete your payment' : <><FiCheckCircle aria-hidden="true" style={{ display: 'inline', verticalAlign: '-0.15em' }} /> You are registered</>}</h2>
                             {isPaymentPending ? (
                                 <>
                                     {Number(registrationResult.amount_due) > 0 && (
@@ -436,7 +455,7 @@ const EventDetailsPage = () => {
                                                 .catch(() => {
                                                     e.target.src = '/events/poster.png';
                                                 });
-                                        } else if (e.target.src !== '/events/poster.png') {
+                                        } else if (!e.target.src.endsWith('/events/poster.png')) {
                                             e.target.src = '/events/poster.png';
                                         }
                                     }}
@@ -566,9 +585,39 @@ const EventDetailsPage = () => {
                 </div>
                 <ToastContainer />
             </div>
+            {stayModal}
             {aadharModal}
         </>
     )
 }
 
-export default EventDetailsPage
+/** Without the key, the details of one event would stay while the next one loads. */
+export default function EventDetailsPage(props) {
+    const { query } = useRouter()
+    return <EventDetails key={query.eventId} {...props} />
+}
+
+export async function getServerSideProps({ params, req, res }) {
+    const address = params.eventId
+    if (isPageChange(req)) return { props: {} }
+
+    try {
+        const found = await getPublishedEvent(address)
+        if (found) {
+            const candidate = found.poster_url || found.poster || found.poster_file || ''
+            const poster = isAbsolutePosterUrl(candidate) || isLocalAssetPath(candidate) ? candidate : ''
+            const initialEvent = { ...found, name: found.name || found.title || '', poster, poster_url: poster }
+            const path = eventPath(found, await getPublishedEvents())
+            cacheFor(res, 60)
+            // Takes out undefined values, which Next.js refuses
+            return { props: { initialEvent: JSON.parse(JSON.stringify(initialEvent)), path, settled: true } }
+        }
+        res.statusCode = 404
+        return { props: { settled: true } }
+    } catch (error) {
+        console.error('Event page without the backend:', error.message)
+        // "Try again later" keeps Google from forgetting a page that exists. The browser tries by itself.
+        res.statusCode = 503
+        return { props: {} }
+    }
+}

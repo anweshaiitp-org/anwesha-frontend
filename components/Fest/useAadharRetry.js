@@ -1,23 +1,32 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useContext, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
-import AadharUploadModal from './AadharUploadModal'
+import { AuthContext } from '../authContext'
+import { api } from '../../lib/api'
+import DocumentsModal from './DocumentsModal'
 
+const accountRoutes = (document) => ({
+    uploadUrl: `/fest/${document}/upload-url`,
+    send: (body) => api.post(`/fest/${document}`, body),
+})
+
+/** Some events need the documents before registration. This asks for them, then registers again. */
 export default function useAadharRetry() {
-    const [request, setRequest] = useState(null)
+    const user = useContext(AuthContext)?.state?.user
+    const [asking, setAsking] = useState(false)
     const resolverRef = useRef(null)
 
     const settle = useCallback((uploaded) => {
         const resolve = resolverRef.current
         resolverRef.current = null
-        setRequest(null)
+        setAsking(false)
         resolve?.(uploaded)
     }, [])
 
     const waitForUpload = useCallback(
-        (message) =>
+        () =>
             new Promise((resolve) => {
                 resolverRef.current = resolve
-                setRequest({ message })
+                setAsking(true)
             }),
         []
     )
@@ -26,12 +35,12 @@ export default function useAadharRetry() {
         async (attempt) => {
             const first = await attempt()
             if (!first?.aadharRequired) return first
-            const uploaded = await waitForUpload(first.message)
+            const uploaded = await waitForUpload()
             if (!uploaded) return null
-            toast.success('Aadhaar uploaded. Completing your registration…')
+            toast.success('Documents uploaded. Completing your registration…')
             const second = await attempt()
             if (second?.aadharRequired) {
-                toast.error('We could not confirm your Aadhaar yet. Please try again in a moment.')
+                toast.error('We could not confirm your documents yet. Please try again in a moment.')
                 return null
             }
             return second
@@ -40,11 +49,14 @@ export default function useAadharRetry() {
     )
 
     const modal = (
-        <AadharUploadModal
-            open={Boolean(request)}
-            description={request?.message || 'This event needs your Aadhaar card before you can register.'}
+        <DocumentsModal
+            open={asking}
+            title="Upload your documents"
+            description="This event needs your Aadhaar card and college ID before you can register."
+            hasCollegeId={Boolean(user?.college_id_card || user?.identity_card)}
+            routes={accountRoutes}
             onClose={() => settle(false)}
-            onUploaded={() => settle(true)}
+            onSaved={() => settle(true)}
         />
     )
 

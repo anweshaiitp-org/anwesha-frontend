@@ -1,0 +1,146 @@
+.shelf header p {
+    max-width: 46ch;
+    margin-top: 12px;
+    color: #c9c3ba;
+}
+
+.shelf ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 28px;
+}
+
+/* One or two events stand next to the heading */
+.shelf[data-few] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    align-items: center;
+}
+
+.shelf[data-few] ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+}
+
+.card {
+    display: block;
+    overflow: hidden;
+    height: 100%;
+    border: 1px solid #fff6e829;
+    border-radius: 18px;
+    background: #191b1e;
+    color: var(--paper);
+    transition: transform 0.35s var(--ease), border-color 0.35s;
+}
+
+.card:hover {
+    border-color: var(--sun);
+    transform: translateY(-6px);
+}
+
+.art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    aspect-ratio: 1/0.86;
+    background: radial-gradient(circle at 5px 5px, #14102b33 1.6px, #0000 2px) 0
+            0 / 13px 13px,
+        var(--cover);
+}
+
+/* The name is printed low on every poster, so only the picture above it is shown */
+.art img {
+    height: 152% !important;
+    object-fit: cover;
+    object-position: 50% 0;
+    transition: transform 0.6s var(--ease);
+}
+
+.card:hover img {
+    transform: scale(1.05);
+    transform-origin: 50% 30%;
+}
+
+.art b {
+    max-width: 100%;
+    padding: 0 14px;
+    color: var(--ink);
+    font: 400 clamp(26px, 3.4cqw, 44px) / 1 'Jaro', 'Impact', sans-serif;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.art em {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: #0c0d0f;
+    color: var(--paper);
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 500;
+}
+
+.text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    align-items: center;
+    padding: 16px 18px 18px;
+    color: #c9c3ba;
+    font-size: 15px;
+}
+
+.text strong {
+    color: var(--paper);
+    font: 400 28px/1.05 'Jaro', 'Impact', sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.text span {
+    grid-column: 1;
+}
+
+.text svg {
+    grid-area: 1/2 / span 2;
+    color: var(--sun);
+}
+
+@container (max-width: 940px) {
+    .shelf header {
+        padding: 0 8px;
+    }
+
+    .shelf[data-few] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .shelf ul {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 22px;
+    }
+
+    .text {
+        padding: 12px 12px 14px;
+        font-size: 14px;
+    }
+
+    .text strong {
+        font-size: 22px;
+    }
+
+    .art b {
+        padding: 0 8px;
+        font-size: clamp(19px, 5.6cqw, 40px);
+    }
+
+    .text svg {
+        display: none;
+    }
+}

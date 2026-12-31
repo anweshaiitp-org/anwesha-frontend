@@ -1,11 +1,19 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { useContext, useEffect, useRef, useState } from 'react'
+import { FiFileText, FiUploadCloud } from 'react-icons/fi'
 import { useRouter } from 'next/router'
 import Head from 'next/head'
 import { toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { AuthContext } from '../components/authContext'
-import styles from '../styles/profile.module.css'
-import { ButtonLoader } from '../components/Loader'
+import {
+    AuthAlert,
+    AuthButton,
+    AuthField,
+    AuthLayout,
+    authShellStyles as shell,
+} from '../components/UserRegister-Login/AuthShell'
+import styles from '../styles/account-forms.module.css'
+import useDocumentCheck from '../components/Fest/useDocumentCheck'
 import {
     requestUploadUrl,
     submitIdCard,
@@ -33,11 +41,19 @@ export default function SubmitId() {
     const [aadharIdFile, setAadharIdFile] = useState(null)
     const [dragActiveAadhar, setDragActiveAadhar] = useState(false)
 
+    // Documents are kept only once they pass the check in lib/documentValidation.js
+    const collegeCheck = useDocumentCheck()
+    const aadharCheck = useDocumentCheck()
+    const [collegeError, setCollegeError] = useState('')
+    const [aadharError, setAadharError] = useState('')
+    const documentsReady = Boolean(collegeIdFile && aadharIdFile)
+
     const [submitting, setSubmitting] = useState(false)
     const [submittingStep, setSubmittingStep] = useState('')
     const [submitted, setSubmitted] = useState(false) // UPLOADED / pending-review
     const [verifiedStatus, setVerifiedStatus] = useState(null)
     const [formError, setFormError] = useState('')
+    const uploadedRef = useRef({}) // Files already in storage, so a retry does not send them again
 
     // Ensure user is logged in before allowing access to this page
     useEffect(() => {
@@ -69,10 +85,27 @@ export default function SubmitId() {
         if (s) setVerifiedStatus(String(s).toUpperCase())
     }, [auth?.state?.user])
 
-    const handleFileChangeCollege = (e) => {
-        const f = e.target.files?.[0] || null
-        setCollegeIdFile(f)
+    const pickDocument = async (file, docType) => {
+        if (!file || submitting) return false
+        const isCollege = docType === 'college_id'
+        const documentCheck = isCollege ? collegeCheck : aadharCheck
+        const setFile = isCollege ? setCollegeIdFile : setAadharIdFile
+        const setError = isCollege ? setCollegeError : setAadharError
         setFormError('')
+        setFile(null)
+        documentCheck.reset()
+        const ruleError = validateIdFile(file, docType) || ''
+        setError(ruleError)
+        if (ruleError) return false
+        const passed = await documentCheck.check(file)
+        if (passed) setFile(file)
+        return passed
+    }
+
+    const handleFileChangeCollege = async (e) => {
+        const input = e.target
+        if ((await pickDocument(input.files?.[0], 'college_id')) === false)
+            input.value = ''
     }
 
     const handleDragCollege = (e) => {
@@ -90,15 +123,14 @@ export default function SubmitId() {
         e.stopPropagation()
         setDragActiveCollege(false)
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            setCollegeIdFile(e.dataTransfer.files[0])
-            setFormError('')
+            pickDocument(e.dataTransfer.files[0], 'college_id')
         }
     }
 
-    const handleFileChangeAadhar = (e) => {
-        const f = e.target.files?.[0] || null
-        setAadharIdFile(f)
-        setFormError('')
+    const handleFileChangeAadhar = async (e) => {
+        const input = e.target
+        if ((await pickDocument(input.files?.[0], 'aadhar_id')) === false)
+            input.value = ''
     }
 
     const handleDragAadhar = (e) => {
@@ -116,8 +148,7 @@ export default function SubmitId() {
         e.stopPropagation()
         setDragActiveAadhar(false)
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            setAadharIdFile(e.dataTransfer.files[0])
-            setFormError('')
+            pickDocument(e.dataTransfer.files[0], 'aadhar_id')
         }
     }
 
@@ -129,7 +160,13 @@ export default function SubmitId() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-        if (submitting || submitted) return // prevent duplicates
+        if (
+            submitting ||
+            submitted ||
+            collegeCheck.checking ||
+            aadharCheck.checking
+        )
+            return // prevent duplicates
         setFormError('')
 
         if (!emailToken) {
@@ -142,7 +179,9 @@ export default function SubmitId() {
             const msg = 'Please login to submit your ID.'
             setFormError(msg)
             notify('error', msg)
-            router.push(`/userLogin?callbackUrl=${encodeURIComponent(router.asPath)}`)
+            router.push(
+                `/userLogin?callbackUrl=${encodeURIComponent(router.asPath)}`
+            )
             return
         }
 
@@ -192,53 +231,57 @@ export default function SubmitId() {
 
         setSubmitting(true)
         try {
+            const upload = async (file, docType) => {
+                const done = uploadedRef.current[docType]
+                if (done?.file === file && done.emailToken === emailToken)
+                    return done.fileKey
+                const { uploadUrl, fileKey } = await requestUploadUrl({
+                    file,
+                    jwt: auth.token,
+                    emailToken,
+                    doc_type: docType,
+                })
+                await uploadFileToS3({ uploadUrl, file })
+                uploadedRef.current[docType] = { file, fileKey, emailToken }
+                return fileKey
+            }
+
             // Step 1: Upload College ID
             setSubmittingStep('Uploading College ID (1/2)...')
-            const collegeUrlData = await requestUploadUrl({
-                file: collegeIdFile,
-                jwt: auth.token,
-                emailToken,
-                doc_type: 'college_id',
-            })
-            await uploadFileToS3({
-                uploadUrl: collegeUrlData.uploadUrl,
-                file: collegeIdFile,
-            })
+            const collegeFileKey = await upload(collegeIdFile, 'college_id')
 
             // Step 2: Upload Aadhar ID
             setSubmittingStep('Uploading Aadhar Card (2/2)...')
-            const aadharUrlData = await requestUploadUrl({
-                file: aadharIdFile,
-                jwt: auth.token,
-                emailToken,
-                doc_type: 'aadhar_id',
-            })
-            await uploadFileToS3({
-                uploadUrl: aadharUrlData.uploadUrl,
-                file: aadharIdFile,
-            })
+            const aadharFileKey = await upload(aadharIdFile, 'aadhar_id')
 
             // Step 3: Final submit
             setSubmittingStep('Submitting verification documents...')
             await submitIdCard({
                 emailToken,
                 college_id_number: collegeIdNumber.trim(),
-                college_id_file_key: collegeUrlData.fileKey,
+                college_id_file_key: collegeFileKey,
                 aadhar_id_number: cleanAadhar,
-                aadhar_id_file_key: aadharUrlData.fileKey,
+                aadhar_id_file_key: aadharFileKey,
                 jwt: auth.token,
             })
 
             setSubmitted(true)
             setVerifiedStatus('UPLOADED')
-            notify('success', 'Document submitted successfully. Verification is under process.')
+            notify(
+                'success',
+                'Document submitted successfully. Verification is under process.'
+            )
             if (auth?.getUser) auth.getUser()
         } catch (err) {
             const msg = err?.message || 'Submission failed. Please try again.'
             setFormError(msg)
             notify('error', msg)
             if (err?.code === 401) {
-                router.push(`/userLogin?callbackUrl=${encodeURIComponent(router.asPath)}`)
+                router.push(
+                    `/userLogin?callbackUrl=${encodeURIComponent(
+                        router.asPath
+                    )}`
+                )
             }
         } finally {
             setSubmitting(false)
@@ -246,410 +289,250 @@ export default function SubmitId() {
         }
     }
 
-    const isTokenMissingOrInvalid = (!emailToken && router.isReady) || formError === 'Invalid token.'
+    const isTokenMissingOrInvalid =
+        (!emailToken && router.isReady) || formError === 'Invalid token.'
 
-    // ---------- UI-only style helpers ----------
-    const sectionStyle = {
-        background: '#fdfcff',
-        border: '1px solid #ede9fe',
-        borderRadius: 14,
-        padding: '22px 20px',
-    }
-    const labelStyle = { fontSize: '0.8rem', fontWeight: 600, color: '#4c1d95', letterSpacing: '0.2px' }
-    const inputStyle = {
-        width: '100%',
-        padding: '12px 14px 12px 38px',
-        background: '#faf8ff',
-        color: '#1e1b4b',
-        border: '1.5px solid #e8e4f9',
-        borderRadius: 10,
-        fontSize: '0.95rem',
-        outline: 'none',
-        fontFamily: 'inherit',
-    }
-    const inputIconStyle = {
-        position: 'absolute',
-        left: 13,
-        top: '50%',
-        transform: 'translateY(-50%)',
-        width: 16,
-        height: 16,
-        color: '#c4b5fd',
-        pointerEvents: 'none',
-    }
-    const dropStyle = (active) => ({
-        border: active ? '1.5px dashed #7c3aed' : '1.5px dashed #d8b4fe',
-        borderRadius: 12,
-        padding: '28px 20px',
-        textAlign: 'center',
-        background: active ? '#f5f3ff' : '#ffffff',
-        cursor: 'pointer',
-        transition: 'all 0.2s',
-        position: 'relative',
-        boxShadow: active ? '0 0 0 3px rgba(124,58,237,0.07)' : 'none',
-    })
-    const hiddenFileInputStyle = {
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        width: '100%',
-        height: '100%',
-        opacity: 0,
-        cursor: 'pointer',
-    }
-    const stepBadgeStyle = {
-        background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-        color: '#fff',
-        fontWeight: 700,
-        borderRadius: '50%',
-        width: 28,
-        height: 28,
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '0.85rem',
-        flexShrink: 0,
-    }
-    const uploadIconBoxStyle = {
-        width: 44,
-        height: 44,
-        background: '#f3f0ff',
-        border: '1px solid #ddd6fe',
-        borderRadius: 10,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        margin: '0 auto 12px',
-    }
+    const verified = verifiedStatus === 'VERIFIED'
+    const underReview = submitted || verifiedStatus === 'UPLOADED'
+    const rejected = verifiedStatus === 'REJECTED'
+    const view = isTokenMissingOrInvalid
+        ? {
+              alert: 'warning',
+              title: 'Use your email link',
+              text: 'Please use the secure link sent to your registered email address to access this page.',
+          }
+        : verified
+        ? {
+              alert: 'success',
+              status: 'Verified',
+              title: 'Identity verified',
+              text: 'Your documents have been verified. You now have full access.',
+          }
+        : underReview
+        ? {
+              alert: 'info',
+              status: 'Under verification',
+              title: 'Documents submitted',
+              text: 'Our team is checking your documents. We will email you the result, and your profile shows the status.',
+          }
+        : rejected
+        ? {
+              alert: 'error',
+              status: 'Not accepted',
+              title: 'Upload them again',
+              text: 'We could not verify your documents. The reason is in our email.',
+          }
+        : {
+              title: 'Document verification',
+              text: 'Please provide both your College ID and Aadhar ID for identity verification.',
+          }
+    const showForm = !isTokenMissingOrInvalid && !verified && !underReview
+
+    const progress = showForm
+        ? [
+              collegeIdNumber.trim(),
+              collegeIdFile,
+              aadharIdNumber.trim(),
+              aadharIdFile,
+          ].filter(Boolean).length / 4
+        : verified || underReview
+        ? 1
+        : 0
+
+    const documents = [
+        {
+            id: 'college',
+            title: 'College ID card',
+            intro: 'Upload your current college student ID card or bonafide certificate.',
+            numberLabel: 'College roll / student ID number',
+            placeholder: 'e.g. 2201CS01 or STU-9842',
+            number: collegeIdNumber,
+            setNumber: setCollegeIdNumber,
+            fileLabel: 'College ID document',
+            rule: 'PNG, JPG or JPEG, up to 5 MB',
+            accept: 'image/png, image/jpeg, image/jpg',
+            file: collegeIdFile,
+            check: collegeCheck,
+            error: collegeError || collegeCheck.error,
+            dragging: dragActiveCollege,
+            onDrag: handleDragCollege,
+            onDrop: handleDropCollege,
+            onChange: handleFileChangeCollege,
+        },
+        {
+            id: 'aadhar',
+            title: 'Aadhar card',
+            intro: 'Upload your official 12-digit Aadhar identity card.',
+            numberLabel: 'Aadhar number (12 digits)',
+            placeholder: 'e.g. 1234 5678 9012',
+            maxLength: 14,
+            inputMode: 'numeric',
+            number: aadharIdNumber,
+            setNumber: setAadharIdNumber,
+            fileLabel: 'Aadhar document',
+            rule: 'PDF without a password, up to 5 MB',
+            accept: 'application/pdf',
+            file: aadharIdFile,
+            check: aadharCheck,
+            error: aadharError || aadharCheck.error,
+            dragging: dragActiveAadhar,
+            onDrag: handleDragAadhar,
+            onDrop: handleDropAadhar,
+            onChange: handleFileChangeAadhar,
+        },
+    ]
 
     return (
         <>
             <Head>
                 <title>Submit Verification Documents - Anwesha 2k27</title>
-                <meta name="description" content="Student ID & Aadhar Verification - Anwesha 2k27" />
+                <meta
+                    name="description"
+                    content="Student ID & Aadhar Verification - Anwesha 2k27"
+                />
             </Head>
             {/* Toasts render via the global ToastContainer in _app.js */}
-            <div className={styles.mainContainer}>
-                <div className={styles.subContainer}>
-
-                    {/* Page wrapper */}
-                    <div style={{ maxWidth: 680, margin: '40px auto', padding: '0 16px' }}>
-
-                        {/* Top label */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-                            <div style={{ flex: 1, height: 1, background: '#ede9fe' }} />
-                            <span style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: '#8b5cf6', whiteSpace: 'nowrap' }}>
-                                Identity Verification
-                            </span>
-                            <div style={{ flex: 1, height: 1, background: '#ede9fe' }} />
-                        </div>
-
-                        {/* Card */}
-                        <div style={{ background: '#ffffff', borderRadius: 18, border: '1px solid #ede9fe', boxShadow: '0 1px 3px rgba(109,40,217,0.05), 0 8px 24px rgba(109,40,217,0.08), 0 32px 56px rgba(109,40,217,0.05)', overflow: 'hidden' }}>
-
-                            {/* Purple accent bar */}
-                            <div style={{ height: 4, background: 'linear-gradient(90deg, #7c3aed, #a78bfa, #7c3aed)' }} />
-
-                            {/* Card body */}
-                            <div style={{ padding: '40px 40px 44px' }}>
-
-                                {/* Header */}
-                                <div style={{ marginBottom: 24 }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
-                                        <div style={{ width: 46, height: 46, borderRadius: 12, background: 'linear-gradient(135deg, #7c3aed, #a855f7)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px rgba(124,58,237,0.3)' }}>
-                                            <svg style={{ width: 22, height: 22, color: '#fff' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                                            </svg>
-                                        </div>
-                                        <h1 style={{ fontSize: '1.45rem', fontWeight: 800, color: '#1e1b4b', letterSpacing: '-0.3px', margin: 0 }}>
-                                            Document Verification
-                                        </h1>
-                                    </div>
-                                    <p style={{ color: '#6b7280', fontSize: '0.9rem', lineHeight: 1.5, margin: 0, paddingLeft: 60 }}>
-                                        {submitted || verifiedStatus === 'UPLOADED'
-                                            ? 'Document submitted successfully. Verification is under process.'
-                                            : verifiedStatus === 'VERIFIED'
-                                                ? 'Your documents have been verified.'
-                                                : 'Please provide both your College ID and Aadhar ID for identity verification.'}
-                                    </p>
-                                </div>
-
-                                {/* Divider */}
-                                <div style={{ height: 1, background: '#f3f0ff', marginBottom: 28 }} />
-
-                                {/* TOKEN MISSING */}
-                                {isTokenMissingOrInvalid ? (
-                                    <div style={{ textAlign: 'center', padding: '40px 20px', background: '#fff5f5', borderRadius: 12, border: '1px solid #fecaca' }}>
-                                        <div style={{ width: 56, height: 56, borderRadius: '50%', background: '#fee2e2', border: '1px solid #fca5a5', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
-                                            <svg style={{ width: 26, height: 26, color: '#ef4444' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                            </svg>
-                                        </div>
-                                        <h2 style={{ color: '#b91c1c', fontSize: '1.05rem', fontWeight: 700, marginBottom: 8 }}>Verification Link Required</h2>
-                                        <p style={{ color: '#6b7280', fontSize: '0.88rem', lineHeight: 1.6, margin: 0 }}>
-                                            Please use the secure link sent to your registered email address to access this page.
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <>
-                                        {/* Error alert */}
-                                        {formError && (
-                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', padding: '13px 16px', borderRadius: 10, marginBottom: 18 }}>
-                                                <svg style={{ width: 17, height: 17, color: '#b91c1c', flexShrink: 0, marginTop: 1 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                                <p style={{ color: '#b91c1c', margin: 0, fontWeight: 500, fontSize: '0.88rem' }}>{formError}</p>
-                                            </div>
-                                        )}
-
-                                        {/* Success alert */}
-                                        {submitted && !formError && (
-                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '13px 16px', borderRadius: 10, marginBottom: 18 }}>
-                                                <svg style={{ width: 17, height: 17, color: '#15803d', flexShrink: 0, marginTop: 1 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                </svg>
-                                                <p style={{ color: '#15803d', margin: 0, fontWeight: 500, fontSize: '0.88rem' }}>Document submitted successfully. Verification is under process.</p>
-                                            </div>
-                                        )}
-
-                                        {/* Status box or Form */}
-                                        {submitted || verifiedStatus === 'VERIFIED' || verifiedStatus === 'UPLOADED' ? (
-                                            <div style={{ textAlign: 'center', padding: '36px 24px', background: '#f5f3ff', borderRadius: 12, border: '1px solid #ddd6fe' }}>
-                                                <div style={{
-                                                    width: 56, height: 56, borderRadius: '50%',
-                                                    background: verifiedStatus === 'VERIFIED' ? '#d1fae5' : '#fef3c7',
-                                                    border: verifiedStatus === 'VERIFIED' ? '1px solid #6ee7b7' : '1px solid #fcd34d',
-                                                    display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px'
-                                                }}>
-                                                    <svg style={{ width: 26, height: 26, color: verifiedStatus === 'VERIFIED' ? '#059669' : '#d97706' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        {verifiedStatus === 'VERIFIED'
-                                                            ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                            : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                                        }
-                                                    </svg>
-                                                </div>
-                                                <span style={{
-                                                    display: 'inline-block', padding: '4px 14px', borderRadius: 999,
-                                                    fontSize: '0.75rem', fontWeight: 700, letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 10,
-                                                    background: verifiedStatus === 'VERIFIED' ? '#d1fae5' : '#fef3c7',
-                                                    color: verifiedStatus === 'VERIFIED' ? '#065f46' : '#92400e',
-                                                }}>
-                                                    {verifiedStatus === 'VERIFIED' ? 'Verified' : 'In Process'}
-                                                </span>
-                                                <p style={{ fontSize: '1.15rem', fontWeight: 800, color: '#1e1b4b', margin: '0 0 6px' }}>
-                                                    {verifiedStatus === 'VERIFIED' ? 'Identity Verified' : 'Document Submitted Successfully'}
-                                                </p>
-                                                <p style={{ fontSize: '0.88rem', color: '#6b7280', lineHeight: 1.6, margin: 0 }}>
-                                                    {verifiedStatus === 'VERIFIED'
-                                                        ? 'Your documents have been verified. You now have full access.'
-                                                        : 'Verification is under process.'}
-                                                </p>
-                                            </div>
+            <AuthLayout
+                title={view.title}
+                subtitle={view.text}
+                cardTitle={
+                    showForm
+                        ? 'Your two documents'
+                        : view.status || 'Open the link in your email'
+                }
+                cardSubtitle={
+                    showForm
+                        ? 'They are uploaded securely and seen only by authorised Anwesha administrators.'
+                        : ''
+                }
+                progress={progress}
+                wide={showForm}
+            >
+                {view.alert && (
+                    <AuthAlert variant={view.alert}>{view.text}</AuthAlert>
+                )}
+                {!showForm ? (
+                    <AuthButton href="/profile">Go to my profile</AuthButton>
+                ) : (
+                    <form
+                        onSubmit={handleSubmit}
+                        className={shell.form}
+                        noValidate
+                    >
+                        {documents.map((doc) => (
+                            <fieldset key={doc.id} className={styles.document}>
+                                <legend>{doc.title}</legend>
+                                <p className={shell.note}>{doc.intro}</p>
+                                <AuthField
+                                    id={`${doc.id}-number`}
+                                    type="text"
+                                    label={doc.numberLabel}
+                                    value={doc.number}
+                                    onChange={(event) =>
+                                        doc.setNumber(event.target.value)
+                                    }
+                                    placeholder={doc.placeholder}
+                                    maxLength={doc.maxLength}
+                                    inputMode={doc.inputMode}
+                                    autoComplete="off"
+                                    disabled={submitting}
+                                    required
+                                />
+                                <div className={shell.field}>
+                                    <label
+                                        className={shell.label}
+                                        htmlFor={`${doc.id}-file`}
+                                    >
+                                        {doc.fileLabel}
+                                    </label>
+                                    <div
+                                        className={styles.drop}
+                                        data-dragging={
+                                            doc.dragging || undefined
+                                        }
+                                        data-ready={
+                                            Boolean(doc.file) || undefined
+                                        }
+                                        onDragEnter={doc.onDrag}
+                                        onDragLeave={doc.onDrag}
+                                        onDragOver={doc.onDrag}
+                                        onDrop={doc.onDrop}
+                                    >
+                                        <input
+                                            id={`${doc.id}-file`}
+                                            type="file"
+                                            accept={doc.accept}
+                                            onChange={doc.onChange}
+                                            disabled={submitting}
+                                            aria-describedby={`${doc.id}-note`}
+                                        />
+                                        {doc.file ? (
+                                            <FiFileText
+                                                size={28}
+                                                aria-hidden="true"
+                                            />
                                         ) : (
-                                            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-
-                                                {/* DOCUMENT 1: COLLEGE ID */}
-                                                <div style={sectionStyle}>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                                                        <span style={stepBadgeStyle}>1</span>
-                                                        <h2 style={{ color: '#1e1b4b', margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>College ID Card</h2>
-                                                    </div>
-                                                    <p style={{ color: '#6b7280', fontSize: '0.82rem', margin: '0 0 18px 38px', lineHeight: 1.5 }}>
-                                                        Upload your current college student ID card or bonafide certificate.
-                                                    </p>
-
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 18 }}>
-                                                        <label style={labelStyle}>College Roll / Student ID Number *</label>
-                                                        <div style={{ position: 'relative' }}>
-                                                            <svg style={inputIconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14" />
-                                                            </svg>
-                                                            <input
-                                                                type="text"
-                                                                value={collegeIdNumber}
-                                                                onChange={(ev) => setCollegeIdNumber(ev.target.value)}
-                                                                placeholder="e.g. 2201CS01 or STU-9842"
-                                                                disabled={submitting}
-                                                                style={inputStyle}
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                                                        <label style={labelStyle}>
-                                                            College ID Document *{' '}
-                                                            <span style={{ color: '#9ca3af', fontWeight: 400, fontSize: '0.72rem' }}>— PNG, JPG, JPEG, max 5 MB</span>
-                                                        </label>
-                                                        <div
-                                                            onDragEnter={handleDragCollege}
-                                                            onDragLeave={handleDragCollege}
-                                                            onDragOver={handleDragCollege}
-                                                            onDrop={handleDropCollege}
-                                                            style={dropStyle(dragActiveCollege)}
-                                                        >
-                                                            <input
-                                                                type="file"
-                                                                accept="image/png, image/jpeg, image/jpg"
-                                                                onChange={handleFileChangeCollege}
-                                                                disabled={submitting}
-                                                                style={hiddenFileInputStyle}
-                                                            />
-                                                            <div style={uploadIconBoxStyle}>
-                                                                <svg style={{ width: 22, height: 22, color: '#7c3aed' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                                </svg>
-                                                            </div>
-                                                            {collegeIdFile ? (
-                                                                <>
-                                                                    <p style={{ color: '#5b21b6', fontSize: '0.9rem', margin: 0, fontWeight: 600 }}>
-                                                                        📄 {collegeIdFile.name}
-                                                                    </p>
-                                                                    <p style={{ color: '#9ca3af', fontSize: '0.75rem', marginTop: 5 }}>{Math.round(collegeIdFile.size / 1024)} KB · Ready to upload</p>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <p style={{ color: '#6b7280', fontSize: '0.9rem', margin: 0 }}>
-                                                                        Drag &amp; drop your <strong style={{ color: '#7c3aed' }}>image</strong> here, or <strong style={{ color: '#7c3aed' }}>click to browse</strong>
-                                                                    </p>
-                                                                    <p style={{ color: '#c4b5fd', fontSize: '0.75rem', marginTop: 5 }}>Accepted: .png, .jpg, .jpeg · Max size: 5 MB</p>
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* DOCUMENT 2: AADHAR CARD */}
-                                                <div style={sectionStyle}>
-                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                                                        <span style={stepBadgeStyle}>2</span>
-                                                        <h2 style={{ color: '#1e1b4b', margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Aadhar Card</h2>
-                                                    </div>
-                                                    <p style={{ color: '#6b7280', fontSize: '0.82rem', margin: '0 0 18px 38px', lineHeight: 1.5 }}>
-                                                        Upload your official 12-digit Aadhar identity card.
-                                                    </p>
-
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 18 }}>
-                                                        <label style={labelStyle}>Aadhar Number (12 digits) *</label>
-                                                        <div style={{ position: 'relative' }}>
-                                                            <svg style={inputIconStyle} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0" />
-                                                            </svg>
-                                                            <input
-                                                                type="text"
-                                                                value={aadharIdNumber}
-                                                                onChange={(ev) => setAadharIdNumber(ev.target.value)}
-                                                                placeholder="e.g. 1234 5678 9012"
-                                                                maxLength={14}
-                                                                disabled={submitting}
-                                                                style={inputStyle}
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                                                        <label style={labelStyle}>
-                                                            Aadhar Document *{' '}
-                                                            <span style={{ color: '#9ca3af', fontWeight: 400, fontSize: '0.72rem' }}>— PDF only, max 5 MB</span>
-                                                        </label>
-                                                        <div
-                                                            onDragEnter={handleDragAadhar}
-                                                            onDragLeave={handleDragAadhar}
-                                                            onDragOver={handleDragAadhar}
-                                                            onDrop={handleDropAadhar}
-                                                            style={dropStyle(dragActiveAadhar)}
-                                                        >
-                                                            <input
-                                                                type="file"
-                                                                accept="application/pdf"
-                                                                onChange={handleFileChangeAadhar}
-                                                                disabled={submitting}
-                                                                style={hiddenFileInputStyle}
-                                                            />
-                                                            <div style={uploadIconBoxStyle}>
-                                                                <svg style={{ width: 22, height: 22, color: '#7c3aed' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                                                                </svg>
-                                                            </div>
-                                                            {aadharIdFile ? (
-                                                                <>
-                                                                    <p style={{ color: '#5b21b6', fontSize: '0.9rem', margin: 0, fontWeight: 600 }}>
-                                                                        📄 {aadharIdFile.name}
-                                                                    </p>
-                                                                    <p style={{ color: '#9ca3af', fontSize: '0.75rem', marginTop: 5 }}>{Math.round(aadharIdFile.size / 1024)} KB · Ready to upload</p>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <p style={{ color: '#6b7280', fontSize: '0.9rem', margin: 0 }}>
-                                                                        Drag &amp; drop your <strong style={{ color: '#7c3aed' }}>PDF</strong> here, or <strong style={{ color: '#7c3aed' }}>click to browse</strong>
-                                                                    </p>
-                                                                    <p style={{ color: '#c4b5fd', fontSize: '0.75rem', marginTop: 5 }}>Accepted: .pdf · Max size: 5 MB</p>
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Submit button */}
-                                                <div>
-                                                    <button
-                                                        type="submit"
-                                                        disabled={submitting || !emailToken || !auth?.token}
-                                                        style={{
-                                                            width: '100%',
-                                                            padding: '14px',
-                                                            background: submitting ? '#e5e7eb' : '#7c3aed',
-                                                            color: submitting ? '#9ca3af' : '#fff',
-                                                            border: 'none',
-                                                            borderRadius: 11,
-                                                            cursor: submitting ? 'not-allowed' : 'pointer',
-                                                            fontWeight: 700,
-                                                            fontSize: '0.97rem',
-                                                            fontFamily: 'inherit',
-                                                            letterSpacing: '0.3px',
-                                                            display: 'flex',
-                                                            alignItems: 'center',
-                                                            justifyContent: 'center',
-                                                            gap: 8,
-                                                            boxShadow: submitting ? 'none' : '0 4px 14px rgba(124,58,237,0.35)',
-                                                            transition: 'background 0.2s, transform 0.15s, box-shadow 0.2s',
-                                                        }}
-                                                        onMouseEnter={e => { if (!submitting) e.currentTarget.style.background = '#6d28d9'; }}
-                                                        onMouseLeave={e => { if (!submitting) e.currentTarget.style.background = '#7c3aed'; }}
-                                                        onMouseDown={e => { if (!submitting) e.currentTarget.style.transform = 'scale(0.98)'; }}
-                                                        onMouseUp={e => e.currentTarget.style.transform = 'scale(1)'}
-                                                    >
-                                                        <ButtonLoader loading={submitting} label={submittingStep || 'Submitting'}>
-                                                            Submit Documents for Review
-                                                        </ButtonLoader>
-                                                    </button>
-                                                    <p style={{ textAlign: 'center', fontSize: '0.73rem', color: '#a78bfa', marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5 }}>
-                                                        <svg style={{ width: 13, height: 13 }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                                        </svg>
-                                                        Both documents are securely uploaded and verified by authorized Anwesha administrators.
-                                                    </p>
-                                                </div>
-
-                                            </form>
+                                            <FiUploadCloud
+                                                size={28}
+                                                aria-hidden="true"
+                                            />
                                         )}
-                                    </>
-                                )}
+                                        <div>
+                                            <b>
+                                                {doc.file
+                                                    ? doc.file.name
+                                                    : 'Choose a file or drop it here'}
+                                            </b>
+                                            <small>
+                                                {doc.file
+                                                    ? `${Math.max(
+                                                          1,
+                                                          Math.round(
+                                                              doc.file.size /
+                                                                  1024
+                                                          )
+                                                      )} KB, ready to upload`
+                                                    : doc.rule}
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <span
+                                        id={`${doc.id}-note`}
+                                        role={doc.error ? 'alert' : 'status'}
+                                        className={`${shell.hint} ${
+                                            doc.check.checking
+                                                ? ''
+                                                : shell.hintError
+                                        }`}
+                                    >
+                                        {doc.check.checking
+                                            ? 'Checking document…'
+                                            : doc.error}
+                                    </span>
+                                </div>
+                            </fieldset>
+                        ))}
 
-                            </div>{/* /card-body */}
-                        </div>{/* /card */}
-
-                        {/* Footer note */}
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 20, fontSize: '0.72rem', color: '#c4b5fd' }}>
-                            <span>Anwesha 2k27</span>
-                            <span style={{ width: 3, height: 3, borderRadius: '50%', background: '#c4b5fd', display: 'inline-block' }} />
-                            <span>IIT Patna</span>
-                            <span style={{ width: 3, height: 3, borderRadius: '50%', background: '#c4b5fd', display: 'inline-block' }} />
-                            <span>ID Verification Portal</span>
-                        </div>
-
-                    </div>{/* /page wrapper */}
-                </div>
-            </div>
+                        {formError && (
+                            <AuthAlert variant="error">{formError}</AuthAlert>
+                        )}
+                        <AuthButton
+                            loading={submitting}
+                            loadingLabel={submittingStep || 'Submitting'}
+                            disabled={
+                                submitting ||
+                                !documentsReady ||
+                                !emailToken ||
+                                !auth?.token
+                            }
+                        >
+                            {documentsReady
+                                ? 'Submit documents'
+                                : 'Add both documents'}
+                        </AuthButton>
+                    </form>
+                )}
+            </AuthLayout>
         </>
     )
 }

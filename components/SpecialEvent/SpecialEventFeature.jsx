@@ -1,11 +1,9 @@
 import React from 'react'
-import styles from '../../styles/homepage.module.css'
+import { MarbleButton } from '../Home/shared/HomePrimitives'
+import Glow from '../Home/shared/Glow'
 import { motion, useReducedMotion } from 'framer-motion'
 
-const dmSerif = { className: 'font-dm-serif' }
 const GOLD = '#F2BF51'
-
-const cn = (...classes) => classes.filter(Boolean).join(' ')
 
 const css = `
 .se-section {
@@ -13,7 +11,7 @@ const css = `
     z-index: 10;
     width: 100%;
     box-sizing: border-box;
-    padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 48px);
+    padding: clamp(56px, 6.4vw, 92px) clamp(20px, 5vw, 48px);
     display: flex;
     justify-content: center;
     overflow: hidden;
@@ -26,6 +24,19 @@ const css = `
     grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
     gap: clamp(36px, 7vw, 96px);
     align-items: center;
+}
+
+/* The poster's colours on the wall behind it */
+.se-ambient {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    filter: brightness(0.6) saturate(1.3);
+    -webkit-mask-image: radial-gradient(ellipse 62% 76% at 34% 50%, #000 5%, transparent);
+    mask-image: radial-gradient(ellipse 62% 76% at 34% 50%, #000 5%, transparent);
+    pointer-events: none;
 }
 
 /* ---------- poster ---------- */
@@ -48,9 +59,13 @@ const css = `
     transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.se-poster {
+.se-poster-unroll {
     position: relative;
     z-index: 1;
+}
+
+.se-poster {
+    position: relative;
     display: block;
     width: 100%;
     aspect-ratio: 4 / 5;
@@ -86,6 +101,7 @@ const css = `
 
 /* ---------- copy ---------- */
 .se-title {
+    font-family: 'DM Serif Display', serif;
     font-size: clamp(38px, 5.4vw, 72px);
     line-height: 1.04;
     letter-spacing: -0.01em;
@@ -324,12 +340,25 @@ export default function SpecialEventFeature({ event, posterUrl, onOpen }) {
         transition: { duration: reduce ? 0.2 : 0.8, delay: reduce ? 0 : delay, ease: [0.22, 1, 0.36, 1] },
     })
 
+    // The poster unrolls from its top edge, like a banner dropped over the stage.
+    // The wrapper watches for the viewport: a fully clipped element never counts as visible.
+    const unroll = {
+        hide: reduce ? { opacity: 0 } : { clipPath: 'inset(0% -10% 100% -10%)' },
+        show: {
+            ...(reduce ? { opacity: 1 } : { clipPath: 'inset(0% -10% -10% -10%)' }),
+            transition: { duration: reduce ? 0.2 : 1.15, ease: [0.76, 0, 0.24, 1] },
+        },
+    }
+
     return (
         <section className="se-section" aria-label={title}>
             <style dangerouslySetInnerHTML={{ __html: css }} />
 
+            <Glow src={posterSrc} className="se-ambient" />
+
             <div className="se-grid">
-                <motion.div className="se-poster-wrap" {...item(0)}>
+                <motion.div className="se-poster-wrap" initial="hide" whileInView="show" viewport={{ once: true, amount: 0.3 }}>
+                    <motion.div variants={unroll} className="se-poster-unroll">
                     <button
                         type="button"
                         className="se-poster"
@@ -360,10 +389,11 @@ export default function SpecialEventFeature({ event, posterUrl, onOpen }) {
                             }}
                         />
                     </button>
+                    </motion.div>
                 </motion.div>
 
                 <div>
-                    <motion.h2 className={cn('se-title', dmSerif.className)} {...item(0.12)}>
+                    <motion.h2 className="se-title" {...item(0.12)}>
                         {title}
                     </motion.h2>
                     {subtitle && (
@@ -400,14 +430,9 @@ export default function SpecialEventFeature({ event, posterUrl, onOpen }) {
                     )}
 
                     <motion.div className="se-cta-row" {...item(0.44)}>
-                        <button
-                            type="button"
-                            className={cn(styles.sexy_button, styles.sexy_button_small)}
-                            onClick={open}
-                            style={{ cursor: 'pointer' }}
-                        >
+                        <MarbleButton size="sm" onClick={open}>
                             VIEW DETAILS
-                        </button>
+                        </MarbleButton>
                     </motion.div>
                 </div>
             </div>

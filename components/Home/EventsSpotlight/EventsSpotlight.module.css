@@ -1,0 +1,587 @@
+.stage {
+    position: relative;
+    scroll-margin-top: 70px;
+    width: 100%;
+    background:
+        radial-gradient(ellipse 24% 34% at 50% 22%, rgba(220, 150, 180, 0.16) 0%, rgba(150, 90, 140, 0.07) 55%, transparent 85%),
+        radial-gradient(ellipse 22% 40% at 50% 74%, rgba(110, 30, 90, 0.18) 0%, rgba(60, 20, 70, 0.08) 55%, transparent 85%),
+        radial-gradient(ellipse 80% 70% at 50% 30%, #0b1028 0%, #070b1f 50%, #02040f 100%);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    isolation: isolate;
+}
+
+/* Fine dark plaster grain matching Figma's textured spotlight wall */
+.wallTexture {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    opacity: 0.55;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.32' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeDiffuseLighting lighting-color='%23ffffff' surfaceScale='1.6' diffuseConstant='1.05'%3E%3CfeDistantLight azimuth='90' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+    background-size: 300px 300px;
+    background-repeat: repeat;
+    mix-blend-mode: overlay;
+}
+
+/* Five overhead spotlights, each the same lamp photograph. Screen blending drops its
+   black, so only the light lands on the wall and the floor. */
+.spotlights {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    pointer-events: none;
+    z-index: 1;
+    mix-blend-mode: screen;
+}
+
+.spotlight {
+    position: relative;
+    mix-blend-mode: screen;
+}
+
+.lampPhoto {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 380%;
+    height: 100%;
+    transform: translateX(-50%);
+    background: url('/home27/events/spotlight.webp') center top / 100% 100% no-repeat;
+    /* Keep the beam, drop the photo's own floor pool */
+    -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 78%);
+    mask-image: linear-gradient(180deg, #000 45%, transparent 78%);
+}
+
+/* Bright lamp face at the very top of each beam */
+.spotlight::after {
+    content: '';
+    position: absolute;
+    top: -1.2vw;
+    left: 50%;
+    width: 52%;
+    height: 3vw;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, #ffffff 0%, rgba(235, 242, 255, 0.95) 45%, rgba(190, 210, 255, 0.35) 70%, transparent 80%);
+    box-shadow: 0 0 40px 10px rgba(200, 220, 255, 0.35);
+    filter: blur(2px);
+}
+
+.spotlightCenter::after {
+    width: 64%;
+    background: radial-gradient(ellipse, #ffffff 0%, rgba(255, 236, 242, 0.95) 45%, rgba(255, 150, 190, 0.45) 72%, transparent 82%);
+    box-shadow: 0 0 56px 16px rgba(255, 140, 180, 0.4);
+}
+
+/* Outer four: dim, narrow blue-white light so the sides stay dark */
+.spotlightOuter .lampPhoto {
+    width: 230%;
+    filter: grayscale(1) sepia(0.5) hue-rotate(180deg) saturate(1.1) brightness(0.95);
+    opacity: 0.32;
+}
+
+/* Centre: soft pink-white light */
+.spotlightCenter .lampPhoto {
+    width: 330%;
+    filter: hue-rotate(-38deg) saturate(0.95) brightness(1.1);
+    opacity: 0.7;
+}
+
+/* Darkness closes in from both sides, leaving the centre on stage */
+.stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, rgba(2, 5, 20, 0.88) 0%, rgba(2, 5, 20, 0.5) 16%, transparent 34%, transparent 66%, rgba(2, 5, 20, 0.5) 84%, rgba(2, 5, 20, 0.88) 100%),
+        radial-gradient(ellipse 70% 90% at 50% 40%, transparent 55%, rgba(2, 5, 20, 0.6) 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, #000 55%);
+    mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.35) 18%, #000 55%);
+}
+
+.inner {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 1920px;
+    margin: 0 auto;
+    padding: clamp(80px, 6.6vw, 120px) clamp(12px, 2vw, 32px) clamp(48px, 4.4vw, 80px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+}
+
+.heading {
+    margin: 0 0 clamp(28px, 3.8vw, 60px);
+    text-align: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 4.4vw, 76px);
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: #FFFFFF;
+    text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+}
+
+.statusWrap {
+    min-height: 360px;
+    display: grid;
+    place-items: center;
+}
+
+.emptyState {
+    min-height: 220px;
+    max-width: 560px;
+    margin: 24px auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+    font-family: 'Lisu Bosa', serif;
+    font-size: clamp(18px, 1.5vw, 23px);
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.92);
+    padding: 36px 32px;
+    border-radius: 18px;
+    border: 1px solid rgba(192, 132, 252, 0.38);
+    background: rgba(8, 10, 24, 0.68);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 36px rgba(147, 51, 234, 0.18);
+}
+
+.retryButton {
+    padding: 10px 24px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(147, 51, 234, 0.35);
+    color: #ffffff;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.retryButton:hover {
+    background: rgba(147, 51, 234, 0.58);
+    border-color: rgba(255, 255, 255, 0.65);
+}
+
+/* Featured layout when only 1 event is live */
+.singleShowcase {
+    position: relative;
+    z-index: 4;
+    width: min(100%, 920px);
+    margin: 8px auto 12px;
+    padding: clamp(20px, 3vw, 36px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 224, 166, 0.22);
+    background: rgba(10, 9, 18, 0.66);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.62), 0 0 80px rgba(255, 196, 120, 0.12);
+    display: grid;
+    grid-template-columns: minmax(210px, 300px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(24px, 3.6vw, 48px);
+}
+
+.singlePosterBtn {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 4.45;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    overflow: visible;
+}
+
+.singlePosterBtn .cardFace {
+    box-shadow: 0 0 0 1.5px rgba(255, 224, 166, 0.7), 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 60px 8px rgba(255, 196, 120, 0.28);
+}
+
+.singleDetails {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    text-align: left;
+}
+
+.liveBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    border: 1px solid rgba(222, 178, 91, 0.45);
+    background: rgba(222, 178, 91, 0.12);
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #ffe4ad;
+}
+
+.liveDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #deb25b;
+    box-shadow: 0 0 10px #deb25b;
+}
+
+.singleTitle {
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 3.2vw, 48px);
+    font-weight: 400;
+    line-height: 1.08;
+    color: #ffffff;
+}
+
+.singleMeta {
+    margin: 0;
+    font-family: 'Cinzel', serif;
+    font-size: clamp(13px, 1.1vw, 16px);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #deb25b;
+}
+
+.singleDesc {
+    margin: 0;
+    font-family: 'Lisu Bosa', 'Cormorant Garamond', serif;
+    font-size: clamp(16px, 1.25vw, 20px);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.84);
+}
+
+.singleActionBtn {
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 224, 166, 0.5);
+    background: rgba(222, 178, 91, 0.16);
+    color: #fff3df;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.singleActionBtn:hover {
+    background: rgba(222, 178, 91, 0.3);
+    border-color: #ffe4ad;
+    transform: translateY(-2px);
+}
+
+.singlePosterBtn .cardFace {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #0d0b12;
+}
+
+.singlePosterBtn .cardImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.carouselShell {
+    position: relative;
+    width: 100%;
+    height: clamp(340px, 29vw, 510px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+}
+
+.card {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: clamp(230px, 22vw, 396px);
+    aspect-ratio: 4 / 4.45;
+    padding: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0d111d;
+    cursor: pointer;
+    transform-origin: center center;
+    transform: translate(-50%, -50%);
+    transition: left 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* 5-card progressive horizontal slots matching Frame 239588 */
+.card[data-slot='0'] {
+    left: 50%;
+}
+.card[data-slot='-1'] {
+    left: 25%;
+}
+.card[data-slot='1'] {
+    left: 75%;
+}
+.card[data-slot='-2'] {
+    left: 4%;
+}
+.card[data-slot='2'] {
+    left: 96%;
+}
+
+.cardActive {
+    border: 3px solid #9333ea;
+    box-shadow:
+        0 0 0 1px rgba(192, 132, 252, 0.6),
+        0 0 40px rgba(147, 51, 234, 0.55),
+        0 26px 54px rgba(0, 0, 0, 0.72);
+}
+
+.cardSide {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.7);
+}
+
+.cardSide .cardImg {
+    filter: grayscale(100%) contrast(1.04) brightness(0.88);
+}
+
+.cardSide:hover .cardImg {
+    filter: grayscale(30%) contrast(1.04) brightness(0.98);
+}
+
+.cardImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: filter 0.35s ease;
+}
+
+.cardScrim {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: clamp(28px, 3vw, 48px) 16px clamp(14px, 1.8vw, 22px);
+    background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.72) 48%, rgba(0, 0, 0, 0.94) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+}
+
+.cardTitle {
+    font-family: 'Cinzel', 'DM Serif Display', serif;
+    font-size: clamp(18px, 1.8vw, 32px);
+    font-weight: 500;
+    line-height: 1.1;
+    color: #ffffff;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.cardSubtitle {
+    font-family: 'Poppins', sans-serif;
+    font-size: clamp(11px, 0.95vw, 15px);
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.3;
+    max-width: 92%;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.arrowBtn {
+    position: absolute;
+    top: 50%;
+    z-index: 10;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(44px, 3.6vw, 64px);
+    height: clamp(44px, 3.6vw, 64px);
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.arrowBtn:hover {
+    transform: translateY(-50%) scale(1.12);
+    filter: brightness(1.18) drop-shadow(0 0 16px rgba(255, 255, 255, 0.55));
+}
+
+.arrowBtn:active {
+    transform: translateY(-50%) scale(0.95);
+}
+
+.arrowBtn:focus-visible {
+    outline: 2px solid #deb25b;
+    outline-offset: 4px;
+    border-radius: 50%;
+}
+
+.arrowImg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.arrowFlip {
+    transform: rotate(180deg);
+}
+
+.navPrev {
+    left: clamp(8px, 2vw, 28px);
+}
+
+.navNext {
+    right: clamp(8px, 2vw, 28px);
+}
+
+.ctaWrap {
+    position: relative;
+    z-index: 6;
+    margin-top: clamp(20px, 2.2vw, 36px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 1024px) {
+    /* Tablets: three lamps */
+    .spotlights,
+        .spotlight:nth-child(1),
+    .spotlight:nth-child(5) {
+        display: none;
+    }
+
+    .spotlightOuter .lampPhoto {
+        width: 190%;
+    }
+
+    .spotlightCenter .lampPhoto {
+        width: 270%;
+    }
+
+    .card[data-slot='-2'],
+    .card[data-slot='2'] {
+        opacity: 0 !important;
+        pointer-events: none;
+    }
+    .card[data-slot='-1'] {
+        left: 19%;
+    }
+    .card[data-slot='1'] {
+        left: 81%;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Phones: only the centre lamp */
+    .spotlights,
+        .spotlightOuter {
+        display: none;
+    }
+
+    .spotlightCenter .lampPhoto {
+        width: 165%;
+        opacity: 0.85;
+    }
+
+    .spotlightCenter::after {
+        width: 46%;
+        height: 18px;
+        top: -6px;
+    }
+
+        .singleShowcase {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 20px;
+        gap: 20px;
+    }
+
+    .singlePosterBtn {
+        max-width: 240px;
+        margin: 0 auto;
+    }
+
+    .singleDetails {
+        align-items: center;
+        text-align: center;
+    }
+
+
+
+    .inner {
+        padding-top: 76px;
+    }
+
+    .heading {
+        font-size: clamp(28px, 8vw, 40px);
+        color: #FFFFFF;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+    }
+
+    .carouselShell {
+        height: 330px;
+    }
+
+    .card {
+        width: 240px;
+    }
+
+    .card[data-slot='-1'] {
+        left: 6%;
+    }
+    .card[data-slot='1'] {
+        left: 94%;
+    }
+
+
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .card,
+    .cardImg,
+    .arrowBtn {
+        transition: none;
+    }
+}

@@ -1,0 +1,540 @@
+.section {
+    position: relative;
+    scroll-margin-top: 70px;
+    width: 100%;
+    background-color: #04050f;
+    color: #ffffff;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* ---------- scenery, back to front ---------- */
+.sky {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background:
+        radial-gradient(1.5px 1.5px at 12% 9%, #fff, transparent),
+        radial-gradient(1px 1px at 22% 17%, #cdd6ff, transparent),
+        radial-gradient(1.5px 1.5px at 34% 6%, #fff, transparent),
+        radial-gradient(1px 1px at 63% 12%, #cdd6ff, transparent),
+        radial-gradient(1.5px 1.5px at 77% 7%, #fff, transparent),
+        radial-gradient(1px 1px at 88% 16%, #fff, transparent),
+        radial-gradient(1px 1px at 95% 5%, #cdd6ff, transparent),
+        linear-gradient(180deg, #05060f 0%, #0a0f33 26%, #131650 46%, #0b0d33 100%);
+}
+
+.horizon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: clamp(90px, 11vw, 190px);
+    z-index: 1;
+    height: clamp(150px, 20vw, 330px);
+}
+
+.skyline {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.windowBlink {
+    animation: windowBlink 9s steps(1) infinite;
+}
+
+@keyframes windowBlink {
+    0%,
+    62% {
+        opacity: 1;
+    }
+    63%,
+    100% {
+        opacity: 0.15;
+    }
+}
+
+.beamA,
+.beamB {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: beamSway 7s ease-in-out infinite alternate;
+}
+
+.beamB {
+    animation-duration: 5.5s;
+    animation-direction: alternate-reverse;
+}
+
+@keyframes beamSway {
+    from {
+        transform: rotate(-9deg);
+    }
+    to {
+        transform: rotate(9deg);
+    }
+}
+
+/* The original artwork's trees, lamps and stepping stones, without the buildings */
+.grounds {
+    position: absolute;
+    inset: clamp(180px, 22vw, 380px) 0 0;
+    z-index: 2;
+    background: url('/home27/stay/night-grounds.webp') center 45% / cover no-repeat;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 26%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 26%);
+}
+
+.vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(180deg, #06060b 0%, transparent 14%, transparent 66%, rgba(4, 5, 15, 0.92) 100%);
+}
+
+.inner {
+    position: relative;
+    z-index: 4;
+    width: 100%;
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: clamp(48px, 4.8vw, 72px) clamp(20px, 4vw, 56px) clamp(36px, 3.6vw, 52px);
+}
+
+.header {
+    text-align: center;
+}
+
+.heading {
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 4.2vw, 64px);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: 0.02em;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.75);
+}
+
+.subtitle {
+    margin: 8px 0 0;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(11px, 1.15vw, 18px);
+    letter-spacing: 0.1em;
+    color: rgba(240, 236, 250, 0.94);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+
+/* Centered Basic Stay miniature showcase */
+.diorama {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    margin: clamp(20px, 2.4vw, 34px) auto clamp(28px, 3vw, 44px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.building {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.model {
+    position: relative;
+    pointer-events: auto;
+}
+
+.hall .model {
+    width: min(100%, 620px);
+}
+
+.modelLift {
+    position: relative;
+}
+
+.ground {
+    position: absolute;
+    left: 4%;
+    right: -4%;
+    bottom: -3%;
+    height: 38%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255, 170, 80, 0.3), rgba(4, 5, 20, 0.5) 52%, transparent 72%);
+    filter: blur(16px);
+}
+
+.modelImg {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+}
+
+.lights {
+    position: absolute;
+    inset: 0;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.model:hover .modelImg,
+.model:hover .lights {
+    transform: translateY(-10px);
+}
+
+.model:hover .modelImg {
+    filter: brightness(1.16) saturate(1.06);
+}
+
+.bulb,
+.lamp {
+    position: absolute;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: screen;
+}
+
+.bulb {
+    width: 7%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 226, 150, 0.95) 0%, rgba(255, 180, 80, 0.4) 28%, transparent 68%);
+    animation: twinkle 3s ease-in-out infinite;
+}
+
+.lamp {
+    width: 24%;
+    aspect-ratio: 1;
+    background: radial-gradient(circle, rgba(255, 244, 214, 0.75) 0%, rgba(190, 170, 255, 0.28) 24%, transparent 66%);
+}
+
+@keyframes twinkle {
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+.callout {
+    position: relative;
+    margin-top: clamp(10px, 1.5vw, 20px);
+    max-width: 460px;
+    pointer-events: auto;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+}
+
+.hall .callout {
+    margin-inline: auto;
+}
+
+.tierTitle {
+    margin: 0 0 4px;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(24px, 2.3vw, 34px);
+    font-weight: 400;
+    line-height: 1.1;
+}
+
+.tierDesc {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(17px, 1.35vw, 20px);
+    font-weight: 500;
+    line-height: 1.35;
+    color: rgba(244, 240, 250, 0.95);
+}
+
+.tierPrice {
+    margin: 6px 0 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: 19px;
+    color: #f6d27f;
+}
+
+.tierAction {
+    margin-top: 16px;
+    pointer-events: auto;
+}
+
+.bookingAction {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.queryBox {
+    margin: clamp(24px, 2.8vw, 40px) auto 0;
+    padding: clamp(18px, 2vw, 26px) clamp(16px, 2.4vw, 28px) 0;
+    max-width: 680px;
+    border-top: 1px solid rgba(222, 178, 91, 0.22);
+    text-align: center;
+}
+
+.queryText {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(16px, 1.25vw, 19px);
+    font-weight: 500;
+    line-height: 1.6;
+    color: rgba(244, 240, 250, 0.88);
+}
+
+.queryLink,
+.queryPhone {
+    position: relative;
+    display: inline-block;
+    color: #f6d27f;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+.queryPhone {
+    color: #fff3df;
+}
+
+.queryPhone strong {
+    color: #f6d27f;
+    font-weight: 600;
+}
+
+.queryLink::after,
+.queryPhone::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1px;
+    height: 1.5px;
+    background: #f6d27f;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.queryLink:hover,
+.queryLink:focus-visible,
+.queryPhone:hover,
+.queryPhone:focus-visible {
+    color: #ffe9a6;
+}
+
+.queryLink:hover::after,
+.queryLink:focus-visible::after,
+.queryPhone:hover::after,
+.queryPhone:focus-visible::after {
+    transform: scaleX(1);
+}
+
+/* ---------- booking ---------- */
+.ctaWrap {
+    margin-top: clamp(20px, 2vw, 30px);
+    text-align: center;
+}
+
+.statusBtn,
+.liveBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 0 30px;
+    border-radius: 9999px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-align: center;
+    text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.statusBtn {
+    background: rgba(12, 14, 30, 0.86);
+    border: 1px solid rgba(222, 178, 91, 0.6);
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.liveBtn {
+    background: linear-gradient(180deg, #ffe9a6 0%, #e9b94f 52%, #c58a2a 100%);
+    border: 1.5px solid #fff0bf;
+    color: #1c1005;
+    box-shadow: 0 10px 30px rgba(222, 158, 48, 0.4);
+}
+
+a.statusBtn:hover,
+.liveBtn:hover {
+    transform: translateY(-2px);
+    border-color: #ffe9a6;
+    box-shadow: 0 12px 34px rgba(222, 158, 48, 0.42);
+}
+
+.statusBtn:hover {
+    color: #ffffff;
+}
+
+.liveBtn:hover {
+    color: #1c1005;
+}
+
+.statusBtn:focus-visible,
+.liveBtn:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 4px;
+}
+
+.disclaimer {
+    margin: 14px auto 0;
+    max-width: 46ch;
+    color: #ffffff;
+    font-family: 'Poppins', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+.features {
+    list-style: none;
+    margin: clamp(26px, 2.8vw, 40px) 0 0;
+    padding: clamp(20px, 2.2vw, 28px) 0 0;
+    border-top: 1px solid rgba(222, 178, 91, 0.3);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(18px, 2.2vw, 30px);
+}
+
+.feature {
+    display: flex;
+    gap: 12px;
+}
+
+.featureIcon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #deb25b;
+}
+
+.featureTitle {
+    margin: 0 0 3px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: #ffffff;
+}
+
+.featureText {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(226, 224, 240, 0.86);
+}
+
+@media (max-width: 960px) {
+    .features {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Phones: each building becomes its own scene with its details underneath */
+@media (max-width: 720px) {
+    .horizon {
+        top: 96px;
+        height: 170px;
+    }
+
+    .grounds {
+        inset: 190px 0 0;
+        background-position: 88% 30%;
+        background-size: auto 720px;
+        background-color: #070920;
+    }
+
+    .diorama {
+        aspect-ratio: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 34px;
+        margin-top: 64px;
+    }
+
+    .building {
+        position: relative;
+        inset: auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .building .model,
+    .building .callout {
+        position: relative;
+        inset: auto;
+    }
+
+    .hall .model {
+        width: 108%;
+        margin-left: -4%;
+    }
+
+    .room .model {
+        width: 74%;
+        align-self: flex-end;
+    }
+
+    .callout {
+        margin-top: 10px;
+    }
+
+    .building .callout {
+        max-width: none;
+    }
+
+    .ctaWrap {
+        margin-top: 30px;
+    }
+
+    .statusBtn,
+    .liveBtn {
+        padding: 8px 24px;
+    }
+}
+
+@media (max-width: 440px) {
+    .features {
+        gap: 20px 14px;
+    }
+
+    .feature {
+        flex-direction: column;
+        gap: 6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .windowBlink,
+    .beamA,
+    .beamB,
+    .bulb {
+        animation: none;
+    }
+
+    .modelImg,
+    .lights,
+    .statusBtn,
+    .liveBtn {
+        transition: none;
+    }
+}

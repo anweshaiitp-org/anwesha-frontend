@@ -76,12 +76,12 @@ export default function Modal({ open, onClose, title, description, children, foo
                 aria-describedby={description ? descriptionId : undefined}
                 tabIndex={-1}
                 className={cx(
-                    'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[rgba(212,175,78,0.25)] bg-[#1c1023] text-[#f3ecf7] shadow-[0_30px_80px_rgba(0,0,0,0.7)] outline-none sm:rounded-2xl',
+                    'flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl border border-[rgba(212,175,78,0.25)] bg-[color:var(--panel,#1c1023)] text-[#f3ecf7] shadow-[0_30px_80px_rgba(0,0,0,0.7)] outline-none sm:rounded-2xl',
                     SIZES[size] || SIZES.md
                 )}
             >
                 {banner}
-                <div className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
+                <div data-part="title" className="flex items-start justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-6">
                     <div className="min-w-0">
                         <h2 id={titleId} className="text-lg font-bold">{title}</h2>
                         {description && <p id={descriptionId} className="mt-1 text-sm text-[#c3b5cd]">{description}</p>}
@@ -97,10 +97,10 @@ export default function Modal({ open, onClose, title, description, children, foo
                         </button>
                     )}
                 </div>
-                <div ref={bodyRef} className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                <div ref={bodyRef} data-part="body" className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
                     {children}
                 </div>
-                {footer && <div className="flex flex-wrap justify-end gap-3 border-t border-white/10 px-5 py-4 sm:px-6">{footer}</div>}
+                {footer && <div data-part="footer" className="flex flex-wrap justify-end gap-3 border-t border-white/10 px-5 py-4 sm:px-6">{footer}</div>}
             </div>
         </div>
     )

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="24" fill="#F0F9FF"/>
+  <path d="M120 48c0 0-34 40-34 66a34 34 0 0 0 68 0c0-26-34-66-34-66zm-10 80a16 16 0 0 1-10-16" fill="#0284C7"/>
+  <path d="M108 128c-6-4-10-10-10-18" fill="none" stroke="#E0F2FE" stroke-width="4" stroke-linecap="round"/>
+  <text x="120" y="176" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16" letter-spacing="1.2" fill="#0369A1">HYDRATION</text>
+  <text x="120" y="196" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="600" font-size="12" letter-spacing="2" fill="#0284C7">PARTNER</text>
+</svg>

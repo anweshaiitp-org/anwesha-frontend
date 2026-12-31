@@ -4,6 +4,7 @@ const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { startPayment } from '../../lib/atomPay'
+import { payEventWithStay } from './eventStay'
 function loadScript(src) {
     return new Promise((resolve) => {
         const script = document.createElement('script')
@@ -129,7 +130,7 @@ function getErrorMessage(status, responseData) {
  * Sends { event_id } and handles the structured response with
  * registration_id, payment_status, and amount_due.
  */
-async function soloEventRegistrationNew(eventID, router, closeHandler) {
+async function soloEventRegistrationNew(eventID, router, closeHandler, { withStay = false } = {}) {
     var myHeaders = new Headers()
     myHeaders.append('Content-Type', 'application/json')
     const token =
@@ -229,6 +230,10 @@ async function soloEventRegistrationNew(eventID, router, closeHandler) {
                     theme: 'light',
                     style: { whiteSpace: 'pre-line' },
                 })
+            }
+
+            if (isPending && withStay) {
+                return { ...regData, openedGateway: await payEventWithStay(eventID) }
             }
 
             if (isPending) {

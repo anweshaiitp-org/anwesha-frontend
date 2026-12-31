@@ -1,137 +1,119 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown } from 'lucide-react'
-import { PASS_COPY, PASS_TIERS, PASS_VALID_DAYS, describeDays, formatINR, passName } from '../../lib/fest'
-import { SectionIntro } from '../Fest/festive'
-import { cx } from '../Fest/ui'
-import { validDaysOf } from './DayCoverage'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Plus } from 'lucide-react'
+import { TEAM_SIZE } from '../../lib/fest'
+import useStageIn from './useStageIn'
+import styles from './Passes.module.css'
 
-const tierLines = (fest) => {
-    if (fest.passesLive) {
-        return fest.passes.map((pass) => ({
-            key: pass.tier,
-            text: `${passName(pass.tier, pass.label)} (${formatINR(pass.price)}): ${describeDays(validDaysOf(pass))}`,
-        }))
-    }
-    return PASS_TIERS.map((tier) => ({ key: tier, text: `${PASS_COPY[tier].name}: ${describeDays(PASS_VALID_DAYS[tier])}` }))
-}
+const contact = (
+    <Link href="/contact" className={styles.textLink}>
+        contact us
+    </Link>
+)
 
 const buildFaq = (fest) =>
     [
         {
             id: 'validity',
-            question: 'Which days does the pass cover?',
-            answer: (
-                <>
-                    <ul className="mb-2 list-disc space-y-1 pl-5">
-                        {tierLines(fest).map((line) => (
-                            <li key={line.key}>{line.text}</li>
-                        ))}
-                    </ul>
-                    There is one fest pass, and it covers the whole fest.
-                </>
-            ),
+            question: 'What does the pass include?',
+            answer: `The 3-Day Pronite Pass${fest.withStay ? ', accommodation for all three nights and food' : ', for all three Pronite nights'}. You do not pay again for Pronite entry.`,
+        },
+        fest.withStay && {
+            id: 'stays',
+            question: 'Can I buy only the pass or only the accommodation?',
+            answer: 'No. It is one package at one fee. Beds are separate for men and women, so your profile must say Male or Female.',
         },
         {
-            id: 'stays',
-            question: 'Can I book a stay without a pass?',
-            answer: 'No. A stay is booked together with a fest pass, or added later if you already hold one. Accommodation covers all 3 days at one flat price, separate for men and women. Beds are allotted by gender, so your profile must say Male or Female.',
+            id: 'friends',
+            question: 'Can I pay for my friends too?',
+            answer: 'Yes. Log in, add up to 9 teammates by their email or Anwesha ID, and pay for everyone in one payment. Each of them needs an Anwesha account. Without logging in you can book for yourself only.',
         },
         fest.requireAadhar && {
-            id: 'aadhaar',
-            question: 'Do I need my Aadhaar card and college ID?',
-            answer: 'Yes, both. Upload your Aadhaar card and your college ID once in your profile before checkout. They are used to verify you at entry.',
+            id: 'documents',
+            question: 'Which documents do I need?',
+            answer: 'Your Aadhaar card and your college ID. You upload both after the payment, and our team checks them before your ticket is released. In a group, everyone uploads their own.',
         },
         {
             id: 'gate',
             question: 'How do I get in at the gate?',
-            answer: 'Show the QR code from your profile along with your college ID. The same QR code works on all 3 days.',
+            answer: 'Show the QR code on your Anwesha ticket and carry your original Aadhaar card and college ID card. Soft copies are not allowed for campus entry. Your ticket is emailed to you and shows in your profile once your ID is verified and tickets are released.',
+        },
+        {
+            id: 'size',
+            question: 'What is the difference between a group and a contingent?',
+            answer: `A group is 2 to 10 people who pay together on this page. A contingent is a college delegation of at least ${TEAM_SIZE.CONTINGENT.min} members, counting the leader, and starts with a request to the Anwesha team.`,
+        },
+        {
+            id: 'team-payment',
+            question: 'How does a contingent pay?',
+            answer: 'A contingent does not pay on the website. Its passes work at the gate, and the college settles the payment with the Anwesha team.',
         },
         {
             id: 'refunds',
             question: 'Can I cancel or get a refund?',
-            answer: (
-                <>
-                    Refunds are handled manually by the Anwesha team. If something went wrong with a payment or booking,{' '}
-                    <Link href="/contact" className="font-semibold text-[#e7c165] underline underline-offset-2">
-                        contact us
-                    </Link>{' '}
-                    with your booking ID.
-                </>
-            ),
-        },
-        {
-            id: 'pay-later',
-            question: 'Our contingent pays later. Can we still enter?',
-            answer: 'Yes. Pay-later passes work at the gate on all 3 days and show a small Pay later tag in your profile. Your college settles the payment with the fest team.',
-        },
-        {
-            id: 'group-payment',
-            question: 'How does a group pay?',
-            answer: 'Your group pays the Anwesha team first. We then create one link for the group, and each member registers on it without paying again.',
+            answer: <>The Anwesha team handles refunds by hand. If something went wrong with a payment or booking, {contact} with your booking ID.</>,
         },
     ].filter(Boolean)
 
 function FaqItem({ item, open, onToggle }) {
     const baseId = useId()
-    const buttonId = `${baseId}-q`
-    const panelId = `${baseId}-a`
+    const reduce = useReducedMotion()
     return (
-        <li className="border-b border-white/10 last:border-b-0">
+        <li data-faq-item>
             <h3>
-                <button
-                    id={buttonId}
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={panelId}
-                    onClick={onToggle}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-semibold text-[#f3ecf7] transition hover:text-[#F2E279] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#e7c165] sm:px-6"
-                >
+                <button id={`${baseId}-q`} type="button" aria-expanded={open} aria-controls={`${baseId}-a`} onClick={onToggle}>
                     {item.question}
-                    <ChevronDown
-                        size={20}
-                        aria-hidden="true"
-                        className={cx('shrink-0 text-[#e7c165] motion-safe:transition-transform motion-safe:duration-300', open && 'rotate-180')}
-                    />
+                    <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: reduce ? 0 : 0.25 }} aria-hidden="true">
+                        <Plus size={22} />
+                    </motion.span>
                 </button>
             </h3>
-            <div
-                id={panelId}
-                role="region"
-                aria-labelledby={buttonId}
-                className={cx(
-                    'grid motion-safe:transition-[grid-template-rows,visibility] motion-safe:duration-300',
-                    open ? 'visible grid-rows-[1fr]' : 'invisible grid-rows-[0fr]'
+            <AnimatePresence initial={false}>
+                {open && (
+                    <motion.div
+                        id={`${baseId}-a`}
+                        role="region"
+                        aria-labelledby={`${baseId}-q`}
+                        className={styles.answer}
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: reduce ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                        <p>{item.answer}</p>
+                    </motion.div>
                 )}
-            >
-                <div className="overflow-hidden">
-                    <div className="px-5 pb-5 text-sm leading-relaxed text-[#c3b5cd] sm:px-6">{item.answer}</div>
-                </div>
-            </div>
+            </AnimatePresence>
         </li>
     )
 }
 
 export default function PassesFaq({ fest }) {
-    const [openIds, setOpenIds] = useState(() => new Set(['validity']))
-    const items = buildFaq(fest)
+    const sectionRef = useRef(null)
+    const [openId, setOpenId] = useState('validity')
 
-    const toggle = (id) =>
-        setOpenIds((current) => {
-            const next = new Set(current)
-            if (next.has(id)) next.delete(id)
-            else next.add(id)
-            return next
-        })
+    useStageIn(sectionRef, (tl) => {
+        tl.from('[data-faq-head]', { y: 24, autoAlpha: 0 }, 0).from('[data-faq-item]', { x: 40, autoAlpha: 0, stagger: 0.07, duration: 0.5 }, 0.15)
+    })
 
     return (
-        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-28">
-            <SectionIntro id="faq-title" eyebrow="Good to know" title="Frequently asked questions" />
-            <ul className="overflow-hidden rounded-2xl border border-[rgba(231,193,101,0.22)] bg-[#1c1023]">
-                {items.map((item) => (
-                    <FaqItem key={item.id} item={item} open={openIds.has(item.id)} onToggle={() => toggle(item.id)} />
-                ))}
-            </ul>
+        <section ref={sectionRef} id="faq" aria-labelledby="faq-title" className={styles.faq}>
+            <div className={styles.faqInner}>
+                <header data-faq-head>
+                    <h2 id="faq-title" className={styles.heading}>
+                        Good to know
+                    </h2>
+                    <p>
+                        Still stuck? Just {contact}.
+                    </p>
+                </header>
+                <ul className={styles.faqList}>
+                    {buildFaq(fest).map((item) => (
+                        <FaqItem key={item.id} item={item} open={openId === item.id} onToggle={() => setOpenId((current) => (current === item.id ? '' : item.id))} />
+                    ))}
+                </ul>
+            </div>
         </section>
     )
 }

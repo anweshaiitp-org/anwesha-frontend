@@ -5,6 +5,7 @@ const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import { startPayment } from '../../lib/atomPay'
+import { payEventWithStay } from './eventStay'
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 function loadScript(src) {
@@ -189,7 +190,8 @@ async function teamEventRegistrationNew(
     eventID,
     teamName,
     teamMembers,
-    router
+    router,
+    { withStay = false } = {}
 ) {
     var myHeaders = new Headers()
     myHeaders.append('Content-Type', 'application/json')
@@ -339,6 +341,10 @@ async function teamEventRegistrationNew(
                     theme: 'light',
                     style: { whiteSpace: 'pre-line' },
                 })
+            }
+
+            if (isPending && withStay) {
+                return { ...regData, openedGateway: await payEventWithStay(eventID) }
             }
 
             if (isPending) {

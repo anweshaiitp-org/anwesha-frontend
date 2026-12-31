@@ -1,367 +1,198 @@
-import styles from '../styles/events.module.css'
-import Image from 'next/image'
-import { motion } from 'framer-motion'
-import Link from 'next/link'
 import Head from 'next/head'
-import { useEffect, useState } from 'react'
-import Card from '../components/EventItem/index.js'
-// import Modal from '../components/EventItem/Modal.js'
-import EventItem from '../components/EventItem'
-import Modal from '../components/BigModal/index.js'
-import Loader from '../components/Loader'
-// import eventsDetails from '../public/events/events_data.json' assert { type: 'json' };
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import EventsHero from '../components/Events/EventsHero'
+import EventsGrid from '../components/Events/EventsGrid'
+import SponsorsStrip from '../components/Events/SponsorsStrip'
+import {
+    getSpotlightEvents,
+    normalizeEvent,
+    sortEventsForGrid,
+} from '../components/Events/eventsData'
+import styles from '../styles/events.module.css'
+import { cacheFor, getPublishedEvents, isPageChange } from '../lib/serverEvents'
 
-// DEPRECATED: Static event data - now fetched from backend /event/allevents
-// const staticEventsData = [
-//     { "Event Name": "Animecon", "poster": '/events/Animecon.png' },
-//     { "Event Name": "arTEEst", "poster": '/events/Arteest.png' },
-//     { "Event Name": "Bespoke", "poster": '/events/Bespoke.png' },
-//     { "Event Name": "Chronoshift", "poster": '/events/Chronoshift.png' },
-//     { "Event Name": "Comedy Crunch", "poster": '/events/Comedy Crunch.png' },
-//     { "Event Name": "Cook off", "poster": '/events/Cook off.png' },
-//     { "Event Name": "Darpan", "poster": '/events/Darpan.png' },
-//     { "Event Name": "Ekal", "poster": '/events/ekal.png' },
-//     { "Event Name": "Escape Room", "poster": '/events/Escape Room.png' },
-//     { "Event Name": "Heelturn(solo-duet and group)", "poster": '/events/Heel Turn.png' },
-//     { "Event Name": "Imagination Station", "poster": '/events/imagination.png' },
-//     { "Event Name": "IncorporARTion", "poster": '/events/incorpration.png' },
-//     { "Event Name": "Kalapravah", "poster": '/events/kalapravah.png' },
-//     { "Event Name": "Maidan-e-jung", "poster": '/events/Maidan -e- jung.png' },
-//     { "Event Name": "Mixology", "poster": '/events/Mixology.png' },
-//     { "Event Name": "Mr-Ms Anwesha", "poster": '/events/MRMS.png' },
-//     { "Event Name": "Parakh", "poster": '/events/parakh.png' },
-//     { "Event Name": "ProtoUI", "poster": '/events/proroUI.png' },
-//     { "Event Name": "Reelverse", "poster": '/events/reelverse.png' },
-//     { "Event Name": "Satanz Tantrum", "poster": '/events/Satanz Tantrum.png' },
-//     { "Event Name": "Silent Expo", "poster": '/events/silent expo.png' },
-//     { "Event Name": "Step Up", "poster": '/events/step up.png' },
-//     { "Event Name": "Syngphony", "poster": '/events/syngphony.png' },
-//     { "Event Name": "Verve", "poster": '/events/Verve.png' },
-// ];
+const PAGE_TITLE = 'Events | Anwesha 2027, IIT Patna'
+const PAGE_DESCRIPTION =
+    "Explore competitions, stage battles, literary contests, fine arts, film, and flagship cultural events at Anwesha 2027, IIT Patna's annual socio-cultural festival."
+const PAGE_URL = 'https://anwesha.iitp.ac.in/events'
 
-// const workshopcardarr = [{
-//     "Event Name": "techgyan x Anwesha",
-//     "poster": '/events/workshopPoster.jpeg',
-//     "Event": "2 days of workshop",
-// }]
-
-const dmSerif = { className: 'font-dm-serif' }
-
-const SponsorsSlider = ({ images, animation_duration = -1 }) => {
-    const width = 127.381; // IF YOU CHANGE THIS THEN CHANGE IT INSIDE autoScrollSponseAnimation ALSO
-    const heigth = 127.381;
-    const duration = animation_duration <= 0 ? Math.floor(10 * (images.length / 7)) : animation_duration;
-
-    const gap = 16;
-    return <div style={{
-        position: "relative",
-        backgroundColor: "inherit",
-        // minWidth: width * (images.length + 1),
-        minWidth: (width + gap) * images.length,
-        height: heigth
-    }}>
-        {
-            images.map((src, index) =>
-                <div key={index} className={styles.autoScrollSponseAnimation} style={{
-                    width: "100%",
-                    position: "absolute",
-                    left: "100%",
-                    // zIndex: 8,
-                    animationDelay: `${(duration / images.length) * index}s`,
-                    animationDuration: `${duration}s`,
-                    '--width': width
-                }}>
-                    <Image src={src} width={width} height={heigth} />
-                </div>
-            )
-        }
-    </div>
-}
-
-const Events = () => {
-    const [fadeOut, setFadeOut] = useState(false)
-
-    // Handling fade-out effect on scroll   
-    useEffect(() => {
-        const handleScroll = () => {
-            const scrollPosition = window.scrollY
-            setFadeOut(scrollPosition > window.innerHeight / 4)
-        }
-
-        window.addEventListener('scroll', handleScroll)
-        return () => window.removeEventListener('scroll', handleScroll)
-    }, [])
-
-    const handleWorkshopNavigation = () => {
-        window.location.href = "https://tech-gyan.in/workshop-iit-patna-checkout/";
-    };
-
-
-    let exceludedEvents = [
-    ]
-
-
-    const sponsorImages = [
-        'https://drive.google.com/uc?export=view&id=1l_vpcAfYAtr3AP4Md-paIDs8hCW63f8F',
-        'https://drive.google.com/uc?export=view&id=1OcvrKTeQ8phRXxsWu0YcyzoAab1mHR49',
-        'https://drive.google.com/uc?export=view&id=1PXcineBGikMCaFLUoTTuUQaym8pJ1Sc6',
-        'https://drive.google.com/uc?export=view&id=1Z5NoN4Vmqn1fIhUKDLP_sHYEq4q-94Yp',
-        'https://drive.google.com/uc?export=view&id=1SLrXJ80AVdQpPUF13I0b7NXbg1v7Nj_U',
-        'https://drive.google.com/uc?export=view&id=12QRWpz1VcmGWjpzEhJjY2nWklnMSPyB5',
-        'https://drive.google.com/uc?export=view&id=1URhEbkKWoYat8VcvzZRuklBAtnD42G_j',
-        'https://drive.google.com/uc?export=view&id=1k_iwlhOsIEFMw-iJ2YAh98QEDCHgtAi5',
-        'https://drive.google.com/uc?export=view&id=1tpyLgLBAxsmKnhxiXooqcf8GAKAMMIgM',
-        'https://drive.google.com/uc?export=view&id=18dIDe9EUzqScqL1_vAONFhAsGG4PmRF4',
-        'https://drive.google.com/uc?export=view&id=1TpQ19hmSOS2TNUJi6oidSw7Y602ft2El',
-        'https://drive.google.com/uc?export=view&id=1hWWaY3ziGTs2fAtamI4muzcRP4kQkD7G',
-        'https://drive.google.com/uc?export=view&id=15CbVUgi5i_ARRAtobM9_Pn2GjLyBjaAp',
-        'https://drive.google.com/uc?export=view&id=1XvW-FVYrOL8aZCsXs4Urw4FzEO7DMjBm',
-        // 'https://drive.google.com/uc?export=view&id=1MRbo4eu7KrYeSjq090nmItjAbv_OQEok',
-        'https://drive.google.com/uc?export=view&id=1sNg1jeEC5MRsFseSgM7VXPH8iwbBUTOD',
-        'https://drive.google.com/uc?export=view&id=1pNXnnkDvLYUYUqU7-dh_ZDxLqZToHjxn',
-        'https://drive.google.com/uc?export=view&id=1BqokvuSQnMepjv0y41KTlgcCKeaMuAWO',
-        'https://drive.google.com/uc?export=view&id=1CBELU9HNCW-9UPzF5aFNduSti6FT0WO-',
-        'https://drive.google.com/uc?export=view&id=1ER70uJpKmRnH8AWQN3xok84_Sesi5zHw',
-        'https://drive.google.com/uc?export=view&id=1WJ4_WS3-x-BqtCItSSqQ2AxtxNX723vm',
-        'https://drive.google.com/uc?export=view&id=1i3YuJQMgDqE6ig0JqZAEE0Fe_S9Kn0GD',
-        'https://drive.google.com/uc?export=view&id=1xcQdl747tYi3ZY3uxeecoVVXjHpLn0J_',
-        'https://drive.google.com/uc?export=view&id=18O2pdC3iAelrCxZATs-lZ1ySKyPR7nUp',
-        'https://drive.google.com/uc?export=view&id=1wMgI-ijHi7fF6IbNzxtfN-JHhUdUBXja',
-        'https://drive.google.com/uc?export=view&id=1eY1Kfmj6-48BvKbezYjLBLLxR5UD0-Dj',
-        'https://drive.google.com/uc?export=view&id=1qJfVG_fdIyZxQrURGjUJIefdj_EXJnvX',
-        'https://drive.google.com/uc?export=view&id=1YhJLV3VoL9o4lNF8MSf0jqNmOr10EmRs',
-        // 'https://drive.google.com/uc?export=view&id=1UaIXFovMDArchg1xgKpO6jN6kx5Je2yD',
-        'https://drive.google.com/uc?export=view&id=1TewMkN2e3bI_-ahRpD3sWk5J_7hvnj2Q',
-        'https://drive.google.com/uc?export=view&id=1Y5m4LFHEMFWFDJPhsZSpIT02P0U8qU1e',
-        'https://drive.google.com/uc?export=view&id=1wKHW-An6PKqP-wBUqPStms4IFg_sH5aR',
-    ]
+/** `initialEvents` comes with the page so that Google finds the links to the events. The browser then looks for news. */
+const Events = ({ initialEvents = null }) => {
     const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
-    const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE || host
-    const [events, setEvents] = useState([])
-    const [specialEvents, setSpecialEvents] = useState([])
-    const [filteredEvents, setFilteredEvents] = useState([]) // Manages the filtered events
-    const [subEvents, setSubEvents] = useState([])
-    const [loading, setLoading] = useState(true)
+    const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE || ''
 
-    const makePosterUrl = (url) => {
-        if (!url) return '/events/poster.png'
-        if (url.startsWith('http://') || url.startsWith('https://')) return url
-        if (
-            url === '/events/poster.png' ||
-            url === '/events/poster1.png' ||
-            url === 'events/poster.png' ||
-            url === 'events/poster1.png' ||
-            url.startsWith('/images/') ||
-            url.startsWith('/pics/') ||
-            url.startsWith('/home/') ||
-            url.startsWith('/assets/') ||
-            url.startsWith('/multicity/')
-        ) {
-            return url.startsWith('/') ? url : `/${url}`
+    const [initial] = useState(() => (initialEvents || []).map((ev) => normalizeEvent(ev, mediaBase)))
+    const [events, setEvents] = useState(() => initial.filter((ev) => !ev.is_special && !ev.parent_event_id))
+    const [specialEvents, setSpecialEvents] = useState(() =>
+        initial.filter((ev) => ev.is_special && !ev.parent_event_id)
+    )
+    const [subEvents, setSubEvents] = useState(() => initial.filter((ev) => ev.parent_event_id))
+    const [loading, setLoading] = useState(!initialEvents)
+    const [error, setError] = useState('')
+    const [searchQuery, setSearchQuery] = useState('')
+
+    const loadEvents = useCallback(async () => {
+        setLoading(!initialEvents)
+        setError('')
+
+        try {
+            const [eventsRes, specialRes] = await Promise.all([
+                fetch(`${host}/events`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' },
+                }),
+                fetch(`${host}/events/special`, {
+                    method: 'GET',
+                    headers: { 'Content-Type': 'application/json' },
+                }).catch(() => null),
+            ])
+
+            if (!eventsRes.ok) {
+                throw new Error(`Request failed (${eventsRes.status})`)
+            }
+
+            const data = await eventsRes.json()
+            const eventsArray = Array.isArray(data) ? data : data.events || data.data || []
+            const normalized = eventsArray.map((ev) => normalizeEvent(ev, mediaBase))
+            const topLevel = normalized.filter((ev) => !ev.parent_event_id)
+
+            setEvents(topLevel)
+            setSubEvents(normalized.filter((ev) => ev.parent_event_id))
+
+            if (specialRes && specialRes.ok) {
+                const specialData = await specialRes.json()
+                const specialList = Array.isArray(specialData)
+                    ? specialData
+                    : specialData.events ||
+                      specialData.special_events ||
+                      specialData.specialEvents ||
+                      specialData.data ||
+                      []
+                setSpecialEvents(
+                    specialList
+                        .map((ev) => normalizeEvent(ev, mediaBase))
+                        .filter((ev) => !ev.parent_event_id)
+                )
+            } else {
+                setSpecialEvents([])
+            }
+        } catch (err) {
+            console.error('Failed to fetch events from API:', err)
+            if (initialEvents) return
+            setEvents([])
+            setSpecialEvents([])
+            setSubEvents([])
+            setError(
+                'Unable to load events from the server right now. Please check your connection or backend configuration and try again.'
+            )
+        } finally {
+            setLoading(false)
         }
-        const base = (mediaBase || '').replace(/\/$/, '')
-        const path = url.startsWith('/') ? url : `/${url}`
-        return `${base}${path}`
-    }
+    }, [host, mediaBase, initialEvents])
 
     useEffect(() => {
-        const fetchEvents = async () => {
-            try {
-                const res = await fetch(`${host}/events`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                })
-                const data = await res.json()
-                const eventsArray = Array.isArray(data) ? data : (data.events || [])
-                const normalized = eventsArray.map((ev) => ({
-                    ...ev,
-                    poster: makePosterUrl(ev.poster_url || ev.poster || ev.poster_file),
-                    poster_url: makePosterUrl(ev.poster_url || ev.poster || ev.poster_file),
-                    name: ev.name || ev["Event Name"] || '',
-                }))
-                const topLevel = normalized.filter((ev) => !ev.parent_event_id)
-                setEvents(topLevel)
-                setFilteredEvents(topLevel)
-                setSubEvents(normalized.filter((ev) => ev.parent_event_id))
+        loadEvents()
+    }, [loadEvents])
 
-                const specialRes = await fetch(`${host}/events/special`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                })
-                const specialData = await specialRes.json()
-                const specialList = Array.isArray(specialData) ? specialData : (specialData.events || specialData.special_events || specialData.specialEvents || specialData.data || [])
-                const normalizedSpecial = specialList.map((ev) => ({
-                    ...ev,
-                    poster: makePosterUrl(ev.poster_url || ev.poster || ev.poster_file),
-                    poster_url: makePosterUrl(ev.poster_url || ev.poster || ev.poster_file),
-                    name: ev.name || ev["Event Name"] || '',
-                }))
-                setSpecialEvents(normalizedSpecial.filter((ev) => !ev.parent_event_id))
-            } catch (e) {
-                console.error('Failed to fetch events', e)
-                setEvents([])
-                setFilteredEvents([])
-                setSpecialEvents([])
-            } finally {
-                setLoading(false)
-            }
-        }
-        fetchEvents()
-    }, [host])
+    const orderedEvents = useMemo(() => sortEventsForGrid(events), [events])
 
-    const [isModalOpen, setIsModalOpen] = useState(false)
-    const [selectedEvent, setSelectedEvent] = useState(null)
-    const [searchQuery, setSearchQuery] = useState('');
-    const [searchResults, setSearchResults] = useState([]);
-    const [isSearching, setIsSearching] = useState(false);
+    const trimmedQuery = searchQuery.trim()
+    const isSearching = trimmedQuery.length > 0
 
-    const handleSearch = (e) => {
-        const query = e.target.value
-        setSearchQuery(query)
+    const filteredEvents = useMemo(() => {
+        if (!isSearching) return orderedEvents
+        const needle = trimmedQuery.toLowerCase()
+        const matchingParents = new Set(
+            subEvents
+                .filter((sub) => (sub.title || '').toLowerCase().includes(needle))
+                .map((sub) => sub.parent_event_id)
+        )
+        return orderedEvents.filter((ev) => {
+            if (matchingParents.has(ev.id)) return true
+            return [ev.title, ev.subtitle, ev.club, ev.venue, ev.shortDescription]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase()
+                .includes(needle)
+        })
+    }, [orderedEvents, subEvents, isSearching, trimmedQuery])
 
-        if (query.trim() === '') {
-            setIsSearching(false)
-            setSearchResults([])
-        } else {
-            setIsSearching(true)
-            const needle = query.toLowerCase()
-            const matchingParents = new Set(
-                subEvents
-                    .filter((sub) => (sub.name || '').toLowerCase().includes(needle))
-                    .map((sub) => sub.parent_event_id)
-            )
-            const results = events.filter((event) =>
-                (event.name || '').toLowerCase().includes(needle) || matchingParents.has(event.id)
-            )
-            setSearchResults(results)
-        }
-    }
+    const spotlightEvents = useMemo(() => {
+        if (isSearching) return filteredEvents.slice(0, 3)
+        return getSpotlightEvents(orderedEvents, specialEvents)
+    }, [isSearching, filteredEvents, orderedEvents, specialEvents])
 
+    const showEmptyWave = !loading && filteredEvents.length === 0
 
-    const openModal = (event) => {
-        console.log('Modal opened for event:', event)
-        setSelectedEvent(event)
-        setIsModalOpen(true)
-    }
-
-
-    const closeModal = () => {
-        setIsModalOpen(false)
-        setSelectedEvent(null)
-    }
     return (
-        <div className={styles.mainContainer}>
+        <div className={styles.page}>
             <Head>
-                <title>Events - Anwesha 2027</title>
-                <meta name="description" content="Events-Anwesha 2027" />
-                <link rel="icon" href="./logo_no_bg.svg" />
+                <title>{PAGE_TITLE}</title>
+                <meta name="description" content={PAGE_DESCRIPTION} />
+                <link rel="canonical" href={PAGE_URL} key="canonical" />
+                <meta property="og:type" content="website" key="og:type" />
+                <meta property="og:url" content={PAGE_URL} key="og:url" />
+                <meta property="og:title" content={PAGE_TITLE} key="og:title" />
+                <meta
+                    property="og:description"
+                    content={PAGE_DESCRIPTION}
+                    key="og:description"
+                />
+                <meta name="twitter:card" content="summary_large_image" key="twitter:card" />
+                <meta name="twitter:title" content={PAGE_TITLE} key="twitter:title" />
+                <meta
+                    name="twitter:description"
+                    content={PAGE_DESCRIPTION}
+                    key="twitter:description"
+                />
+                <link rel="icon" href="/logo_no_bg.svg" />
+                <link rel="preconnect" href="https://fonts.googleapis.com" />
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+                <link
+                    href="https://fonts.googleapis.com/css2?family=Italiana&display=swap"
+                    rel="stylesheet"
+                />
             </Head>
 
-            <div className={styles.container}>
-                <div className={styles.titleBox}>
-                    <div className={styles.titleText}>COMING SOON...</div>
-                </div>
-                {loading ? (
-                    <Loader label="Loading events…" fullPage />
-                ) : events.length === 0 ? (
-                    <div style={{ color: 'white', fontSize: '24px', textAlign: 'center', width: '100%', margin: '40px 0' }}>
-                        {/* ADD SOMETHING */}
-                    </div>
-                ) : (
-                    <>
-                        <div className={`${styles.searchContainer}`}>
-                            <div className={`${styles.searchbox}`}>
-                                <input
-                                    className={styles.searchbar}
-                                    type="text"
-                                    placeholder="Search Events"
-                                    value={searchQuery}
-                                    onChange={handleSearch}
-                                />
-                                <img src="/events/search_icon.svg" alt="" />
-                            </div>
-                        </div>
+            <div className={showEmptyWave ? styles.emptyWaveWrap : undefined}>
+                {/* Section 1: Golden Wave Spotlight Hero — EXPLORE THE EVENTS, Search & 3 Featured Cards */}
+                <EventsHero
+                    searchQuery={searchQuery}
+                    onSearchChange={setSearchQuery}
+                    spotlightEvents={spotlightEvents}
+                    isSearching={isSearching}
+                    loading={loading}
+                    hasResults={filteredEvents.length > 0}
+                />
 
-                        {/* Featured Events Section - Below Search Bar on First Page */}
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%' }}>
-                            {isSearching && searchResults.length === 0 && (
-                                <div style={{ color: 'white', fontSize: '24px', textAlign: 'center', width: '100%', marginBottom: '5px', marginTop: '20px' }}>
-                                    No events found
-                                </div>
-                            )}
-                            <div className={styles.featuredEventsSection}>
-                                {isSearching && searchResults.length > 0 ? (
-                                    // Show search results
-                                    searchResults.slice(0, 3).map((item, idx) => (
-                                        <div key={idx} className={styles.featuredCard} style={{ filter: 'grayscale(100%)' }}>
-                                            <Card
-                                                onClick={() => window.open(`/events/${item.id || item._id}`, '_blank')}
-                                                event={item}
-                                                closeHandler={closeModal}
-                                            />
-                                        </div>
-                                    ))
-                                ) : (
-                                    // Default 3 featured cards (shown when not searching OR when no results)
-                                    <>
-                                        {specialEvents.slice(0, 3).map((item, idx) => (
-                                            <div key={idx} className={styles.featuredCard} style={{ filter: 'grayscale(100%)' }}>
-                                                <Card
-                                                    onClick={() => window.open(`/events/${item.id || item._id}`, '_blank')}
-                                                    event={item}
-                                                    closeHandler={closeModal}
-                                                />
-                                            </div>
-                                        ))}
-                                    </>
-                                )}
-                                <div className={styles.hero_button}>
-                                    <button
-                                        className={styles.sexy_button}
-                                        onClick={() => window.open('/Anwesha_26_EVENTS_RULEBOOK.pdf', '_blank')}
-                                    >
-                                        Rulebook
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-
-                        <div className={styles.eventsPanel}>
-                            <div className={styles.eventsPanelTitle}>EVENTS</div>
-                            <div className={styles.cardContainer}>
-                                {events.map((item, idx) => (
-                                    <Card
-                                        onClick={() => window.open(`/events/${item.id || item._id}`, '_blank')}
-                                        key={idx}
-                                        event={item}
-                                        closeHandler={closeModal}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    </>
-                )}
-                {isModalOpen && (
-                    <Modal
-                        title={(selectedEvent?.name || '').split('#')[0]}
-                        body={selectedEvent}
-                        closeHandler={closeModal}
-                    />
-                )}
+                {/* Section 2: Full Events Grid with Figma Ratios & Glowing Golden Row Lines */}
+                <EventsGrid
+                    events={filteredEvents}
+                    loading={loading}
+                    error={error}
+                    isSearching={isSearching}
+                    searchQuery={searchQuery}
+                    onResetSearch={() => setSearchQuery('')}
+                    onRetry={loadEvents}
+                />
             </div>
 
-            {/* Sponsors */}
-            <section className={styles.sponsors}>
-                <div className={styles.sponsors_title}>
-                    <h2 className={dmSerif.className}>Our Proud Sponsors</h2>
-                    <h3>Strengthening the Vision Together</h3>
-                </div>
-                <div className={styles.sponsors_images_slider}>
-                    <SponsorsSlider images={sponsorImages} />
-                </div>
-            </section>
+            {/* Sponsors Band */}
+            <SponsorsStrip />
         </div>
     )
 }
+
 export default Events
+
+export async function getServerSideProps({ req, res }) {
+    if (isPageChange(req)) return { props: {} }
+    try {
+        const events = await getPublishedEvents()
+        cacheFor(res, 60)
+        return { props: { initialEvents: JSON.parse(JSON.stringify(events)) } }
+    } catch (error) {
+        console.error('Events page without the backend:', error.message)
+        return { props: {} }
+    }
+}

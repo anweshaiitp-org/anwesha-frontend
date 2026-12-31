@@ -1,5 +1,7 @@
 // src/pages/register/Step5Success.jsx
 import React from 'react'
+import { FiAlertTriangle } from 'react-icons/fi'
+import { FaGlassCheers } from 'react-icons/fa'
 import { useAuthUser } from '../../../lib/multicity/context/AuthUserContext'
 
 import { CheckCircle2 } from 'lucide-react'
@@ -52,7 +54,7 @@ export default function Step5Success({ anweshaId }) {
                         fontStyle: 'italic',
                     }}
                 >
-                    ⚠️ Please save this ID for future reference.
+                    <FiAlertTriangle aria-hidden="true" style={{ display: 'inline', verticalAlign: '-0.15em' }} /> Please save this ID for future reference.
                 </p>
 
                 {/* Success Message */}
@@ -70,7 +72,7 @@ export default function Step5Success({ anweshaId }) {
                     }}
                 >
                     <p style={{ color: '#15803d' }}>
-                        🎉{' '}
+                        <FaGlassCheers aria-hidden="true" style={{ display: 'inline', verticalAlign: '-0.15em' }} />{' '}
                         <span style={{ fontWeight: '600' }}>
                             Registration Complete!
                         </span>{' '}

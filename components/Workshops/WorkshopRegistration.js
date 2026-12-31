@@ -5,9 +5,10 @@ import { MEETING_PENDING_NOTE, YEAR_OPTIONS, modeLabel, workshopDates } from '..
 import OrderBreakdown from '../Fest/OrderBreakdown'
 import { Alert, Button, ButtonLink, Checkbox, Input, Select, Spinner, cx } from '../Fest/ui'
 import { ReviewLink } from '../ExternalPayment/ReviewNotice'
+import { MarbleButton } from '../Home/shared/HomePrimitives'
 import ModePicker from './ModePicker'
 import { EduVitaeLogoLink } from './WorkshopsHero'
-import { BODY_FONT, EDUVITAE_NAME, SUBTITLE_FONT, SectionTitle, ornateButtonClass, panelClass } from './theme'
+import { BODY_FONT, EDUVITAE_NAME, SUBTITLE_FONT, SectionTitle, panelClass } from './theme'
 
 const submitLabel = ({ isAuth, total }) => {
     if (!isAuth) return 'Log in to register'
@@ -269,18 +270,10 @@ function Summary({ registration }) {
                 </p>
             )}
 
-            {/* Ornate gold button from the home page. It resets its own margins, so spacing lives on the wrapper. */}
             <div className="mt-6 flex justify-center">
-                <button
-                    type="submit"
-                    disabled={disabled || submitting}
-                    aria-busy={submitting || undefined}
-                    className={ornateButtonClass('gap-2 disabled:cursor-not-allowed disabled:opacity-50')}
-                    style={{ fontSize: 20 }}
-                >
-                    {submitting && <Spinner />}
+                <MarbleButton type="submit" size="lg" disabled={disabled || submitting}>
                     {submitting ? (total > 0 ? 'Starting payment…' : 'Registering…') : submitLabel({ isAuth, total })}
-                </button>
+                </MarbleButton>
             </div>
 
             <div className="mt-3 empty:hidden">
@@ -297,7 +290,7 @@ function MobileBar({ registration, hidden }) {
     if (hidden || selections.length === 0) return null
     const onContinue = () => (isAuth ? scrollToId('register') : goToLogin())
     return (
-        <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-[rgba(231,193,101,0.3)] bg-[#1c1023]/95 px-4 py-3 shadow-[0_-12px_30px_rgba(0,0,0,0.5)] backdrop-blur-md lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-[rgba(45,212,191,0.3)] bg-[#04181d]/95 px-4 py-3 shadow-[0_-12px_30px_rgba(0,0,0,0.5)] backdrop-blur-md lg:hidden">
             <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
                 <div className="min-w-0">
                     <p className="truncate text-xs text-[#c3b5cd]">

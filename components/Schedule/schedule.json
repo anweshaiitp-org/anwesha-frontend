@@ -1,0 +1,216 @@
+{
+    "final": false,
+    "days": [
+        {
+            "day": 1,
+            "date": "2027-02-05",
+            "published": false,
+            "events": [
+                {
+                    "title": "Animecon",
+                    "category": "Anime related events",
+                    "start": "09:00",
+                    "end": "",
+                    "venue": "SAC"
+                },
+                {
+                    "title": "Imagination Station",
+                    "category": "Speaking arts competition",
+                    "start": "09:00",
+                    "end": "10:30",
+                    "venue": "CLH / Block 9"
+                },
+                {
+                    "title": "Maidan-e-Jung",
+                    "category": "Street play",
+                    "start": "10:00",
+                    "end": "13:00",
+                    "venue": "Volleyball Court"
+                },
+                {
+                    "title": "Parakh",
+                    "category": "Quiz competition",
+                    "start": "10:00",
+                    "end": "17:00",
+                    "venue": "CLH"
+                },
+                {
+                    "title": "Heelturn",
+                    "eventName": "Heelturn(solo-duet and group)",
+                    "category": "Solo, duet and group dance",
+                    "start": "10:30",
+                    "end": "17:00",
+                    "venue": "Gymkhana / Basketball Court"
+                },
+                {
+                    "title": "Syngphony",
+                    "category": "Solo singing",
+                    "start": "10:30",
+                    "end": "17:00",
+                    "venue": "Gymkhana"
+                },
+                {
+                    "title": "Mr & Ms Anwesha",
+                    "eventName": "Mr-Ms Anwesha",
+                    "category": "Title event",
+                    "start": "14:00",
+                    "end": "18:00",
+                    "venue": "Block 9"
+                },
+                {
+                    "title": "Darpan",
+                    "category": "Wall painting",
+                    "start": "",
+                    "end": "",
+                    "venue": ""
+                },
+                {
+                    "title": "Mixology",
+                    "category": "Mocktail making",
+                    "start": "",
+                    "end": "",
+                    "venue": ""
+                }
+            ]
+        },
+        {
+            "day": 2,
+            "date": "2027-02-06",
+            "published": false,
+            "events": [
+                {
+                    "title": "Imagination Station",
+                    "category": "Speaking arts competition",
+                    "start": "09:00",
+                    "end": "11:00",
+                    "venue": "CLH / Block 9"
+                },
+                {
+                    "title": "Satanz Tantrum",
+                    "category": "Band competition",
+                    "start": "09:00",
+                    "end": "16:00",
+                    "venue": ""
+                },
+                {
+                    "title": "Ekal",
+                    "category": "Mono act",
+                    "start": "09:00",
+                    "end": "",
+                    "venue": "Senate"
+                },
+                {
+                    "title": "Step Up",
+                    "category": "Street battle",
+                    "start": "09:00",
+                    "end": "",
+                    "venue": "Basketball Court"
+                },
+                {
+                    "title": "Bespoke",
+                    "category": "Poetry competition",
+                    "start": "10:00",
+                    "end": "12:00",
+                    "venue": "CLH / Block 9"
+                },
+                {
+                    "title": "Parakh",
+                    "category": "Quiz competition",
+                    "start": "10:00",
+                    "end": "17:00",
+                    "venue": "CLH"
+                },
+                {
+                    "title": "Animecon",
+                    "category": "Anime related events",
+                    "start": "12:00",
+                    "end": "",
+                    "venue": "SAC"
+                },
+                {
+                    "title": "Comedy Crunch",
+                    "category": "Standup comedy",
+                    "start": "14:00",
+                    "end": "17:00",
+                    "venue": "CLH"
+                },
+                {
+                    "title": "Escape Room",
+                    "category": "Puzzle game",
+                    "start": "14:00",
+                    "end": "17:00",
+                    "venue": "NSS Room"
+                },
+                {
+                    "title": "Verve",
+                    "category": "Fashion show",
+                    "start": "17:00",
+                    "end": "20:00",
+                    "venue": "Main Stage"
+                }
+            ]
+        },
+        {
+            "day": 3,
+            "date": "2027-02-07",
+            "published": false,
+            "events": [
+                {
+                    "title": "Silent Expo",
+                    "category": "Mime",
+                    "start": "09:00",
+                    "end": "",
+                    "venue": ""
+                },
+                {
+                    "title": "Parakh",
+                    "category": "Quiz competition",
+                    "start": "10:00",
+                    "end": "17:00",
+                    "venue": "CLH"
+                },
+                {
+                    "title": "Kalapravah",
+                    "category": "Talent competition",
+                    "start": "12:00",
+                    "end": "16:00",
+                    "venue": "CLH"
+                }
+            ]
+        }
+    ],
+    "dayNotFixed": [
+        {
+            "title": "arTEEst",
+            "category": "T-shirt painting",
+            "poster": "/events/latest/arteest.png"
+        },
+        {
+            "title": "Cook Off",
+            "category": "Cooking competition",
+            "poster": "/events/latest/cook-off.png"
+        }
+    ],
+    "online": [
+        {
+            "title": "Chronoshift",
+            "club": "E-Cell",
+            "poster": ""
+        },
+        {
+            "title": "IncorporARTion",
+            "club": "Vincestroke",
+            "poster": ""
+        },
+        {
+            "title": "ProtoUI",
+            "club": "Moodboard",
+            "poster": "/events/latest/protoui.png"
+        },
+        {
+            "title": "Reelverse",
+            "club": "Syahi and Pixel",
+            "poster": "/events/latest/reelverse.png"
+        }
+    ]
+}

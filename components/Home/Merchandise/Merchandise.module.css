@@ -1,0 +1,273 @@
+.section {
+    position: relative;
+    scroll-margin-top: 70px;
+    width: 100%;
+    background: linear-gradient(180deg, #06060b 0%, #1a0c0c 26%, #2b110d 78%, #160807 100%);
+    color: #ffffff;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* The hero's halftone sun, risen behind the rail */
+.sun {
+    position: absolute;
+    z-index: 0;
+    left: 50%;
+    top: 52%;
+    width: min(60vw, 1080px);
+    aspect-ratio: 1;
+    margin: calc(min(60vw, 1080px) / -2) 0 0 calc(min(60vw, 1080px) / -2);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, rgba(120, 22, 6, 0.42) 27%, transparent 30%) 0 0 / 13px 13px,
+        linear-gradient(180deg, #ee3d1c 0%, #f8701c 46%, #ffb32c 100%);
+    box-shadow: 0 0 130px 20px rgba(246, 104, 28, 0.34);
+    /* Softly melt the lower arc of the sun into the #160807 floor so there is no hard cut at the section seam */
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 54%, transparent 92%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 54%, transparent 92%);
+}
+
+.floor {
+    position: absolute;
+    z-index: 0;
+    inset: auto 0 0;
+    height: 30%;
+    background: linear-gradient(180deg, transparent 0%, #160807 90%);
+}
+
+.inner {
+    position: relative;
+    z-index: 1;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: clamp(40px, 3.8vw, 72px) clamp(24px, 5vw, 88px) clamp(32px, 3vw, 56px);
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(24px, 3vw, 56px);
+}
+
+.heading {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(42px, 5vw, 78px); /* the long word must fit its column */
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: #fff3df;
+}
+
+.lineMask {
+    display: block;
+    clip-path: inset(0 -1em 0 -0.1em); /* hides the rising line, never the last letter */
+    line-height: 1;
+    padding-bottom: 0.08em;
+}
+
+.lineMask > span {
+    display: block;
+}
+
+.copy {
+    grid-area: 2 / 1;
+    align-self: end;
+    max-width: 480px;
+    padding-top: clamp(28px, 3vw, 52px);
+}
+
+.subheading {
+    margin: 0 0 14px;
+    font-family: 'Cinzel', serif;
+    font-size: clamp(19px, 1.6vw, 28px);
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffd9a0;
+    text-transform: uppercase;
+}
+
+.body {
+    margin: 0;
+    font-family: 'Lisu Bosa', 'Cormorant Garamond', serif;
+    font-size: clamp(16px, 1.3vw, 22px);
+    line-height: 1.55;
+    color: #f6e9dc;
+}
+
+.cta {
+    margin-top: clamp(24px, 2.4vw, 40px);
+}
+
+/* ---------- the rail ---------- */
+.rack {
+    position: relative;
+    grid-area: 1 / 2 / 3 / 3;
+    aspect-ratio: 880 / 720;
+    align-self: end;
+    justify-self: end;
+    width: min(100%, 680px);
+    margin-top: clamp(12px, 2vw, 32px);
+}
+
+.rail {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: -3%;
+    width: 100vw;
+    height: clamp(6px, 0.6vw, 10px);
+    border-radius: 99px;
+    background: linear-gradient(180deg, #fff0c4, #d9a544 42%, #6f4712);
+    box-shadow: 0 12px 18px rgba(60, 10, 4, 0.5);
+}
+
+/* Each garment turns about the point where its hook meets the rail. */
+.hang {
+    position: absolute;
+    top: 0;
+    transform-origin: 50% 4px;
+    will-change: transform;
+}
+
+.hanger {
+    position: relative;
+    display: block;
+    margin: -1.6% auto 0;
+    width: 40%;
+    overflow: visible;
+}
+
+.hangLeft {
+    left: -4%;
+    width: 40%;
+    z-index: 1;
+}
+
+.hangRight {
+    right: -3%;
+    width: 39%;
+    z-index: 1;
+}
+
+.hangCenter {
+    left: 25%;
+    width: 50%;
+    z-index: 2;
+}
+
+.tee {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: -8%;
+    filter: drop-shadow(0 26px 22px rgba(50, 8, 4, 0.5));
+}
+
+/* The hoodie file has wide empty margins, so it is scaled up inside its own box. */
+.hoodie {
+    position: relative;
+    container-type: inline-size;
+    width: 134%;
+    margin: -41% 0 0 -18%;
+    aspect-ratio: 408 / 612;
+    filter: drop-shadow(0 34px 26px rgba(50, 8, 4, 0.55));
+}
+
+.hoodieImg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.hoodiePrint {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.hoodieGraphic {
+    position: absolute;
+    left: 35.33%;
+    top: 38.96%;
+    width: 29.32%;
+    height: 23.52%;
+    object-fit: contain;
+}
+
+.hoodieBrand,
+.hoodieEd,
+.hoodieYear {
+    position: absolute;
+    line-height: 1;
+    white-space: nowrap;
+    font-style: italic;
+}
+
+.hoodieBrand {
+    left: 49.4%;
+    top: 61.8%;
+    transform: translateX(-50%);
+    font-family: 'Playfair Display', 'DM Serif Display', serif;
+    font-size: 4.3cqw;
+    font-weight: 700;
+    color: #e23529;
+}
+
+.hoodieEd,
+.hoodieYear {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.3cqw;
+    letter-spacing: 0.12em;
+    color: #121212;
+}
+
+.hoodieEd {
+    left: 59.5%;
+    top: 61.1%;
+}
+
+.hoodieYear {
+    left: 50%;
+    top: 65.4%;
+    transform: translateX(-50%);
+}
+
+@media (max-width: 900px) {
+    .sun {
+        top: 46%;
+        width: min(88vw, 640px);
+        margin: calc(min(88vw, 640px) / -2) 0 0 calc(min(88vw, 640px) / -2);
+    }
+
+    .inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 44px 22px 44px;
+    }
+
+    .heading {
+        text-align: center;
+        font-size: clamp(40px, 12.6vw, 92px);
+    }
+
+    .rack {
+        width: 100%;
+        max-width: 640px;
+        margin-top: 30px;
+        aspect-ratio: 880 / 860;
+    }
+
+    .rail {
+        left: -30vw;
+        width: 160vw;
+    }
+
+    .copy {
+        text-align: center;
+        max-width: 560px;
+        padding-top: 30px;
+    }
+}

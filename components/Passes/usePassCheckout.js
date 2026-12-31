@@ -3,14 +3,19 @@ import { useRouter } from 'next/router'
 import { toast } from 'react-toastify'
 import { AuthContext } from '../authContext'
 import { api, loginUrl } from '../../lib/api'
-import { PASS_TIERS, STAY_VARIANTS, festErrorMessage, isBedGender } from '../../lib/fest'
+import { PASS_TIERS, festErrorMessage, isBedGender } from '../../lib/fest'
 import { payForOrder } from '../../lib/orderPayment'
 import { UNDER_VERIFICATION_CODE, underReviewPaymentId } from '../../lib/externalPayment'
 import { heldEntitlement } from '../../lib/useFestMe'
 import useNow from '../Fest/useNow'
 
-const CATALOG_REFRESH_CODES = ['ROOMS_FULL', 'ROOMS_BUSY', 'PASSES_CLOSED', 'ACCOMMODATION_CLOSED']
+const CATALOG_REFRESH_CODES = ['ROOMS_FULL', 'ROOMS_BUSY', 'PASSES_CLOSED', 'ACCOMMODATION_CLOSED', 'TICKET_CHANGED']
 const ME_REFRESH_CODES = ['PASS_EXISTS', 'ACCOMMODATION_EXISTS', 'CHECKOUT_IN_PROGRESS', 'ACCOMMODATION_NEEDS_PASS', 'ORDER_EXPIRED', UNDER_VERIFICATION_CODE]
+
+const GENDER_ERROR = {
+    code: 'GENDER_REQUIRED',
+    message: 'Beds are separate for men and women. Set your gender to Male or Female in your profile, then come back to pay.',
+}
 
 const pickQuery = (value, allowed) => {
     const candidate = Array.isArray(value) ? value[0] : value
@@ -21,19 +26,19 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
     const router = useRouter()
     const auth = useContext(AuthContext)
     const [tier, setTier] = useState('')
-    const [variant, setVariant] = useState('')
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState(null)
-    const [aadharOpen, setAadharOpen] = useState(false)
+    const [groupError, setGroupError] = useState(null)
     const [confirmed, setConfirmed] = useState(null)
-    const [payingId, setPayingId] = useState('')
-    const [cancellingId, setCancellingId] = useState('')
+    const [openingIdUpload, setOpeningIdUpload] = useState(false)
     const prefilled = useRef(false)
 
-    const { passes, stayVariants: variants, refresh: refreshCatalog, requireAadhar } = fest
+    const { passes, stayVariants: variants, refresh: refreshCatalog, pack, withStay } = fest
     const heldPass = heldEntitlement(me?.entitlement?.pass)
     const heldStay = heldEntitlement(me?.entitlement?.accommodation)
     const bedGender = isBedGender(me?.profile?.gender) ? me.profile.gender : null
+    // IDs are uploaded after the payment
+    const idPending = Boolean(heldPass) && ['REQUESTED', 'REJECTED'].includes(me?.profile?.id_card_status)
     const genderMissing = Boolean(me) && !bedGender
 
     const orders = me?.orders || []
@@ -42,10 +47,16 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
     const now = useNow(1000, Boolean(openOrder) && !openOrder.payment_review_id)
     const liveOpenOrder = openOrder && (openOrder.payment_review_id || Date.parse(openOrder.hold_expires_at || '') > now) ? openOrder : null
 
-    const selectedPass = passes.find((pass) => pass.tier === tier) || null
-    const selectedStay = variants.find((entry) => entry.variant === variant) || null
-    const activeTier = selectedPass ? tier : ''
-    const activeVariant = selectedStay ? variant : ''
+    // With one pass on sale there is nothing to choose, so it is picked already
+    const selectedPass = heldPass || confirmed ? null : passes.find((pass) => pass.tier === tier) || passes[0] || null
+    // While accommodation is on, it always goes with the pass. Someone who only holds a pass can still add it
+    const selectedStay = (selectedPass || heldPass) && !heldStay && !confirmed ? variants[0] || null : null
+    const activeTier = selectedPass?.tier || ''
+    const activeVariant = selectedStay?.variant || ''
+    const packageOpen = passes.length > 0 && (!withStay || variants.length > 0)
+    // Whoever booked a bed with an event pays for the pass alone
+    const passOnly = !withStay || Boolean(heldStay)
+    const packagePrice = !packageOpen ? null : heldStay ? Number(passes[0].price || 0) : pack ? pack.price : Number(passes[0].price || 0) + Number(variants[0]?.price || 0)
     const stayUnlocked = Boolean(activeTier) || Boolean(heldPass)
     const estimate = Number(selectedPass?.price || 0) + Number(selectedStay?.price || 0)
     const canPurchase = passes.length > 0 || (Boolean(heldPass) && variants.length > 0)
@@ -54,14 +65,8 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
         if (!router.isReady || prefilled.current) return
         prefilled.current = true
         const queryTier = pickQuery(router.query.tier, PASS_TIERS)
-        const queryStay = pickQuery(router.query.stay, STAY_VARIANTS)
         if (queryTier) setTier(queryTier)
-        if (queryStay) setVariant(queryStay)
-    }, [router.isReady, router.query.tier, router.query.stay])
-
-    useEffect(() => {
-        if (!fest.loading && !stayUnlocked && variant) setVariant('')
-    }, [fest.loading, stayUnlocked, variant])
+    }, [router.isReady, router.query.tier])
 
     useEffect(() => {
         if (heldPass && tier) setTier('')
@@ -70,7 +75,6 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
     const callbackPath = () => {
         const params = new URLSearchParams()
         if (activeTier) params.set('tier', activeTier)
-        if (activeVariant) params.set('stay', activeVariant)
         const search = params.toString()
         return `${basePath}${search ? `?${search}` : ''}#passes`
     }
@@ -80,30 +84,25 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
         return Boolean(bedGender) && Number(entry.available?.[bedGender] || 0) <= 0
     }
 
-    const handleError = (result) => {
+    const handleError = (result, group = false) => {
         if (result.status === 401) {
-            router.push(loginUrl(callbackPath()))
-            return
-        }
-        if (result.code === 'AADHAR_REQUIRED') {
-            setAadharOpen(true)
+            router.push(loginUrl(group ? `${basePath}#group` : callbackPath()))
             return
         }
         if (CATALOG_REFRESH_CODES.includes(result.code)) refreshCatalog()
         if (ME_REFRESH_CODES.includes(result.code)) reloadMe()
-        setError({ code: result.code, message: festErrorMessage(result), reviewPaymentId: underReviewPaymentId(result) })
+        const show = group ? setGroupError : setError
+        show({ code: result.code, message: festErrorMessage(result), reviewPaymentId: underReviewPaymentId(result) })
     }
 
-    const submitCheckout = async () => {
+    const submitCheckout = async (path, body, group = false) => {
         setSubmitting(true)
         setError(null)
-        const result = await api.post('/fest/checkout', {
-            pass_tier: activeTier || undefined,
-            accommodation_variant: activeVariant || undefined,
-        })
+        setGroupError(null)
+        const result = await api.post(path, body)
         if (!result.ok) {
             setSubmitting(false)
-            handleError(result)
+            handleError(result, group)
             return
         }
 
@@ -112,7 +111,6 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
             setSubmitting(false)
             setConfirmed(order)
             setTier('')
-            setVariant('')
             reloadMe()
             refreshCatalog()
             return
@@ -122,7 +120,16 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
         reloadMe()
         const payment = await payForOrder(order.order_id)
         setSubmitting(false)
-        if (!payment.ok) handleError(payment)
+        if (!payment.ok) handleError(payment, group)
+    }
+
+    /** One payment for the signed-in person and these teammates. The backend works out the price. */
+    const checkoutGroup = (teammates) => {
+        if (withStay && genderMissing) {
+            setGroupError(GENDER_ERROR)
+            return undefined
+        }
+        return submitCheckout('/fest/group/checkout', { teammates, accommodation: withStay }, true)
     }
 
     const handleCheckout = async () => {
@@ -131,44 +138,32 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
             router.push(loginUrl(callbackPath()))
             return
         }
-        if (!activeTier && !activeVariant) {
-            setError({ message: 'Choose a pass or a stay to continue.' })
+        if (passOnly ? !activeTier : !activeVariant) {
+            setError({ message: 'Registration is not open right now. Please try again later.' })
             return
         }
-        if (requireAadhar && me?.profile && !me.profile.aadhar_uploaded) {
-            setAadharOpen(true)
+        if (!passOnly && genderMissing) {
+            setError(GENDER_ERROR)
             return
         }
-        await submitCheckout()
+        await submitCheckout('/fest/checkout', { pass_tier: activeTier || undefined, accommodation_variant: activeVariant || undefined })
     }
 
-    const handleAadharUploaded = () => {
-        setAadharOpen(false)
-        toast.success('Aadhaar uploaded. Continuing to checkout…')
-        reloadMe()
-        submitCheckout()
-    }
-
-    const payOpenOrder = async (order) => {
-        setError(null)
-        setPayingId(order.order_id)
-        const payment = await payForOrder(order.order_id)
-        setPayingId('')
-        if (!payment.ok) handleError(payment)
-    }
-
-    const cancelOpenOrder = async (order) => {
-        setError(null)
-        setCancellingId(order.order_id)
-        const result = await api.post(`/fest/orders/${encodeURIComponent(order.order_id)}/cancel`)
-        setCancellingId('')
-        if (!result.ok) {
-            handleError(result)
+    // The college ID page needs a personal link, and the server decides who may upload now
+    const uploadCollegeId = async () => {
+        setOpeningIdUpload(true)
+        const result = await api.get('/users/id-card/link')
+        if (result.ok && result.data?.can_submit && result.data.link) {
+            await router.push(result.data.link)
             return
         }
-        toast.success('Checkout cancelled.')
-        reloadMe()
-        refreshCatalog()
+        setOpeningIdUpload(false)
+        setError({
+            code: result.ok ? 'COLLEGE_ID_BLOCKED' : 'COLLEGE_ID_REQUIRED',
+            message: result.ok
+                ? 'College ID upload is not open for your account yet. Contact us and we will open it for you.'
+                : result.message || 'Could not open the upload page. Please try again.',
+        })
     }
 
     return {
@@ -176,33 +171,33 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
         tier: activeTier,
         setTier,
         variant: activeVariant,
-        setVariant,
         submitting,
         error,
-        aadharOpen,
-        closeAadhar: () => setAadharOpen(false),
+        groupError,
         confirmed,
-        payingId,
-        cancellingId,
         heldPass,
         heldStay,
         bedGender,
         genderMissing,
+        idPending,
+        pack,
+        withStay,
         passes,
         variants,
         liveOpenOrder,
         processingOrder,
-        now,
         stayUnlocked,
         selectedPass,
         selectedStay,
         estimate,
+        packageOpen,
+        packagePrice,
         canPurchase,
+        openingIdUpload,
+        uploadCollegeId,
         checkoutDisabled: Boolean(auth?.isAuth) && ((!activeTier && !activeVariant) || meLoading),
         stayDisabled,
         handleCheckout,
-        handleAadharUploaded,
-        payOpenOrder,
-        cancelOpenOrder,
+        checkoutGroup,
     }
 }

@@ -1,5 +1,6 @@
 // src/pages/register/Step4Preview.jsx
 import React, { useState } from 'react'
+import { FiCheckCircle } from 'react-icons/fi'
 import { useAuthUser } from '../../../lib/multicity/context/AuthUserContext'
 import toast from 'react-hot-toast'
 import { ClipboardList } from 'lucide-react'
@@ -218,7 +219,7 @@ export default function Step4Preview({ formData = {}, next }) {
                     }}
                 >
                     <ButtonLoader loading={submitting} label="Registering">
-                        ✅ Submit & Register
+                        <FiCheckCircle aria-hidden="true" style={{ display: 'inline', verticalAlign: '-0.15em' }} /> Submit & Register
                     </ButtonLoader>
                 </button>
             </div>

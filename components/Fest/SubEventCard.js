@@ -47,7 +47,7 @@ export default function SubEventCard({ event, registering, disabled, onRegister 
                 {event.require_aadhar && (
                     <li className="flex items-center gap-2">
                         <ShieldCheck size={15} aria-hidden="true" />
-                        Aadhaar card required
+                        Aadhaar card and college ID required
                     </li>
                 )}
             </ul>

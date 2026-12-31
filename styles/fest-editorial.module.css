@@ -1,0 +1,269 @@
+/* Scoped Cream Editorial Theme matching AuthShell / forgot-password */
+
+.portalPage {
+    --ink: #14102b;
+    --ink-soft: rgba(20, 16, 43, 0.72);
+    --night: #0b0912;
+    --cream: #ffe9cf;
+    --gold: #ffa31a;
+
+    min-height: calc(100svh - 70px);
+    margin-top: 70px;
+    padding: clamp(28px, 4vw, 52px) clamp(14px, 3.5vw, 32px) clamp(56px, 6vw, 80px);
+    background:
+        radial-gradient(ellipse 60% 45% at 22% 14%, rgba(255, 122, 28, 0.16) 0%, transparent 68%),
+        radial-gradient(ellipse 50% 40% at 84% 82%, rgba(176, 13, 61, 0.12) 0%, transparent 70%),
+        var(--night);
+    font-family: 'Poppins', sans-serif;
+    color: var(--cream);
+}
+
+.portalContainer {
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.portalCard {
+    position: relative;
+    padding: clamp(22px, 3.5vw, 38px) clamp(16px, 3.2vw, 36px);
+    border-radius: 20px;
+    background: var(--cream);
+    color: var(--ink);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+    clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 34px, 100% 100%, 0 100%);
+}
+
+/* The cut corner would also cut off a popup opened inside the card */
+.portalCard:has([role='dialog']) {
+    clip-path: none;
+}
+
+.portalCard::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(225deg, transparent 50%, var(--gold) 50%);
+    border-bottom-left-radius: 6px;
+    pointer-events: none;
+}
+
+.leftSteps {
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(255, 233, 207, 0.06);
+    border: 1px solid rgba(255, 233, 207, 0.16);
+    pointer-events: auto;
+}
+
+.leftStepsTitle {
+    margin: 0 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffa31a;
+}
+
+.leftStepsList {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.leftStepsItem {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 12.5px;
+    line-height: 1.48;
+    color: rgba(255, 233, 207, 0.86);
+}
+
+.leftStepNum {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: rgba(255, 163, 26, 0.16);
+    border: 1px solid rgba(255, 163, 26, 0.45);
+    color: #ffa31a;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ---------- Scoped overrides for Fest/ui & Fest/festive inside #ffe9cf cream ---------- */
+
+.creamScope {
+    --panel: rgba(255, 255, 255, 0.78);
+    color: #14102b;
+    font-family: 'Poppins', sans-serif;
+}
+
+.creamScope :is(h1, h2, h3, h4) {
+    color: #14102b !important;
+}
+
+.creamScope :is(section, div)[class*='bg-[color:var(--panel'] {
+    background: rgba(255, 255, 255, 0.78) !important;
+    border-color: rgba(20, 16, 43, 0.14) !important;
+    box-shadow: 0 12px 32px rgba(20, 16, 43, 0.08) !important;
+    color: #14102b !important;
+}
+
+.creamScope :is(section, div)[class*='bg-[linear-gradient(160deg,rgba(36,21,48'] {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border-color: rgba(20, 16, 43, 0.15) !important;
+    box-shadow: 0 14px 36px rgba(20, 16, 43, 0.1) !important;
+    color: #14102b !important;
+}
+
+.creamScope [class*='bg-[#1c1023]'] {
+    background-color: rgba(255, 255, 255, 0.76) !important;
+    border-color: rgba(20, 16, 43, 0.14) !important;
+}
+
+.creamScope [class*='bg-white/[0.03]'],
+.creamScope [class*='bg-white/5'] {
+    background-color: rgba(20, 16, 43, 0.04) !important;
+    border-color: rgba(20, 16, 43, 0.12) !important;
+}
+
+.creamScope [class*='border-white/10'],
+.creamScope [class*='border-white/15'] {
+    border-color: rgba(20, 16, 43, 0.14) !important;
+}
+
+.creamScope :is(div, li, thead)[class*='bg-[#241530]'] {
+    background-color: rgba(255, 255, 255, 0.62) !important;
+}
+
+/* Popups sit on a dark backdrop, so the see-through panel colour would look grey */
+.creamScope div[role='dialog'][class*='bg-[color:var(--panel'] {
+    background: #fff8ee !important;
+}
+
+/* Text color normalization onto high-contrast ink */
+.creamScope [class*='text-[#f3ecf7]'],
+.creamScope [class*='text-[#f7f0fa]'],
+.creamScope [class*='text-[#e9ddf0]'] {
+    color: #14102b !important;
+}
+
+.creamScope [class*='text-[#c3b5cd]'],
+.creamScope [class*='text-[#a998b5]'],
+.creamScope [class*='text-[#9c8aa8]'],
+.creamScope [class*='text-[#8d7c98]'] {
+    color: rgba(20, 16, 43, 0.72) !important;
+}
+
+.creamScope [class*='text-[#e7c165]'] {
+    color: #b86800 !important;
+}
+
+/* Gold gradient price text -> rich amber-ink contrast */
+.creamScope [class*='bg-[linear-gradient(180deg,#F8EFA6'] {
+    background: linear-gradient(180deg, #b86800 0%, #8f4e00 100%) !important;
+    -webkit-background-clip: text !important;
+    background-clip: text !important;
+}
+
+/* Primary & secondary buttons */
+.creamScope :is(button, a)[class*='bg-[#e7c165]'] {
+    background-color: #ffa31a !important;
+    color: #14102b !important;
+    font-weight: 700 !important;
+    box-shadow: 0 8px 20px rgba(255, 163, 26, 0.28) !important;
+}
+
+.creamScope :is(button, a)[class*='bg-[#e7c165]']:hover {
+    background-color: #ffb13b !important;
+}
+
+.creamScope :is(button, a)[class*='border-[rgba(212,175,78,0.4)]'] {
+    border-color: rgba(20, 16, 43, 0.28) !important;
+    background-color: rgba(255, 255, 255, 0.72) !important;
+    color: #14102b !important;
+}
+
+.creamScope :is(button, a)[class*='border-[rgba(212,175,78,0.4)]']:hover {
+    background-color: #ffffff !important;
+    border-color: #ffa31a !important;
+}
+
+/* Inputs, Selects, Textareas */
+.creamScope :is(input, select, textarea)[class*='bg-[#241530]'],
+.creamScope :is(input, select, textarea)[class*='bg-white'] {
+    background-color: #ffffff !important;
+    color: #14102b !important;
+    border-color: rgba(20, 16, 43, 0.28) !important;
+    color-scheme: light !important;
+}
+
+.creamScope :is(input, select, textarea)::placeholder {
+    color: rgba(20, 16, 43, 0.45) !important;
+}
+
+.creamScope :is(input, select, textarea):focus {
+    border-color: #ffa31a !important;
+    box-shadow: 0 0 0 3px rgba(255, 163, 26, 0.25) !important;
+}
+
+/* Alerts & status badges */
+.creamScope [class*='bg-amber-500/10'],
+.creamScope [class*='bg-amber-500/15'] {
+    background-color: #fff6e0 !important;
+    color: #7c4a00 !important;
+    border-color: rgba(217, 119, 6, 0.35) !important;
+}
+
+.creamScope [class*='bg-red-500/10'],
+.creamScope [class*='bg-red-500/15'] {
+    background-color: #fde8ec !important;
+    color: #8f102c !important;
+    border-color: rgba(176, 13, 61, 0.32) !important;
+}
+
+.creamScope [class*='bg-emerald-500/10'],
+.creamScope [class*='bg-emerald-500/15'] {
+    background-color: #e6f7ee !important;
+    color: #0e5a36 !important;
+    border-color: rgba(16, 140, 86, 0.32) !important;
+}
+
+.creamScope [class*='bg-sky-500/10'],
+.creamScope [class*='bg-sky-500/15'] {
+    background-color: #e8f2fc !important;
+    color: #0f4c81 !important;
+    border-color: rgba(21, 101, 192, 0.32) !important;
+}
+
+.creamScope [class*='text-amber-300'],
+.creamScope [class*='text-amber-200'] {
+    color: #9a5b00 !important;
+}
+
+.creamScope [class*='text-red-300'],
+.creamScope [class*='text-red-200'],
+.creamScope [class*='text-red-50'] {
+    color: #8f102c !important;
+}
+
+.creamScope [class*='text-emerald-300'],
+.creamScope [class*='text-emerald-200'],
+.creamScope [class*='text-emerald-100'] {
+    color: #0e5a36 !important;
+}
+
+.creamScope [class*='text-sky-200'] {
+    color: #0f4c81 !important;
+}

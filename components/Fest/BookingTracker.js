@@ -85,7 +85,7 @@ const headline = (order, polling) => {
     if (workshopCopy) return workshopCopy
     if (order.status === 'PAID' && order.fulfillment_state === 'DONE') {
         return order.channel === 'WEBSITE'
-            ? { title: 'Your pass is confirmed', tone: 'success', text: 'It is now in your profile. Show the QR from your profile at the gate.' }
+            ? { title: 'Your pass is confirmed', tone: 'success', text: 'Your ticket with the gate QR will show in your profile once your ID is verified and tickets are released. We will also email it to you.' }
             : { title: 'Registration confirmed', tone: 'success', text: 'Every member now has an account, their pass, and an email with their login details.' }
     }
     if (order.status === 'PAID' && order.fulfillment_state === 'FAILED') {
@@ -182,7 +182,7 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
         : {
               home: portalHref || '/profile',
               homeLabel: isPortal ? 'Back to leader portal' : 'View my pass',
-              retry: portalHref || '/anweshapass#passes',
+              retry: portalHref || '/profile',
               browse: '/events',
               browseLabel: 'Explore events',
           }

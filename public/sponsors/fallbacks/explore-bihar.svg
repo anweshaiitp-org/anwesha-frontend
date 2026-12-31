@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" rx="24" fill="#FFF9F0"/>
+  <circle cx="120" cy="94" r="46" fill="#D97706" opacity="0.14"/>
+  <path d="M120 58c-16 0-28 12-28 28 0 20 28 46 28 46s28-26 28-46c0-16-12-28-28-28zm0 38a10 10 0 1 1 0-20 10 10 0 0 1 0 20z" fill="#B45309"/>
+  <text x="120" y="168" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="22" fill="#7C2D12">EXPLORE</text>
+  <text x="120" y="194" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="18" letter-spacing="3" fill="#B45309">BIHAR</text>
+</svg>

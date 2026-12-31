@@ -7,10 +7,12 @@ import PaymentCard from '../../components/ExternalPayment/PaymentCard'
 import ProofForm from '../../components/ExternalPayment/ProofForm'
 import { ClosedPanel, PaidPanel, RejectedPanel, VerificationPanel } from '../../components/ExternalPayment/StatusPanels'
 import useNow from '../../components/Fest/useNow'
-import { ButtonLink, ErrorBlock, Eyebrow, LoadingBlock, PageShell } from '../../components/Fest/ui'
+import { ButtonLink, ErrorBlock, LoadingBlock } from '../../components/Fest/ui'
+import { AuthLayout } from '../../components/UserRegister-Login/AuthShell'
 import { loginUrl } from '../../lib/api'
 import { holdUntil, isBookingLapsed } from '../../lib/externalPayment'
 import useExternalPayment from '../../lib/useExternalPayment'
+import editorialStyles from '../../styles/fest-editorial.module.css'
 
 const HEADINGS = {
     awaiting: {
@@ -27,7 +29,7 @@ const HEADINGS = {
     },
     paid: {
         title: 'Payment confirmed',
-        text: 'Your payment has been verified by the Anwesha team.',
+        text: 'Your payment has been verified by our team.',
     },
     closed: {
         title: 'Payment closed',
@@ -35,20 +37,17 @@ const HEADINGS = {
     },
 }
 
+const STAGE_PROGRESS = {
+    awaiting: 0.38,
+    rejected: 0.3,
+    submitted: 0.72,
+    paid: 1,
+    closed: 0.2,
+}
+
 const scrollToTop = () => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
-}
-
-function PageHeader({ stage }) {
-    const heading = HEADINGS[stage]
-    return (
-        <header className="mb-8 text-center sm:mb-10">
-            <Eyebrow>Anwesha 2027 · Payment</Eyebrow>
-            <h1 className="mt-4 font-display text-3xl leading-tight text-[#f7f0fa] motion-safe:animate-rise-in sm:text-5xl">{heading.title}</h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#c3b5cd] sm:text-base">{heading.text}</p>
-        </header>
-    )
 }
 
 export default function ExternalPaymentPage() {
@@ -81,8 +80,15 @@ export default function ExternalPaymentPage() {
         scrollToTop()
     }
 
+    let heroTitle = 'Payment Portal'
+    let heroSubtitle = 'Loading your payment details…'
+    let progress = 0.2
+
     let content
     if (error?.status === 404) {
+        heroTitle = 'Payment not found'
+        heroSubtitle = 'We could not find this payment on your account.'
+        progress = 0.15
         content = (
             <ErrorBlock
                 title="Payment not found"
@@ -91,35 +97,48 @@ export default function ExternalPaymentPage() {
             />
         )
     } else if (error && error.status !== 401) {
+        heroTitle = 'Could not load payment'
+        heroSubtitle = error.message
+        progress = 0.15
         content = <ErrorBlock title="Could not load this payment" message={error.message} onRetry={retry} />
     } else if (loading || !payment) {
         content = <LoadingBlock label="Loading your payment…" />
     } else {
+        const heading = HEADINGS[stage] || HEADINGS.awaiting
+        heroTitle = heading.title
+        heroSubtitle = heading.text
+        progress = STAGE_PROGRESS[stage] ?? 0.35
         content = (
-            <>
-                <PageHeader stage={stage} />
-                <div className="space-y-6">
-                    {stage === 'paid' && <PaidPanel payment={payment} booking={booking} />}
-                    {stage === 'closed' && <ClosedPanel payment={payment} />}
-                    {stage === 'submitted' && <VerificationPanel payment={payment} held={held} editing={editing} onEdit={() => setEditing(true)} />}
-                    {stage === 'submitted' && editing && (
-                        <ProofForm payment={payment} correcting focusOnMount onSubmitted={handleSubmitted} onCancel={() => setEditing(false)} onStale={reload} />
-                    )}
-                    {stage === 'rejected' && <RejectedPanel payment={payment} />}
-                    {(payable || stage === 'submitted') && <PaymentCard payment={payment} held={held} lapsed={lapsed} payable={payable} />}
-                    {payable && <ProofForm payment={payment} correcting={stage === 'rejected'} onSubmitted={handleSubmitted} onStale={reload} />}
-                </div>
-            </>
+            <div className="space-y-6">
+                {stage === 'paid' && <PaidPanel payment={payment} booking={booking} />}
+                {stage === 'closed' && <ClosedPanel payment={payment} />}
+                {stage === 'submitted' && <VerificationPanel payment={payment} held={held} editing={editing} onEdit={() => setEditing(true)} />}
+                {stage === 'submitted' && editing && (
+                    <ProofForm payment={payment} correcting focusOnMount onSubmitted={handleSubmitted} onCancel={() => setEditing(false)} onStale={reload} />
+                )}
+                {stage === 'rejected' && <RejectedPanel payment={payment} />}
+                {(payable || stage === 'submitted') && <PaymentCard payment={payment} held={held} lapsed={lapsed} payable={payable} />}
+                {payable && <ProofForm payment={payment} correcting={stage === 'rejected'} onSubmitted={handleSubmitted} onStale={reload} />}
+            </div>
         )
     }
 
     return (
         <>
             <Head>
-                <title>Payment | Anwesha 2027</title>
+                <title>Payment | Anwesha</title>
                 <meta name="robots" content="noindex" />
             </Head>
-            <PageShell width="max-w-2xl">{content}</PageShell>
+            <AuthLayout
+                eyebrow="PAYMENT"
+                title={heroTitle}
+                subtitle={heroSubtitle}
+                progress={progress}
+                wide
+                hideCardHeader
+            >
+                <div className={editorialStyles.creamScope}>{content}</div>
+            </AuthLayout>
         </>
     )
 }

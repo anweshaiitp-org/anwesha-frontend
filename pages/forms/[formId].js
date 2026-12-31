@@ -1,704 +1,92 @@
-import React, { useState, useEffect, useContext } from 'react'
-import { useRouter } from 'next/router'
+import { useCallback, useContext, useEffect, useState } from 'react'
 import Head from 'next/head'
-import Link from 'next/link'
-import { toast, ToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
+import { useRouter } from 'next/router'
 import { AuthContext } from '../../components/authContext'
-import FileDropzone from '../../components/Fest/FileDropzone'
-import LeaderGateway from '../../components/Fest/LeaderGateway'
+import RegistrationForm from '../../components/Fest/RegistrationForm'
+import { api, hasValidStoredToken, loginUrl } from '../../lib/api'
 
-const API_BASE = process.env.NEXT_PUBLIC_HOST || '/api/backend'
+const LOADING = { status: 'loading', type: null, form: null, info: null }
 
-export default function CustomFormRegistrationPage() {
+const typeOf = (form) => {
+    if (form.form_type === 'GROUP') return 'group'
+    if (form.form_type === 'CONTINGENT') return form.has_leader ? 'member' : 'leader'
+    return 'event'
+}
+
+const statusOf = (form, info) => {
+    if (form.is_full || info?.spots_left <= 0) return 'full'
+    return form.is_accepting && info?.form.is_open !== false ? 'open' : 'closed'
+}
+
+const failed = (result) => ({ ...LOADING, status: result.status === 404 ? 'missing' : 'failed' })
+
+/** What the page shows for one link. Both requests start together, because most links are for groups and contingents. */
+async function loadForm(formId, signal) {
+    const id = encodeURIComponent(formId)
+    const [details, info] = await Promise.all([
+        api.get(`/forms/${id}`, { auth: false, signal }),
+        api.get(`/fest/forms/${id}/member-info`, { auth: false, signal }),
+    ])
+    if (!details.ok) return failed(details)
+    const form = details.data.form
+    const type = typeOf(form)
+    if (type === 'event') return { status: statusOf(form), type, form, info: null }
+    if (!info.ok) return failed(info)
+    return { status: statusOf(form, info.data), type, form, info: info.data }
+}
+
+const leadsForm = async (formId, signal) => {
+    const me = await api.get('/fest/me', { signal })
+    return Boolean(me.ok && me.data.memberships?.some((entry) => entry.form_id === formId && entry.role === 'LEADER'))
+}
+
+export default function RegistrationFormPage() {
     const router = useRouter()
-    const { formId } = router.query
     const auth = useContext(AuthContext)
-
-    const [formLoading, setFormLoading] = useState(true)
-    const [formData, setFormData] = useState(null)
-    const [loadError, setLoadError] = useState('')
-
-    // Form inputs
-    const [fullName, setFullName] = useState('')
-    const [email, setEmail] = useState('')
-    const [phone, setPhone] = useState('')
-    const [dob, setDob] = useState('')
-    const [collegeIdNumber, setCollegeIdNumber] = useState('')
-    const [collegeName, setCollegeName] = useState('')
-    const [aadharNumber, setAadharNumber] = useState('')
-
-    // Files
-    const [aadharFile, setAadharFile] = useState(null)
-    const [collegeIdFile, setCollegeIdFile] = useState(null)
-
-    // Submission states
-    const [isSubmitting, setIsSubmitting] = useState(false)
-    const [uploadStep, setUploadStep] = useState('')
-    const [submissionSuccess, setSubmissionSuccess] = useState(null)
+    const formId = typeof router.query.formId === 'string' ? router.query.formId : ''
+    const coupon = typeof router.query.coupon === 'string' ? router.query.coupon : ''
+    const portalPath = `/portal/${encodeURIComponent(formId)}${coupon ? `?coupon=${encodeURIComponent(coupon)}` : ''}`
+    const [page, setPage] = useState(LOADING)
+    const [attempt, setAttempt] = useState(0)
+    const { replace } = router
 
     useEffect(() => {
-        if (!router.isReady || !formId) return
-
-        const fetchFormDetails = async () => {
-            setFormLoading(true)
-            setLoadError('')
-            try {
-                const res = await fetch(`${API_BASE}/forms/${encodeURIComponent(formId)}`)
-                const data = await res.json()
-                if (!res.ok || !data.success) {
-                    throw new Error(data.message || 'Custom form not found')
-                }
-                setFormData(data.form)
-                if (data.form.target_college) {
-                    setCollegeName(data.form.target_college)
-                }
-            } catch (err) {
-                setLoadError(err.message || 'Failed to load form details')
-            } finally {
-                setFormLoading(false)
+        if (!formId) return undefined
+        // A slow answer for an earlier link or try must not replace the newer one
+        const request = new AbortController()
+        const load = async () => {
+            setPage(LOADING)
+            const next = await loadForm(formId, request.signal)
+            if (request.signal.aborted) return
+            if (next.type === 'member' && hasValidStoredToken() && (await leadsForm(formId, request.signal))) {
+                if (!request.signal.aborted) replace(portalPath)
+                return
             }
+            if (!request.signal.aborted) setPage(next)
         }
+        load()
+        return () => request.abort()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- the router changes on every render
+    }, [formId, attempt])
 
-        fetchFormDetails()
-    }, [router.isReady, formId])
-
-    // Pre-fill profile details when a logged-in user opens an EVENT form
-    useEffect(() => {
-        const user = auth?.state?.user
-        if (!user) return
-        setFullName((current) => current || user.full_name || user.name || '')
-        setEmail((current) => current || user.email_id || user.email || '')
-        setPhone((current) => current || user.phone_number || user.phone || '')
-        setDob((current) => current || (user.dob ? String(user.dob).slice(0, 10) : ''))
-        setCollegeName((current) => current || user.college_name || user.college || '')
-        setCollegeIdNumber((current) => current || user.college_id_number || '')
-        setAadharNumber((current) => current || user.aadhar_number || '')
-    }, [auth?.state?.user])
-
-    // Direct S3 Upload helper
-    const uploadDocumentToS3 = async (file, docType) => {
-        const contentType = docType === 'aadhar_id' ? 'application/pdf' : file.type || 'image/png'
-        const safeName = (file.name || `${docType}.dat`).replace(/[^a-zA-Z0-9._-]/g, '_')
-
-        const params = new URLSearchParams({
-            doc_type: docType,
-            contentType,
-            fileName: safeName,
-        })
-
-        const urlRes = await fetch(`${API_BASE}/forms/${encodeURIComponent(formId)}/upload-url?${params.toString()}`)
-        const urlData = await urlRes.json()
-
-        if (!urlRes.ok || !urlData.uploadUrl) {
-            throw new Error(urlData.message || `Failed to get upload URL for ${docType}`)
-        }
-
-        const s3Res = await fetch(urlData.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': contentType },
-            body: file,
-        })
-
-        if (!s3Res.ok) {
-            throw new Error(`Failed to upload ${docType} to storage. Please try again.`)
-        }
-
-        return urlData.fileKey
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-
-        if (!fullName.trim()) {
-            toast.error('Please enter your full name.')
-            return
-        }
-        if (!email.trim() || !email.includes('@')) {
-            toast.error('Please enter a valid email address.')
-            return
-        }
-        const cleanPhone = phone.replace(/\s+/g, '')
-        if (!cleanPhone || cleanPhone.length < 10) {
-            toast.error('Please enter a valid 10-digit contact number.')
-            return
-        }
-        if (!dob) {
-            toast.error('Please select your date of birth.')
-            return
-        }
-        if (!collegeIdNumber.trim()) {
-            toast.error('Please enter your College ID / Roll Number.')
-            return
-        }
-        if (aadharNumber && aadharNumber.replace(/\D/g, '').length < 12) {
-            toast.error('Aadhar number must be at least 12 digits.')
-            return
-        }
-
-        setIsSubmitting(true)
-        setUploadStep('')
-
-        try {
-            let aadharFileKey = null
-            let collegeIdFileKey = null
-
-            // Upload Aadhar PDF if attached
-            if (aadharFile) {
-                setUploadStep('Uploading Aadhar Card (PDF)...')
-                aadharFileKey = await uploadDocumentToS3(aadharFile, 'aadhar_id')
-            }
-
-            // Upload College ID Image if attached
-            if (collegeIdFile) {
-                setUploadStep('Uploading College ID (Image)...')
-                collegeIdFileKey = await uploadDocumentToS3(collegeIdFile, 'college_id')
-            }
-
-            setUploadStep('Submitting your application...')
-
-            const payload = {
-                name: fullName.trim(),
-                email: email.trim(),
-                phone: cleanPhone,
-                dob: dob,
-                college_id_number: collegeIdNumber.trim(),
-                college_name: collegeName.trim() || undefined,
-                aadhar: aadharNumber.trim() || undefined,
-                aadhar_file_key: aadharFileKey,
-                college_id_file_key: collegeIdFileKey,
-            }
-
-            const submitRes = await fetch(`${API_BASE}/forms/${encodeURIComponent(formId)}/submit`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            })
-
-            const submitData = await submitRes.json()
-
-            if (!submitRes.ok || !submitData.success) {
-                throw new Error(submitData.message || 'Failed to submit application')
-            }
-
-            // Registration is successful only when backend confirms "We have received your application"
-            if (submitData.message && submitData.message.includes('We have received your application')) {
-                setSubmissionSuccess({
-                    message: submitData.message,
-                    data: submitData.data || {},
-                    applicant: { name: fullName, email, phone, college: collegeName, collegeIdNumber: collegeIdNumber.trim(), dob },
-                })
-                toast.success('Registration successful! We have received your application.')
-            } else {
-                throw new Error(submitData.message || 'Unexpected response status.')
-            }
-        } catch (err) {
-            toast.error(err.message || 'Application submission failed. Please try again.')
-        } finally {
-            setIsSubmitting(false)
-            setUploadStep('')
-        }
-    }
-
-    if (!formLoading && !loadError && formData && ['GROUP', 'CONTINGENT'].includes(formData.form_type)) {
-        return <LeaderGateway form={formData} />
-    }
+    const changeType = useCallback((type) => setPage((current) => ({ ...current, type })), [])
+    const shut = useCallback((status) => setPage((current) => ({ ...current, status })), [])
 
     return (
-        <div style={{ backgroundColor: '#120a17', minHeight: '100vh', color: '#f3ecf7', fontFamily: 'Arial, sans-serif' }}>
+        <>
             <Head>
-                <title>{formData?.title || 'Event Registration'} | Anwesha 2027</title>
-                <meta name="description" content="Register for Anwesha 2027 events using custom registration link" />
+                <title>{`${page.form?.title || 'Registration'}`}</title>
+                <meta name="description" content="Event and contingent registration" key="description" />
+                <meta name="robots" content="noindex" />
             </Head>
-            <ToastContainer theme="dark" position="top-right" />
-
-            <div style={{ maxWidth: '780px', margin: '0 auto', padding: '100px 20px 60px' }}>
-                {formLoading ? (
-                    <div style={{ textAlign: 'center', padding: '80px 0', color: '#c3b5cd' }}>
-                        <div style={{ fontSize: '28px', marginBottom: '14px' }}>⏳</div>
-                        <p>Loading registration form...</p>
-                    </div>
-                ) : loadError ? (
-                    <div
-                        style={{
-                            backgroundColor: '#1c1023',
-                            border: '1px solid rgba(220, 38, 38, 0.4)',
-                            borderRadius: '16px',
-                            padding: '36px',
-                            textAlign: 'center',
-                        }}
-                    >
-                        <div style={{ fontSize: '32px', color: '#ef4444', marginBottom: '12px' }}>⚠️</div>
-                        <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: '#fca5a5' }}>Form Unavailable</h2>
-                        <p style={{ color: '#c3b5cd', marginTop: '8px', fontSize: '14px' }}>{loadError}</p>
-                        <Link
-                            href="/events"
-                            style={{
-                                display: 'inline-block',
-                                marginTop: '20px',
-                                color: '#e7c165',
-                                textDecoration: 'none',
-                                fontWeight: 'bold',
-                                fontSize: '14px',
-                            }}
-                        >
-                            ← Browse All Events
-                        </Link>
-                    </div>
-                ) : submissionSuccess ? (
-                    /* SUCCESS SCREEN */
-                    <div
-                        style={{
-                            backgroundColor: '#1c1023',
-                            border: '1px solid rgba(212, 175, 78, 0.3)',
-                            borderRadius: '20px',
-                            padding: '44px 32px',
-                            textAlign: 'center',
-                            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-                        }}
-                    >
-                        <div
-                            style={{
-                                display: 'inline-block',
-                                padding: '10px 24px',
-                                borderRadius: '999px',
-                                backgroundColor: 'rgba(16, 185, 129, 0.15)',
-                                border: '1px solid rgba(16, 185, 129, 0.4)',
-                                color: '#6ee7b7',
-                                fontSize: '13px',
-                                fontWeight: 'bold',
-                                textTransform: 'uppercase',
-                                letterSpacing: '2px',
-                                marginBottom: '20px',
-                            }}
-                        >
-                            ✓ Registration Successful
-                        </div>
-
-                        <h1
-                            style={{
-                                fontSize: '28px',
-                                fontWeight: 'bold',
-                                color: '#f3ecf7',
-                                margin: '0 0 10px',
-                                fontFamily: "Georgia, 'Times New Roman', serif",
-                            }}
-                        >
-                            We have received your application
-                        </h1>
-
-                        <p style={{ color: '#c3b5cd', fontSize: '15px', lineHeight: '1.7', maxWidth: '520px', margin: '0 auto 28px' }}>
-                            Thank you, <b style={{ color: '#e9ddf0' }}>{submissionSuccess.applicant?.name}</b>. Your application for{' '}
-                            <b style={{ color: '#e7c165' }}>{submissionSuccess.data?.event_name || formData?.title}</b> has been received and confirmed.
-                        </p>
-
-                        <div
-                            style={{
-                                backgroundColor: '#241530',
-                                border: '1px solid rgba(212, 175, 78, 0.2)',
-                                borderRadius: '14px',
-                                padding: '22px 24px',
-                                textAlign: 'left',
-                                maxWidth: '500px',
-                                margin: '0 auto 28px',
-                            }}
-                        >
-                            <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#e7c165', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: '12px' }}>
-                                Registration Details
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13.5px' }}>
-                                <span style={{ color: '#9c8aa8' }}>Event</span>
-                                <span style={{ fontWeight: 'bold', color: '#f3ecf7' }}>{submissionSuccess.data?.event_name || formData?.title}</span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13.5px' }}>
-                                <span style={{ color: '#9c8aa8' }}>Anwesha ID</span>
-                                <span style={{ fontWeight: 'bold', color: '#e7c165', fontFamily: 'monospace' }}>
-                                    {submissionSuccess.data?.anwesha_id || 'Assigned via email'}
-                                </span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13.5px' }}>
-                                <span style={{ color: '#9c8aa8' }}>Registration ID</span>
-                                <span style={{ fontWeight: 'bold', color: '#e9ddf0', fontFamily: 'monospace' }}>
-                                    {submissionSuccess.data?.registration_id}
-                                </span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13.5px' }}>
-                                <span style={{ color: '#9c8aa8' }}>College ID / Roll No</span>
-                                <span style={{ fontWeight: 'bold', color: '#f3ecf7', fontFamily: 'monospace' }}>
-                                    {submissionSuccess.applicant?.collegeIdNumber || '—'}
-                                </span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13.5px' }}>
-                                <span style={{ color: '#9c8aa8' }}>Date of Birth</span>
-                                <span style={{ fontWeight: 'bold', color: '#f3ecf7' }}>
-                                    {submissionSuccess.applicant?.dob || '—'}
-                                </span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', fontSize: '13.5px' }}>
-                                <span style={{ color: '#9c8aa8' }}>Payment Status</span>
-                                <span style={{ fontWeight: 'bold', color: submissionSuccess.data?.is_prepaid ? '#6ee7b7' : '#f59e0b' }}>
-                                    {submissionSuccess.data?.is_prepaid ? 'CONFIRMED (PREPAID)' : 'RECORDED'}
-                                </span>
-                            </div>
-                        </div>
-
-                        <p style={{ color: '#8d7c98', fontSize: '13px', marginBottom: '24px' }}>
-                            📧 A confirmation email has been sent to <b style={{ color: '#c3b5cd' }}>{submissionSuccess.applicant?.email}</b>.
-                        </p>
-
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
-                            <Link
-                                href="/events"
-                                style={{
-                                    padding: '10px 24px',
-                                    borderRadius: '10px',
-                                    backgroundColor: '#e7c165',
-                                    color: '#120a17',
-                                    fontWeight: 'bold',
-                                    fontSize: '14px',
-                                    textDecoration: 'none',
-                                }}
-                            >
-                                Explore More Events
-                            </Link>
-                        </div>
-                    </div>
-                ) : (
-                    /* FORM APPLICATION INPUT */
-                    <div
-                        style={{
-                            backgroundColor: '#1c1023',
-                            border: '1px solid rgba(212, 175, 78, 0.25)',
-                            borderRadius: '20px',
-                            padding: '36px 28px',
-                            boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-                        }}
-                    >
-                        {/* Event / Form Title */}
-                        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-                            <div
-                                style={{
-                                    display: 'inline-block',
-                                    padding: '6px 16px',
-                                    borderRadius: '999px',
-                                    backgroundColor: 'rgba(212, 175, 78, 0.1)',
-                                    border: '1px solid rgba(212, 175, 78, 0.3)',
-                                    color: '#e7c165',
-                                    fontSize: '11.5px',
-                                    fontWeight: 'bold',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '1.5px',
-                                    marginBottom: '12px',
-                                }}
-                            >
-                                Anwesha 2027 Registration
-                            </div>
-
-                            <h1 style={{ fontSize: '26px', fontWeight: 'bold', margin: '0 0 8px', fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                                {formData?.title || formData?.event?.name}
-                            </h1>
-
-                            {formData?.event?.name && formData?.title !== formData?.event?.name && (
-                                <p style={{ color: '#e7c165', fontSize: '14px', margin: '0 0 6px' }}>Event: {formData.event.name}</p>
-                            )}
-
-                            {formData?.description && (
-                                <p style={{ color: '#c3b5cd', fontSize: '13.5px', maxWidth: '580px', margin: '6px auto 0' }}>
-                                    {formData.description}
-                                </p>
-                            )}
-
-                            {/* Badges */}
-                            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', marginTop: '14px', flexWrap: 'wrap' }}>
-                                {formData?.target_college && (
-                                    <span style={{ fontSize: '12px', padding: '4px 12px', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.15)', color: '#93c5fd' }}>
-                                        🏫 {formData.target_college}
-                                    </span>
-                                )}
-                                <span style={{ fontSize: '12px', padding: '4px 12px', borderRadius: '6px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#6ee7b7' }}>
-                                    {formData?.is_prepaid ? '✓ Prepaid Registration' : `Registration Fee: ₹${formData?.total_amount || 0}`}
-                                </span>
-                            </div>
-                        </div>
-
-                        {/* Non-accepting alert banner */}
-                        {!formData?.is_accepting && (
-                            <div
-                                style={{
-                                    backgroundColor: 'rgba(239, 68, 68, 0.12)',
-                                    border: '1px solid rgba(239, 68, 68, 0.3)',
-                                    borderRadius: '12px',
-                                    padding: '16px 20px',
-                                    marginBottom: '24px',
-                                    textAlign: 'center',
-                                    color: '#fca5a5',
-                                    fontSize: '13.5px',
-                                }}
-                            >
-                                {formData?.is_full
-                                    ? '⚠️ This form has reached its maximum application limit.'
-                                    : formData?.is_expired
-                                    ? '⚠️ This registration form has expired.'
-                                    : '⚠️ This registration form is currently not accepting new applications.'}
-                            </div>
-                        )}
-
-                        <form onSubmit={handleSubmit}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '18px' }}>
-                                {/* Full Name */}
-                                <div>
-                                    <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                        Full Name <span style={{ color: '#ef4444' }}>*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        disabled={!formData?.is_accepting || isSubmitting}
-                                        value={fullName}
-                                        onChange={(e) => setFullName(e.target.value)}
-                                        placeholder="Enter your full name"
-                                        style={{
-                                            width: '100%',
-                                            padding: '12px 16px',
-                                            borderRadius: '10px',
-                                            backgroundColor: '#241530',
-                                            border: '1px solid rgba(212, 175, 78, 0.25)',
-                                            color: '#f3ecf7',
-                                            fontSize: '14px',
-                                            outline: 'none',
-                                            boxSizing: 'border-box',
-                                        }}
-                                    />
-                                </div>
-
-                                {/* Email & Phone */}
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                            Email Address <span style={{ color: '#ef4444' }}>*</span>
-                                        </label>
-                                        <input
-                                            type="email"
-                                            required
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="you@example.com"
-                                            style={{
-                                                width: '100%',
-                                                padding: '12px 16px',
-                                                borderRadius: '10px',
-                                                backgroundColor: '#241530',
-                                                border: '1px solid rgba(212, 175, 78, 0.25)',
-                                                color: '#f3ecf7',
-                                                fontSize: '14px',
-                                                outline: 'none',
-                                                boxSizing: 'border-box',
-                                            }}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                            Contact Number <span style={{ color: '#ef4444' }}>*</span>
-                                        </label>
-                                        <input
-                                            type="tel"
-                                            required
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            value={phone}
-                                            onChange={(e) => setPhone(e.target.value)}
-                                            placeholder="10-digit phone number"
-                                            style={{
-                                                width: '100%',
-                                                padding: '12px 16px',
-                                                borderRadius: '10px',
-                                                backgroundColor: '#241530',
-                                                border: '1px solid rgba(212, 175, 78, 0.25)',
-                                                color: '#f3ecf7',
-                                                fontSize: '14px',
-                                                outline: 'none',
-                                                boxSizing: 'border-box',
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Date of Birth & College ID Number */}
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                            Date of Birth <span style={{ color: '#ef4444' }}>*</span>
-                                        </label>
-                                        <input
-                                            type="date"
-                                            required
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            value={dob}
-                                            onChange={(e) => setDob(e.target.value)}
-                                            style={{
-                                                width: '100%',
-                                                padding: '12px 16px',
-                                                borderRadius: '10px',
-                                                backgroundColor: '#241530',
-                                                border: '1px solid rgba(212, 175, 78, 0.25)',
-                                                color: '#f3ecf7',
-                                                fontSize: '14px',
-                                                outline: 'none',
-                                                boxSizing: 'border-box',
-                                            }}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                            College ID / Roll Number <span style={{ color: '#ef4444' }}>*</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            required
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            value={collegeIdNumber}
-                                            onChange={(e) => setCollegeIdNumber(e.target.value)}
-                                            placeholder="e.g. 2101CS01 / College Roll No"
-                                            style={{
-                                                width: '100%',
-                                                padding: '12px 16px',
-                                                borderRadius: '10px',
-                                                backgroundColor: '#241530',
-                                                border: '1px solid rgba(212, 175, 78, 0.25)',
-                                                color: '#f3ecf7',
-                                                fontSize: '14px',
-                                                outline: 'none',
-                                                boxSizing: 'border-box',
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* College Name & Aadhar Number */}
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                            College / Institute Name
-                                        </label>
-                                        <input
-                                            type="text"
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            value={collegeName}
-                                            onChange={(e) => setCollegeName(e.target.value)}
-                                            placeholder="e.g. Indian Institute of Technology Patna"
-                                            style={{
-                                                width: '100%',
-                                                padding: '12px 16px',
-                                                borderRadius: '10px',
-                                                backgroundColor: '#241530',
-                                                border: '1px solid rgba(212, 175, 78, 0.25)',
-                                                color: '#f3ecf7',
-                                                fontSize: '14px',
-                                                outline: 'none',
-                                                boxSizing: 'border-box',
-                                            }}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label style={{ display: 'block', fontSize: '12px', fontWeight: 'bold', color: '#c3b5cd', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>
-                                            Aadhar Number
-                                        </label>
-                                        <input
-                                            type="text"
-                                            maxLength={12}
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            value={aadharNumber}
-                                            onChange={(e) => setAadharNumber(e.target.value.replace(/\D/g, ''))}
-                                            placeholder="12-digit Aadhar number"
-                                            style={{
-                                                width: '100%',
-                                                padding: '12px 16px',
-                                                borderRadius: '10px',
-                                                backgroundColor: '#241530',
-                                                border: '1px solid rgba(212, 175, 78, 0.25)',
-                                                color: '#f3ecf7',
-                                                fontSize: '14px',
-                                                outline: 'none',
-                                                boxSizing: 'border-box',
-                                            }}
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* DOCUMENT UPLOADS */}
-                                <div style={{ borderTop: '1px solid rgba(212, 175, 78, 0.15)', paddingTop: '18px', marginTop: '6px' }}>
-                                    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#e7c165', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '14px' }}>
-                                        Verification Documents (S3 Upload)
-                                    </div>
-
-                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '18px' }}>
-                                        <FileDropzone
-                                            label="Aadhar Card (PDF)"
-                                            hint="Drop your Aadhar card PDF here or click to browse (max 5MB)"
-                                            accept="application/pdf,.pdf"
-                                            allowedMimeTypes={['application/pdf']}
-                                            allowedExtensions={['pdf']}
-                                            file={aadharFile}
-                                            onFileSelect={setAadharFile}
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            kind="file"
-                                        />
-                                        <FileDropzone
-                                            label="College ID Card (PNG)"
-                                            hint="Drop your College ID PNG image here or click to browse (max 5MB)"
-                                            accept="image/png,.png"
-                                            allowedMimeTypes={['image/png']}
-                                            allowedExtensions={['png']}
-                                            file={collegeIdFile}
-                                            onFileSelect={setCollegeIdFile}
-                                            disabled={!formData?.is_accepting || isSubmitting}
-                                            kind="image"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Upload step indicator */}
-                                {uploadStep && (
-                                    <div style={{ textAlign: 'center', fontSize: '13px', color: '#e7c165', fontWeight: 'bold', padding: '6px 0' }}>
-                                        ⏳ {uploadStep}
-                                    </div>
-                                )}
-
-                                {/* Submit Button */}
-                                <div style={{ textAlign: 'center', marginTop: '12px' }}>
-                                    <button
-                                        type="submit"
-                                        disabled={!formData?.is_accepting || isSubmitting}
-                                        style={{
-                                            padding: '14px 44px',
-                                            borderRadius: '12px',
-                                            backgroundColor: formData?.is_accepting && !isSubmitting ? '#e7c165' : 'rgba(212, 175, 78, 0.3)',
-                                            color: '#120a17',
-                                            fontSize: '15px',
-                                            fontWeight: 'bold',
-                                            border: 'none',
-                                            cursor: formData?.is_accepting && !isSubmitting ? 'pointer' : 'not-allowed',
-                                            boxShadow: '0 8px 24px rgba(212, 175, 78, 0.25)',
-                                            transition: 'all 0.2s',
-                                        }}
-                                    >
-                                        {isSubmitting ? 'Submitting Application...' : 'Submit Application'}
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                )}
-            </div>
-        </div>
+            <RegistrationForm
+                key={formId}
+                {...page}
+                leaderHref={auth?.isAuth ? portalPath : loginUrl(portalPath)}
+                onType={changeType}
+                onShut={shut}
+                onRetry={() => setAttempt((count) => count + 1)}
+            />
+        </>
     )
 }

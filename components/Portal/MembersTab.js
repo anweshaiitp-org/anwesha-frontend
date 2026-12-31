@@ -4,8 +4,9 @@ import { toast } from 'react-toastify'
 import { api } from '../../lib/api'
 import { MEMBER_STATUS, festErrorMessage, genderLabel, passName, stayName } from '../../lib/fest'
 import { cleanEmail, personFromProfile } from '../../lib/person'
-import AadharUploadModal from '../Fest/AadharUploadModal'
 import ConfirmDialog from '../Fest/ConfirmDialog'
+import DocumentsModal from '../Fest/DocumentsModal'
+import { missingDocuments } from '../Fest/documents'
 import { Alert, Badge, Button, EmptyState, Input, Select, cx } from '../Fest/ui'
 import CsvImportModal from './CsvImportModal'
 import MemberFormModal from './MemberFormModal'
@@ -23,14 +24,19 @@ function StatusBadge({ status }) {
     return <Badge tone={copy.tone}>{copy.label}</Badge>
 }
 
-function AadharCell({ member, onUpload, editable }) {
-    if (member.aadhar_uploaded) return <Badge tone="success">Uploaded</Badge>
-    if (!editable) return <Badge tone="warning">Missing</Badge>
+function DocumentsCell({ member, onUpload, editable }) {
+    const missing = missingDocuments(member)
     return (
-        <Button variant="secondary" size="sm" onClick={() => onUpload(member)}>
-            <Upload size={13} aria-hidden="true" />
-            Upload
-        </Button>
+        <div className="flex flex-col items-start gap-1.5">
+            <Badge tone={member.aadhar_uploaded ? 'success' : 'warning'}>Aadhaar {member.aadhar_uploaded ? 'uploaded' : 'missing'}</Badge>
+            <Badge tone={member.college_id_uploaded ? 'success' : 'warning'}>College ID {member.college_id_uploaded ? 'uploaded' : 'missing'}</Badge>
+            {editable && missing.length > 0 && (
+                <Button variant="secondary" size="sm" onClick={() => onUpload(member)} aria-label={`Upload documents for ${member.full_name}`}>
+                    <Upload size={13} aria-hidden="true" />
+                    Upload
+                </Button>
+            )}
+        </div>
     )
 }
 
@@ -57,7 +63,7 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
     const [csvOpen, setCsvOpen] = useState(false)
     const [removing, setRemoving] = useState(null)
     const [removeBusy, setRemoveBusy] = useState(false)
-    const [aadharMember, setAadharMember] = useState(null)
+    const [documentsMember, setDocumentsMember] = useState(null)
 
     const closed = !form.is_open
     const atCapacity = Boolean(form.max_capacity) && (form.current_uses || 0) >= form.max_capacity
@@ -93,7 +99,7 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
         setEditor(null)
         toast.success(created ? `${member?.full_name || 'Member'} added as a draft.` : 'Member updated.')
         reload()
-        if (created && form.require_aadhar && member && !member.aadhar_uploaded) setAadharMember(member)
+        if (created && form.require_aadhar && member && missingDocuments(member).length > 0) setDocumentsMember(member)
     }
 
     const confirmRemove = async () => {
@@ -110,13 +116,10 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
         reload()
     }
 
-    const memberAadharUpload = (member) => ({
-        requestUploadUrl: (contentType) =>
-            api.get(`/portal/${encodeURIComponent(formId)}/members/${encodeURIComponent(member.member_id)}/aadhar-upload-url`, { query: { contentType } }),
-        saveUpload: (payload) => api.put(`/portal/${encodeURIComponent(formId)}/members/${encodeURIComponent(member.member_id)}/aadhar`, payload),
-    })
-
-    const showAadhar = form.require_aadhar
+    const memberDocumentRoutes = (document) => {
+        const path = `/portal/${encodeURIComponent(formId)}/members/${encodeURIComponent(documentsMember.member_id)}/${document}`
+        return { uploadUrl: `${path}-upload-url`, send: (body) => api.put(path, body) }
+    }
 
     const copyJoinLink = async () => {
         const url = `${window.location.origin}/forms/${encodeURIComponent(formId)}`
@@ -204,8 +207,7 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                     <th scope="col" className="px-4 py-3">Member</th>
                                     <th scope="col" className="px-4 py-3">Pass</th>
                                     <th scope="col" className="px-4 py-3">Stay</th>
-                                    <th scope="col" className="px-4 py-3">College ID</th>
-                                    {showAadhar && <th scope="col" className="px-4 py-3">Aadhaar</th>}
+                                    <th scope="col" className="px-4 py-3">Documents</th>
                                     <th scope="col" className="px-4 py-3">Status</th>
                                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                                 </tr>
@@ -223,13 +225,8 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                         <td className="px-4 py-3 align-top text-[#e9ddf0]">{passName(member.pass_tier)}</td>
                                         <td className="px-4 py-3 align-top text-[#e9ddf0]">{member.accommodation_variant ? stayName(member.accommodation_variant) : '—'}</td>
                                         <td className="px-4 py-3 align-top">
-                                            {member.college_id_uploaded ? <Badge tone="success">Uploaded</Badge> : <Badge tone="muted">Not uploaded</Badge>}
+                                            <DocumentsCell member={member} onUpload={setDocumentsMember} editable={member.status !== 'CANCELLED'} />
                                         </td>
-                                        {showAadhar && (
-                                            <td className="px-4 py-3 align-top">
-                                                <AadharCell member={member} onUpload={setAadharMember} editable={member.status !== 'CANCELLED'} />
-                                            </td>
-                                        )}
                                         <td className="px-4 py-3 align-top">
                                             <StatusBadge status={member.status} />
                                             {member.anwesha_id && <p className="mt-1 font-mono text-xs text-[#9c8aa8]">{member.anwesha_id}</p>}
@@ -262,10 +259,6 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                         <dt className="text-[#9c8aa8]">Stay</dt>
                                         <dd className="text-[#e9ddf0]">{member.accommodation_variant ? stayName(member.accommodation_variant) : 'None'}</dd>
                                     </div>
-                                    <div>
-                                        <dt className="text-[#9c8aa8]">College ID</dt>
-                                        <dd className="text-[#e9ddf0]">{member.college_id_uploaded ? 'Uploaded' : 'Not uploaded'}</dd>
-                                    </div>
                                     {member.anwesha_id && (
                                         <div>
                                             <dt className="text-[#9c8aa8]">Anwesha ID</dt>
@@ -274,7 +267,7 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                                     )}
                                 </dl>
                                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                                    {showAadhar ? <AadharCell member={member} onUpload={setAadharMember} editable={member.status !== 'CANCELLED'} /> : <span />}
+                                    <DocumentsCell member={member} onUpload={setDocumentsMember} editable={member.status !== 'CANCELLED'} />
                                     <MemberActions member={member} disabled={closed} onEdit={openEdit} onDelete={setRemoving} />
                                 </div>
                             </li>
@@ -320,19 +313,23 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                 {removing?.full_name} ({removing?.email_id}) will be removed from this registration. You can add them again later.
             </ConfirmDialog>
 
-            <AadharUploadModal
-                open={Boolean(aadharMember)}
-                onClose={() => setAadharMember(null)}
-                onUploaded={() => {
-                    toast.success(`Aadhaar saved for ${aadharMember?.full_name}.`)
-                    setAadharMember(null)
+            <DocumentsModal
+                open={Boolean(documentsMember)}
+                title={`Documents for ${documentsMember?.full_name || 'member'}`}
+                description="Both documents are needed before this member can be checked out."
+                hasAadhar={documentsMember?.aadhar_uploaded}
+                hasCollegeId={documentsMember?.college_id_uploaded}
+                initialNumber={documentsMember?.aadhar_number}
+                routes={memberDocumentRoutes}
+                onClose={(changed) => {
+                    setDocumentsMember(null)
+                    if (changed) reload()
+                }}
+                onSaved={() => {
+                    toast.success(`Documents saved for ${documentsMember?.full_name}.`)
+                    setDocumentsMember(null)
                     reload()
                 }}
-                title={`Aadhaar card for ${aadharMember?.full_name || 'member'}`}
-                description="Upload the member's Aadhaar card. It is required for this registration."
-                numberRequired={!aadharMember?.aadhar_number}
-                initialNumber={aadharMember?.aadhar_number || ''}
-                {...(aadharMember ? memberAadharUpload(aadharMember) : {})}
             />
         </div>
     )

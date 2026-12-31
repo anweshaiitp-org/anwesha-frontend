@@ -1,29 +1,35 @@
-import home from '../../styles/homepage.module.css'
 import { cx } from '../Fest/ui'
 
-// Shared look for the workshops page, borrowed from the home and events pages:
-// uppercase DM Serif headings, Anavio small-caps subtitles, Laila body text,
-// dark see-through panels over the starry background and the ornamental gold button.
+// Shared look for the workshops page, matching the Anwesha '27 Home Page:
+// DM Serif Display uppercase headings, Cinzel subtitles, Lisu Bosa body text,
+// deep midnight-navy glass panels, and the marble-textured pill button.
 
 export const EDUVITAE_URL = 'https://eduvitae.in/'
 export const EDUVITAE_NAME = 'EduVitae Services'
 
-export const SUBTITLE_FONT = "font-['AnavioSmallCapitalsW01-Bold']"
-export const BODY_FONT = "font-['Laila',serif]"
+export const SUBTITLE_FONT = "font-['Cinzel',serif]"
+export const BODY_FONT = "font-['Lisu_Bosa','Cormorant_Garamond',serif]"
 
 export const panelClass = (className) =>
-    cx('rounded-lg border border-white/10 bg-black/55 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur-sm', className)
-
-export const ornateButtonClass = (className) => cx(home.sexy_button, home.sexy_button_small, home.hero_cta, className)
+    cx(
+        'rounded-2xl border border-[rgba(45,212,191,0.28)] bg-[rgba(6,28,34,0.82)] shadow-[0_18px_44px_rgba(0,0,0,0.5)] backdrop-blur-md',
+        className
+    )
 
 export function SectionTitle({ id, title, subtitle, as: Tag = 'h2', className }) {
     return (
-        <div className={cx(home.sexy_title, 'mb-10', className)}>
-            {/* homepage.module.css sizes `.sexy_title > h2` (50px, 36px on phones) */}
-            <Tag id={id} className="font-display uppercase text-white">
+        <div className={cx('mb-10 flex flex-col items-center text-center', className)}>
+            <Tag
+                id={id}
+                className="font-['DM_Serif_Display',serif] text-4xl font-normal uppercase tracking-tight text-[#ecfdf5] sm:text-5xl"
+            >
                 {title}
             </Tag>
-            {subtitle && <p className={cx(SUBTITLE_FONT, 'text-center text-lg text-white sm:text-2xl')}>{subtitle}</p>}
+            {subtitle && (
+                <p className={cx(SUBTITLE_FONT, 'mt-2 text-center text-base font-bold uppercase tracking-[0.14em] text-[#5eead4] sm:text-xl')}>
+                    {subtitle}
+                </p>
+            )}
         </div>
     )
 }

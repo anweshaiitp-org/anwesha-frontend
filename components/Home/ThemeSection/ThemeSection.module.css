@@ -1,0 +1,281 @@
+/* The stage sticks under the 70px navbar while the tall section scrolls past it. */
+.section {
+    position: relative;
+    height: 330vh;
+    background: #0a0705;
+    color: #ffffff;
+}
+
+.stage {
+    position: sticky;
+    top: 70px;
+    height: calc(100vh - 70px);
+    height: calc(100svh - 70px);
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Soften top and bottom edges so 3D blocks and warm dawn glow blend cleanly into Aftermovie (#060404) and Sponsors (#08080b). */
+.stage::before,
+.stage::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.stage::before {
+    top: 0;
+    height: clamp(48px, 7vh, 84px);
+    background: linear-gradient(180deg, #060404 0%, transparent 100%);
+}
+
+.stage::after {
+    bottom: 0;
+    height: clamp(72px, 12vh, 130px);
+    background: linear-gradient(180deg, transparent 0%, #08080b 94%);
+}
+
+/* First light on the horizon, under a dark warm sky */
+.dawn {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background:
+        radial-gradient(ellipse 90% 46% at 50% 112%, rgba(240, 106, 30, 0.5), rgba(150, 44, 18, 0.24) 46%, transparent 74%),
+        linear-gradient(180deg, #060404 0%, #0d0806 48%, #1c0d08 100%);
+}
+
+.header {
+    position: absolute;
+    z-index: 4;
+    top: clamp(22px, 4.6vh, 48px);
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    text-align: center;
+    padding: 0 16px;
+    pointer-events: none;
+}
+
+.heading {
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(24px, 2.5vw, 42px);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+}
+
+.subtitle {
+    margin: 0;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(12px, 1.15vw, 19px);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.88);
+    text-transform: uppercase;
+}
+
+/* Fills the wall; the ring passes in front of it. */
+.title {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 10.4vw;
+    line-height: 1.12;
+    white-space: nowrap;
+    color: #e9b65a;
+}
+
+.title span {
+    display: block;
+}
+
+.halo {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: 50%;
+    width: min(96vh, 92vw);
+    aspect-ratio: 1;
+    margin: calc(min(96vh, 92vw) / -2) 0 0 calc(min(96vh, 92vw) / -2);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(224, 122, 38, 0.3) 0%, rgba(190, 84, 22, 0.17) 34%, rgba(140, 50, 14, 0.06) 56%, transparent 70%);
+    pointer-events: none;
+}
+
+.canvas {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.stillRing {
+    display: none;
+    object-fit: contain;
+}
+
+.copy {
+    position: absolute;
+    z-index: 3;
+    top: 0;
+    bottom: 0;
+    right: clamp(32px, 6vw, 120px);
+    width: min(44%, 760px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(18px, 3.4vh, 38px);
+}
+
+.body {
+    margin: 0;
+    font-family: 'Lisu Bosa', 'Cormorant Garamond', serif;
+    font-size: clamp(18px, min(1.95vw, 3.5vh), 32px);
+    line-height: 1.5;
+    color: #fbf4e6;
+}
+
+.highlight {
+    font-weight: 700;
+    color: #f0bd5f;
+}
+
+@media (max-width: 900px) {
+    .section {
+        height: 340vh;
+    }
+
+    .title {
+        font-size: 11.4vw;
+    }
+
+    /* Both verses share one cell and take turns. */
+    .copy {
+        display: grid;
+        top: auto;
+        bottom: clamp(18px, 5vh, 60px);
+        left: 24px;
+        right: 24px;
+        width: auto;
+        max-width: 560px;
+        margin: 0 auto;
+    }
+
+    .body {
+        grid-area: 1 / 1;
+        align-self: start;
+        text-align: center;
+        font-size: clamp(16px, 2.5vh, 21px);
+        line-height: 1.5;
+    }
+}
+
+/* No WebGL2: the still ring takes the canvas's place in the same choreography. */
+.section[data-failed] .canvas {
+    display: none;
+}
+
+.section[data-failed] .stillRing {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    left: 4%;
+    top: 16%;
+    width: 44%;
+    height: 72%;
+}
+
+@media (max-width: 900px) {
+    .section[data-failed] .stillRing {
+        left: 20%;
+        top: 13%;
+        width: 60%;
+        height: 38%;
+    }
+}
+
+/* Still layout. Keep this query equal to STILL in index.js. */
+@media (prefers-reduced-motion: reduce), (max-height: 540px) {
+    .section {
+        height: auto;
+    }
+
+    .stage {
+        position: relative;
+        top: 0;
+        height: auto;
+        padding: clamp(48px, 5vw, 80px) clamp(20px, 5vw, 80px);
+        display: grid;
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+        gap: 24px clamp(24px, 5vw, 80px);
+        align-items: center;
+    }
+
+    .heading,
+    .title,
+    .copy,
+    .stillRing,
+    .section[data-failed] .stillRing {
+        position: relative;
+        inset: auto;
+        width: auto;
+        max-width: none;
+        height: auto;
+        margin: 0;
+    }
+
+    .heading,
+    .title {
+        grid-column: 1 / -1;
+    }
+
+    .title {
+        display: block;
+        text-align: center;
+        font-size: clamp(26px, 5vw, 72px);
+        white-space: normal;
+    }
+
+    .title span {
+        display: inline-block;
+    }
+
+    .canvas,
+    .halo {
+        display: none;
+    }
+
+    .stillRing,
+    .section[data-failed] .stillRing {
+        display: block;
+        z-index: 2;
+        width: min(100%, 520px);
+        aspect-ratio: 1;
+        justify-self: center;
+    }
+
+    .copy {
+        display: flex;
+    }
+}
+
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) {
+    .stage {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,82 @@
+.soon {
+    display: flex;
+    gap: 56px;
+    align-items: center;
+    justify-content: center;
+    min-height: 420px;
+    padding: 30px 0;
+}
+
+.soon svg {
+    flex: none;
+    width: 270px;
+    overflow: visible;
+}
+
+.soon path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: round;
+    stroke-width: 4;
+}
+
+.face {
+    fill: var(--day);
+    stroke: var(--ink);
+    stroke-width: 5;
+}
+
+.soon .hour,
+.soon .minute {
+    stroke-width: 9;
+    animation: round 48s linear infinite;
+}
+
+.soon .minute {
+    stroke-width: 6;
+    animation-duration: 4s;
+}
+
+.pin {
+    fill: var(--ink);
+}
+
+@keyframes round {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.soon h3 {
+    max-width: 9ch;
+    font: 400 clamp(48px, 7cqw, 96px) / 0.9 'Jaro', 'Impact', sans-serif;
+    line-height: 0.9 !important;
+}
+
+.soon p {
+    max-width: 38ch;
+    margin: 20px 0 24px;
+    font-size: 18px;
+}
+
+@container (max-width: 940px) {
+    .soon {
+        flex-direction: column;
+        gap: 26px;
+        padding: 20px 8px 10px;
+        text-align: center;
+    }
+
+    .soon svg {
+        width: 180px;
+    }
+
+    .soon h3 {
+        max-width: none;
+    }
+
+    .soon p {
+        margin-inline: auto;
+        font-size: 16px;
+    }
+}

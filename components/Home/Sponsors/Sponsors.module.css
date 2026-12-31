@@ -1,0 +1,153 @@
+.section {
+    position: relative;
+    scroll-margin-top: 70px;
+    width: 100%;
+    height: auto;
+    padding: clamp(44px, 4.8vw, 84px) 0;
+    background-color: #08080b;
+    background-image:
+        linear-gradient(180deg, rgba(8, 8, 11, 0.88) 0%, rgba(8, 8, 11, 0.76) 50%, rgba(8, 8, 11, 0.92) 100%),
+        url('/home27/common/obsidian-bg.webp');
+    background-size: cover;
+    background-position: center;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: clamp(20px, 2.5vw, 44px);
+    isolation: isolate;
+}
+
+.marqueeViewport {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 92%, transparent 100%);
+}
+
+.marqueeTrack {
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 1.9vw, 36px);
+    width: max-content;
+    padding-left: clamp(20px, 2vw, 40px);
+    animation: sponsorsScroll 34s linear infinite;
+}
+
+.section:hover .marqueeTrack {
+    animation-play-state: paused;
+}
+
+@keyframes sponsorsScroll {
+    0% {
+        transform: translateX(0);
+    }
+    100% {
+        transform: translateX(-50%);
+    }
+}
+
+.logoCard {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(118px, 10vw, 191px);
+    height: clamp(118px, 10vw, 191px);
+    flex-shrink: 0;
+    padding: clamp(10px, 1vw, 16px);
+    background: #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.logoCard:hover {
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 14px 34px rgba(255, 255, 255, 0.16);
+}
+
+.logoImg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.overlay {
+    order: -1;
+    flex: 0 0 auto;
+    padding: 0 0 0 clamp(24px, 4.5vw, 80px);
+    max-width: clamp(280px, 32vw, 520px);
+}
+
+.textBlock {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(8px, 0.9vw, 14px);
+    text-align: left;
+    color: #ffffff;
+}
+
+.heading {
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(26px, 2.9vw, 52px);
+    font-weight: 400;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.subtitle {
+    margin: 0;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(12px, 1.25vw, 22px);
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.92);
+    text-transform: uppercase;
+}
+
+@media (max-width: 900px) {
+    .section {
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .overlay {
+        max-width: none;
+        padding: 0 20px;
+    }
+
+    .textBlock {
+        align-items: center;
+        text-align: center;
+    }
+
+    .marqueeViewport {
+        width: 100%;
+    }
+
+    .heading {
+        white-space: normal;
+        font-size: clamp(26px, 6.8vw, 40px);
+    }
+
+    .subtitle {
+        font-size: clamp(12px, 3vw, 18px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .marqueeTrack {
+        animation: none;
+        flex-wrap: wrap;
+        justify-content: center;
+        width: 100%;
+    }
+}

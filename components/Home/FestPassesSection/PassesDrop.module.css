@@ -1,0 +1,685 @@
+/* A concert at night: the ticket is the stage, and its light spills into the sky behind it. The ticket is grey before the drop and in colour after it. */
+.wrap {
+    /* Same night as the seams above and below, so the section has no visible edge */
+    --outside: #04040a;
+    --ink: #14102b;
+    --paper: #ffe9cf;
+    --sun: #ffa31a;
+    --pink: #ef0f7e;
+    /* Everything on the ticket is sized in cqi, its own width, so parts keep their places at any size */
+    --stub: 22.5cqi;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: clamp(120px, 12vw, 176px) clamp(16px, 4vw, 56px) clamp(72px, 7vw, 104px);
+    background: var(--outside);
+    color: var(--ink);
+}
+
+.wrap *,
+.wrap *::before,
+.wrap *::after {
+    box-sizing: border-box;
+}
+
+.stage {
+    position: relative;
+    max-width: 1160px;
+    margin: 0 auto;
+    container-type: inline-size;
+}
+
+/* ---------- background ---------- */
+
+.night {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(ellipse 70% 62% at 50% 52%, rgba(74, 24, 122, 0.62), rgba(44, 16, 86, 0.3) 52%, transparent 100%),
+        linear-gradient(180deg, #04040a 0%, #0a0718 38%, #090a26 72%, #04050f 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 80%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 80%, transparent 100%);
+}
+
+/* The red stage light from the photo, leaking out behind the ticket */
+.glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(1500px, 118%);
+    height: 96%;
+    translate: -50% -52%;
+    background:
+        radial-gradient(ellipse 34% 50% at 56% 42%, rgba(255, 92, 78, 0.62), rgba(239, 15, 126, 0.24) 52%, transparent 100%),
+        radial-gradient(ellipse 26% 46% at 82% 50%, rgba(255, 163, 26, 0.34), transparent 100%);
+    opacity: 0.18;
+    transition: opacity 1.2s ease 0.3s;
+}
+
+.live .glow {
+    opacity: 0.85;
+    animation: beat 3.6s ease-in-out infinite alternate;
+}
+
+/* Stage lights fanning up from behind the ticket, like the ones over the campus below */
+.beams {
+    position: absolute;
+    inset: 0;
+    opacity: 0.22;
+    filter: grayscale(1);
+    transition: opacity 1.2s ease 0.3s, filter 1.2s ease 0.3s;
+}
+
+.live .beams {
+    opacity: 1;
+    filter: none;
+}
+
+.beams i {
+    --tint: 255, 163, 26;
+    --lean: -52deg;
+    position: absolute;
+    left: 50%;
+    /* Always starts behind the ticket, never below it */
+    bottom: 36%;
+    width: 1100px;
+    height: 1000px;
+    margin-left: -550px;
+    transform-origin: 50% 100%;
+    transform: rotate(var(--lean));
+    background: conic-gradient(from -7deg at 50% 100%, transparent, rgba(var(--tint), 0.42) 7deg, transparent 14deg);
+    -webkit-mask-image: radial-gradient(circle 1000px at 50% 100%, #000 20%, transparent 88%);
+    mask-image: radial-gradient(circle 1000px at 50% 100%, #000 20%, transparent 88%);
+    animation: sway 7s ease-in-out infinite alternate;
+}
+
+.beams i:nth-child(2) {
+    --tint: 239, 15, 126;
+    --lean: -24deg;
+    animation-duration: 5.5s;
+    animation-direction: alternate-reverse;
+}
+
+.beams i:nth-child(3) {
+    --tint: 150, 84, 255;
+    --lean: 20deg;
+    animation-duration: 6.2s;
+}
+
+.beams i:nth-child(4) {
+    --tint: 255, 110, 70;
+    --lean: 54deg;
+    animation-duration: 8s;
+    animation-direction: alternate-reverse;
+}
+
+/* First stars of the campus sky that follows */
+.stars {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(1.5px 1.5px at 7% 78%, #fff, transparent),
+        radial-gradient(1px 1px at 16% 90%, #cdd6ff, transparent),
+        radial-gradient(1px 1px at 29% 86%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 44% 91%, #cdd6ff, transparent),
+        radial-gradient(1px 1px at 58% 87%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 71% 92%, #fff, transparent),
+        radial-gradient(1px 1px at 84% 86%, #cdd6ff, transparent),
+        radial-gradient(1.5px 1.5px at 95% 74%, #fff, transparent),
+        radial-gradient(1px 1px at 4% 40%, #cdd6ff, transparent),
+        radial-gradient(1px 1px at 97% 34%, #fff, transparent);
+    opacity: 0.7;
+}
+
+/* ---------- ticket ---------- */
+
+.ticket {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--stub);
+    transform-origin: 50% 100%;
+    transition: transform 1s var(--ease), opacity 0.45s ease;
+}
+
+/* Below the fold: ticket down, lights off. Scrolling to it raises both, and only then
+   do the title, bird and confetti play. */
+.wait .ticket {
+    opacity: 0;
+    transform: translateY(90px) rotate(-3deg) scale(0.96);
+}
+
+.wait .glow,
+.wait .beams {
+    opacity: 0;
+}
+
+.wait *,
+.wait *::before {
+    animation: none !important;
+}
+
+.away *,
+.away *::before {
+    animation-play-state: paused !important;
+}
+
+.main {
+    --bite: radial-gradient(circle 8px at 100% 50%, #0000 96%, #000);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+    grid-template-rows: 30px minmax(26.2cqi, auto) 30px;
+    border-radius: 20px 0 0 20px;
+    overflow: hidden;
+    background: #c9c4bf;
+    color: var(--ink);
+    -webkit-mask: var(--bite) 0 0 / 100% 24px round;
+    mask: var(--bite) 0 0 / 100% 24px round;
+}
+
+/* Colour spreads across the ticket from the perforation */
+.main::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--paper);
+    clip-path: circle(0 at 100% 50%);
+    transition: clip-path 1s var(--ease);
+}
+
+.live .main::before {
+    clip-path: circle(200% at 100% 50%);
+}
+
+/* The ticket is a frame of film: these holes start running when passes go live */
+.sprockets {
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    background: #5d5855;
+    transition: background-color 0.6s ease 0.2s;
+}
+
+.sprockets::before {
+    content: '';
+    position: absolute;
+    inset: 9px -36px auto 0;
+    height: 12px;
+    background: repeating-linear-gradient(90deg, transparent 0 10px, #c9c4bf 10px 26px, transparent 26px 36px);
+}
+
+.live .sprockets {
+    background: #6a1fb0;
+}
+
+.live .sprockets::before {
+    background: repeating-linear-gradient(90deg, transparent 0 10px, var(--paper) 10px 26px, transparent 26px 36px);
+    animation: run 0.9s linear infinite;
+}
+
+
+.copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 20px 0 20px 3.5cqi;
+}
+
+.note {
+    margin: 0;
+    font: 500 16px/1.5 'Poppins', sans-serif;
+}
+
+.title {
+    margin: 0 0 22px;
+    font: 400 7.25cqi / 0.92 'Jaro', 'Impact', sans-serif;
+    /* globals.css forces normal line height on every heading */
+    line-height: 0.86 !important;
+    text-wrap: balance;
+    animation: print 0.7s var(--ease) both;
+}
+
+.note {
+    max-width: 30cqi;
+    text-wrap: balance;
+}
+
+.register {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+}
+
+.register:hover {
+    text-decoration-thickness: 4px;
+}
+
+/* ---------- picture ---------- */
+
+/* Concert photo in a disc. .figure is the same photo's crowd, cut out and laid exactly on top,
+   so the hands can reach past the disc and the ticket. Keep both on the same scale:
+   the disc is 660 photo units wide, the figure 680. */
+.sun {
+    --size: 35cqi;
+    position: absolute;
+    left: calc(53.5cqi - var(--size) / 2);
+    bottom: calc(13.79cqi + 30px - var(--size) / 2);
+    width: var(--size);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #a8a29d url('/home27/hero/passes-crowd-photo.webp') center / cover;
+    filter: grayscale(1) contrast(1.05);
+    transition: filter 0.7s ease 0.2s;
+}
+
+.figure {
+    position: absolute;
+    z-index: 1;
+    left: 39.98cqi;
+    bottom: 30px;
+    width: 36.06cqi;
+    pointer-events: none;
+    filter: grayscale(1) contrast(1.05);
+    transition: filter 0.7s ease 0.2s;
+}
+
+.live .sun,
+.live .figure {
+    filter: none;
+}
+
+.crowd {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* ---------- stub ---------- */
+
+.stubCell {
+    position: relative;
+    display: grid;
+}
+
+.stub {
+    --bite: radial-gradient(circle 8px at 0 50%, #0000 96%, #000);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px 1.6cqi 24px 2.4cqi;
+    border-radius: 0 20px 20px 0;
+    background: #d6d1cc;
+    color: var(--ink);
+    -webkit-mask: var(--bite) 0 0 / 100% 24px round;
+    mask: var(--bite) 0 0 / 100% 24px round;
+}
+
+/* Countdown drawn like the leader at the start of a film reel */
+.dial {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 16cqi;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--ink);
+    box-shadow: inset 0 0 0 7px #d6d1cc, inset 0 0 0 9px var(--ink);
+    background:
+        linear-gradient(var(--ink), var(--ink)) 50% 50% / 100% 1.5px no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 50% 50% / 1.5px 100% no-repeat,
+        #c1bbb6;
+}
+
+.sweep {
+    position: absolute;
+    inset: 9px;
+    border-radius: 50%;
+    background: conic-gradient(rgba(20, 16, 43, 0.3) 0 25%, transparent 25%);
+    animation: spin 1s linear infinite;
+}
+
+.count {
+    position: relative;
+    font: 400 8.2cqi / 1 'Jaro', 'Impact', sans-serif;
+    font-variant-numeric: tabular-nums;
+    /* Clears the crosshair away from the digits */
+    -webkit-text-stroke: 12px #c1bbb6;
+    paint-order: stroke fill;
+}
+
+.countWord {
+    font-size: 4.6cqi;
+}
+
+.units {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    font: 500 18px/1.35 'Poppins', sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+
+.units b {
+    font: 400 clamp(22px, 2.4cqi, 28px) / 1 'Jaro', 'Impact', sans-serif;
+}
+
+/* Live: the whole stub is the button, and it tears away as you reach for it */
+.stubLive {
+    background: var(--sun);
+    color: var(--ink);
+    text-decoration: none;
+    transform-origin: 0 100%;
+    transition: transform 0.45s var(--ease), background-color 0.2s ease;
+    animation: loosen 0.9s 0.5s var(--ease) backwards;
+}
+
+.grab {
+    font: 400 7.6cqi / 0.88 'Jaro', 'Impact', sans-serif;
+    text-align: center;
+}
+
+.stubLive:hover,
+.stubLive:focus-visible {
+    transform: translate(16px, -4px) rotate(5deg);
+    background: #ffb840;
+}
+
+.stubLive:active {
+    transform: translate(26px, 2px) rotate(8deg);
+}
+
+/* The mask would clip an outline, so focus is drawn inside the stub */
+.stubLive:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -16px;
+}
+
+/* ---------- bird ---------- */
+
+/* Perched on the stub. When passes go live it wakes up and tugs at it. */
+.bird {
+    position: absolute;
+    z-index: 2;
+    right: 1.6cqi;
+    bottom: calc(100% - 12px);
+    width: 16cqi;
+    height: auto;
+    overflow: visible;
+    pointer-events: none;
+    filter: grayscale(1);
+    transition: filter 0.5s ease 0.3s, translate 0.45s var(--ease);
+}
+
+.live .bird {
+    filter: none;
+    animation: wake 1.2s 0.3s var(--ease) backwards, hover 2.4s 1.5s ease-in-out infinite alternate;
+}
+
+.stubLive:hover + .bird,
+.stubLive:focus-visible + .bird {
+    translate: 34px -14px;
+}
+
+.wing {
+    transform-origin: 1650px 185px;
+}
+
+.tail {
+    transform-origin: 1675px 148px;
+}
+
+.live .wing {
+    animation: flap 0.5s 0.3s ease-in-out infinite alternate;
+}
+
+.live .tail {
+    animation: wag 1s 0.3s ease-in-out infinite alternate;
+}
+
+/* ---------- paper confetti, once ---------- */
+
+.chips {
+    position: absolute;
+    z-index: 3;
+    left: 76%;
+    top: 40%;
+    pointer-events: none;
+}
+
+.chips i {
+    --a: calc(var(--i) * 137.5deg);
+    --r: calc(130px + mod(var(--i) * 67, 190) * 1px);
+    position: absolute;
+    width: 14px;
+    height: 9px;
+    background: #0fb9c4;
+    opacity: 0;
+    animation: chip 1.7s 0.8s cubic-bezier(0.15, 0.7, 0.4, 1) forwards;
+}
+
+.chips i:nth-child(3n) {
+    background: var(--pink);
+}
+
+.chips i:nth-child(3n + 1) {
+    background: var(--sun);
+}
+
+@keyframes beat {
+    from {
+        transform: scale(0.96);
+    }
+    to {
+        transform: scale(1.05);
+    }
+}
+
+@keyframes sway {
+    from {
+        transform: rotate(calc(var(--lean) - 7deg));
+    }
+    to {
+        transform: rotate(calc(var(--lean) + 7deg));
+    }
+}
+
+@keyframes run {
+    to {
+        transform: translateX(-36px);
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes print {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(-10% -5% -20% 0);
+    }
+}
+
+@keyframes loosen {
+    0%,
+    100% {
+        transform: none;
+    }
+    35% {
+        transform: translate(12px, -3px) rotate(4deg);
+    }
+}
+
+@keyframes wake {
+    50% {
+        transform: translateY(-26px) rotate(-8deg);
+    }
+}
+
+@keyframes hover {
+    from {
+        transform: none;
+    }
+    to {
+        transform: translateY(-9px) rotate(3deg);
+    }
+}
+
+@keyframes flap {
+    from {
+        transform: rotate(5deg);
+    }
+    to {
+        transform: rotate(-16deg);
+    }
+}
+
+@keyframes wag {
+    to {
+        transform: rotate(4deg);
+    }
+}
+
+@keyframes chip {
+    0% {
+        opacity: 1;
+        transform: rotate(var(--a)) translateX(0) rotate(0);
+    }
+    70% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: rotate(var(--a)) translateX(var(--r)) rotate(540deg);
+    }
+}
+
+/* ---------- phones: the stub hangs below the ticket ---------- */
+
+@container (max-width: 719px) {
+    .ticket {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .main {
+        --bite: radial-gradient(circle 8px at 50% 100%, #0000 96%, #000);
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: 30px 226px auto 46px;
+        border-radius: 20px 20px 0 0;
+        -webkit-mask: var(--bite) 0 0 / 24px 100% round;
+        mask: var(--bite) 0 0 / 24px 100% round;
+    }
+
+    .copy {
+        order: 1;
+        padding: 22px 22px 26px;
+    }
+
+    .note {
+        max-width: none;
+    }
+
+    .title {
+        font-size: clamp(48px, 18cqi, 96px);
+    }
+
+    .main .sprockets:last-child {
+        order: 2;
+    }
+
+    .sun {
+        --size: 273.7px;
+        left: calc(50% - 35.2px - var(--size) / 2);
+        top: calc(148.2px - var(--size) / 2);
+        bottom: auto;
+        /* Ends level with the crowd's flat bottom edge */
+        clip-path: inset(0 0 29px 0);
+    }
+
+    .figure {
+        left: calc(50% - 141px);
+        bottom: auto;
+        top: -8.6px;
+        width: 282px;
+    }
+
+    .stub {
+        --bite: radial-gradient(circle 8px at 50% 0, #0000 96%, #000);
+        min-height: 150px;
+        padding: 34px 20px 26px;
+        border-radius: 0 0 20px 20px;
+        -webkit-mask: var(--bite) 0 0 / 24px 100% round;
+        mask: var(--bite) 0 0 / 24px 100% round;
+    }
+
+    .stubLive {
+        transform-origin: 0 0;
+    }
+
+    .stubLive:hover,
+    .stubLive:focus-visible {
+        transform: translateY(10px) rotate(2deg);
+    }
+
+    .grab {
+        font-size: clamp(56px, 20cqi, 96px);
+    }
+
+    .dial {
+        width: 156px;
+    }
+
+    .count {
+        font-size: 78px;
+    }
+
+    .countWord {
+        font-size: 46px;
+    }
+
+    .bird {
+        right: 10px;
+        width: 132px;
+    }
+
+    .chips {
+        left: 50%;
+        top: 70%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wrap *,
+    .wrap *::before,
+    .wrap *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .wait .ticket {
+        opacity: 1;
+        transform: none;
+    }
+
+    .chips {
+        display: none;
+    }
+}

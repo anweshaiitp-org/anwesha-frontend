@@ -1,0 +1,32 @@
+.seam {
+    position: relative;
+    z-index: 30;
+    height: 0;
+    pointer-events: none;
+}
+
+.fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--above) * -1);
+    height: calc(var(--above) + var(--below));
+    /* Eased stops so neither side ends in a visible band */
+    background: linear-gradient(
+        180deg,
+        rgba(4, 4, 10, 0) 0,
+        rgba(4, 4, 10, 0.35) calc(var(--above) * 0.45),
+        rgba(4, 4, 10, 0.85) calc(var(--above) * 0.85),
+        #04040a var(--above),
+        rgba(4, 4, 10, 0.85) calc(var(--above) + var(--below) * 0.15),
+        rgba(4, 4, 10, 0.35) calc(var(--above) + var(--below) * 0.55),
+        rgba(4, 4, 10, 0) 100%
+    );
+}
+
+@media (max-width: 640px) {
+    .fade {
+        top: calc(var(--above) * -0.7);
+        height: calc((var(--above) + var(--below)) * 0.7);
+    }
+}

@@ -1,23 +1,25 @@
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import Head from 'next/head'
-import { useFestCatalog } from '../lib/useFestCatalog'
+import { AuthContext } from '../components/authContext'
+import { useCatalogAutoRefresh, useFestCatalog } from '../lib/useFestCatalog'
 import useFestMe, { leaderMemberships } from '../lib/useFestMe'
-import AadharUploadModal from '../components/Fest/AadharUploadModal'
-import { SectionIntro, Skeleton } from '../components/Fest/festive'
-import { ErrorBlock, PageShell } from '../components/Fest/ui'
 import CheckoutStatus from '../components/Passes/CheckoutStatus'
-import DayTimeline from '../components/Passes/DayTimeline'
-import HubHero from '../components/Passes/HubHero'
+import DotField from '../components/Passes/DotField'
+import GroupBooking from '../components/Passes/GroupBooking'
+import Lineup from '../components/Passes/Lineup'
+import NightsHero from '../components/Passes/NightsHero'
 import PassPurchase from '../components/Passes/PassPurchase'
 import PassesFaq from '../components/Passes/PassesFaq'
 import TeamsSection from '../components/Passes/TeamsSection'
 import usePassCheckout from '../components/Passes/usePassCheckout'
+import useFreshScrollTriggers from '../components/Home/shared/useFreshScrollTriggers'
+import styles from '../components/Passes/Passes.module.css'
 
 const PAGE_URL = 'https://anwesha.iitp.ac.in/anweshapass'
-const PAGE_TITLE = 'Fest Passes, Stays & College Registration | Anwesha 2027, IIT Patna'
+const PAGE_TITLE = 'Fest Passes & College Registration | Anwesha 2027, IIT Patna'
 const PAGE_DESCRIPTION =
-    'Get your Anwesha 2027 3-day fest pass at IIT Patna, add a campus stay, or register your college as a contingent or group.'
-const OG_IMAGE = 'https://anwesha.iitp.ac.in/newanweshalogo.svg?v=2027'
+    'One pass for Anwesha 2027 at IIT Patna, 5 to 7 February: all three Pronite nights. Book together in a group of up to 10 and pay less.'
+const OG_IMAGE = 'https://anwesha.iitp.ac.in/og-image.jpg'
 
 function useHashScroll(ready) {
     useEffect(() => {
@@ -34,34 +36,15 @@ function useHashScroll(ready) {
     }, [ready])
 }
 
-function DaysSection({ fest }) {
-    return (
-        <section id="days" aria-labelledby="days-title" className="scroll-mt-28">
-            <SectionIntro
-                id="days-title"
-                eyebrow="The line-up"
-                title="Fest days"
-                description="One pass covers all three days."
-            />
-            {fest.loading ? (
-                <div className="grid gap-5 md:grid-cols-3" aria-hidden="true">
-                    {[0, 1, 2].map((key) => (
-                        <Skeleton key={key} className="h-48 w-full rounded-2xl" />
-                    ))}
-                </div>
-            ) : (
-                <DayTimeline days={fest.festDays} passes={fest.passes} />
-            )}
-        </section>
-    )
-}
-
 export default function AnweshaPassPage() {
+    const auth = useContext(AuthContext)
     const fest = useFestCatalog()
     const { me, loading: meLoading, reload: reloadMe } = useFestMe()
     const checkout = usePassCheckout({ fest, me, meLoading, reloadMe, basePath: '/anweshapass' })
-    const failed = Boolean(fest.error) && !fest.catalog
 
+    useFreshScrollTriggers()
+    // "Drop soon" turns live by itself when the sale opens
+    useCatalogAutoRefresh(!checkout.packageOpen)
     useHashScroll(!fest.loading)
 
     return (
@@ -80,32 +63,17 @@ export default function AnweshaPassPage() {
                 <meta name="twitter:description" content={PAGE_DESCRIPTION} key="twitter:description" />
             </Head>
 
-            <PageShell width="max-w-6xl">
-                <HubHero fest={fest} />
-
-                <div className="mt-10 space-y-16 sm:mt-14 sm:space-y-24">
+            <div className={styles.page}>
+                <DotField />
+                <NightsHero fest={fest} checkout={checkout} />
+                <TeamsSection memberships={leaderMemberships(me)} />
+                <PassPurchase checkout={checkout} fest={fest}>
                     <CheckoutStatus checkout={checkout} />
-
-                    {failed ? (
-                        <ErrorBlock title="Could not load passes" message={fest.error} onRetry={fest.refresh} />
-                    ) : (
-                        <>
-                            <DaysSection fest={fest} />
-                            <PassPurchase checkout={checkout} fest={fest} />
-                        </>
-                    )}
-
-                    <TeamsSection memberships={leaderMemberships(me)} />
-                    <PassesFaq fest={fest} />
-                </div>
-            </PageShell>
-
-            <AadharUploadModal
-                open={checkout.aadharOpen}
-                onClose={checkout.closeAadhar}
-                onUploaded={checkout.handleAadharUploaded}
-                description="Passes need an Aadhaar card on file for entry verification. Upload it once and we will continue your checkout."
-            />
+                </PassPurchase>
+                <Lineup />
+                <GroupBooking checkout={checkout} fest={fest} profile={auth?.state?.user} />
+                <PassesFaq fest={fest} />
+            </div>
         </>
     )
 }

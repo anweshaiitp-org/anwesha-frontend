@@ -233,13 +233,15 @@
     font-size: 18px;
     line-height: 27px;
     background: #141414;
-    border-radius: 0px 5px 5px 0px;
+    border-radius: 5px;
     outline: none;
-    width: 150px;
+    width: 270px;
+    max-width: 100%;
+    min-width: 0;
     text-align: center;
     /* text-transform: uppercase; */
     padding: 3px;
-    margin-left: 10px;
+    margin-left: 0;
 }
 
 .member_input img {

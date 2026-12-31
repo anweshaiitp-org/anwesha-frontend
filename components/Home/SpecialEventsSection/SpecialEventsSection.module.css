@@ -1,0 +1,102 @@
+.wrapper {
+    position: relative;
+    width: 100%;
+    background-color: #08080b;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.ambientGlow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse 55% 50% at 32% 50%,
+        rgba(242, 191, 81, 0.12),
+        transparent 72%
+    );
+}
+
+.content {
+    position: relative;
+    z-index: 3;
+}
+
+.statusBox {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: clamp(56px, 7vw, 96px) 20px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.statusEyebrow {
+    font-family: 'Poppins', sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #deb25b;
+}
+
+.statusText {
+    margin: 0;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    color: rgba(240, 235, 225, 0.85);
+}
+
+.retryBtn {
+    margin-top: 6px;
+    padding: 8px 22px;
+    border-radius: 9999px;
+    border: 1px solid rgba(222, 178, 91, 0.45);
+    background: rgba(222, 178, 91, 0.1);
+    color: #f4d48c;
+    font-family: 'Poppins', sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.retryBtn:hover {
+    background: rgba(222, 178, 91, 0.22);
+    border-color: rgba(222, 178, 91, 0.75);
+}
+
+.navBtn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 20;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(10, 10, 18, 0.65);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.navBtn:hover {
+    background: rgba(222, 178, 91, 0.22);
+    border-color: rgba(222, 178, 91, 0.7);
+    transform: translateY(-50%) scale(1.06);
+}
+
+.navPrev {
+    left: clamp(10px, 2vw, 28px);
+}
+
+.navNext {
+    right: clamp(10px, 2vw, 28px);
+}

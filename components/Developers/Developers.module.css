@@ -1,0 +1,391 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&display=swap');
+
+.page {
+    --ink: #06211f;
+    --spring: cubic-bezier(0.34, 1.5, 0.5, 1);
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    margin-top: 70px;
+    background: var(--ink);
+    color: #ffffff;
+    font-family: 'Poppins', sans-serif;
+}
+
+.page button {
+    font-family: inherit;
+}
+
+.page :is(a, button):focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--ink);
+}
+
+/* ---------- The stage ---------- */
+.stage {
+    --u: 300px;
+    position: relative;
+    height: calc(100svh - 70px);
+    min-height: 520px;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+}
+
+.stage:active {
+    cursor: grabbing;
+}
+
+/* The newest colour opens from behind whoever came to the front, over the last one */
+.floods span {
+    position: absolute;
+    inset: 0;
+    clip-path: circle(0 at 50% 70%);
+    transition: clip-path 0s 0.8s;
+}
+
+.floods span[data-on] {
+    z-index: 1;
+    clip-path: circle(120% at 50% 70%);
+    transition: clip-path 0.8s var(--ease);
+}
+
+.floods {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+}
+
+.rays {
+    position: absolute;
+    top: 62%;
+    left: 50%;
+    width: 260vmax;
+    height: 260vmax;
+    background: repeating-conic-gradient(
+        rgba(6, 33, 31, 0.1) 0 10deg,
+        transparent 10deg 20deg
+    );
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+/* ---------- The giant word: people further back than it pass behind ---------- */
+.title,
+.ring {
+    margin: 0;
+    padding: 0;
+}
+
+.title {
+    position: absolute;
+    inset: 14px 0 auto;
+    z-index: 45;
+    font-family: 'Anton', Impact, sans-serif;
+    font-weight: 400;
+    line-height: 1 !important;
+    text-transform: uppercase;
+    pointer-events: none;
+}
+
+.words {
+    display: grid;
+    justify-items: center;
+}
+
+.word {
+    grid-area: 1 / 1;
+    display: flex;
+    padding: 0.1em 0.12em 0.14em;
+    overflow: hidden;
+    color: #ffffff;
+    font-size: min(calc(174vw / var(--len)), 34svh, 340px);
+    -webkit-text-stroke: 0.075em var(--ink);
+    paint-order: stroke fill;
+}
+
+.word span {
+    transform: translateY(130%) rotate(24deg);
+    transition: transform 0.4s var(--ease) calc(var(--i) * 14ms);
+}
+
+.word[data-shown] span {
+    transform: none;
+    transition: transform 0.65s var(--spring) calc(80ms + var(--i) * 30ms);
+}
+
+/* ---------- The people ---------- */
+.ring {
+    list-style: none;
+}
+
+.card {
+    position: absolute;
+    bottom: 104px;
+    left: 50%;
+    width: var(--u);
+    opacity: 0;
+    transform-origin: 50% 100%;
+    will-change: transform;
+}
+
+.card:not([data-front]) {
+    cursor: pointer;
+}
+
+.pill {
+    position: relative;
+    height: calc(var(--u) * 1.28);
+    border: 4px solid var(--ink);
+    border-radius: 999px;
+    background: var(--colour);
+}
+
+/* Round at the bottom, open at the top: the head stands out of the pill */
+.figure {
+    position: absolute;
+    inset: calc(var(--u) * -0.18) -4px 0;
+    overflow: hidden;
+    border-radius: 0 0 999px 999px;
+}
+
+.figure img,
+.disc img {
+    position: absolute;
+    max-width: none;
+}
+
+.figure .plainPhoto {
+    inset: auto 0 0;
+    width: 100%;
+    height: calc(var(--u) * 1.26);
+    border-radius: 999px;
+    object-fit: cover;
+}
+
+.disc .plainPhoto {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Arriving at the front lands with a wobble */
+.card[data-front] .pill {
+    animation: land 0.7s ease-out;
+    transform-origin: 50% 100%;
+}
+
+.plate {
+    position: relative;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    min-height: 92px;
+    margin: calc(var(--u) * -0.22) calc(var(--u) * -0.02) 0;
+    padding: 10px 14px;
+    border-radius: 46px;
+    background: var(--ink);
+    text-align: center;
+}
+
+.plate h2 {
+    margin: 0;
+    font-size: clamp(17px, calc(var(--u) * 0.075), 25px);
+    font-weight: 600;
+    line-height: 1.2 !important;
+}
+
+.links {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+}
+
+.links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 clamp(6px, calc(var(--u) * 0.035), 12px);
+    border-radius: 999px;
+    color: var(--colour);
+    font-size: clamp(12.5px, calc(var(--u) * 0.06), 15px);
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.links a:hover {
+    background: var(--colour);
+    color: var(--ink);
+}
+
+/* Only the person at the front can be followed */
+.card:not([data-front]) .links {
+    visibility: hidden;
+}
+
+/* ---------- Controls ---------- */
+.controls {
+    position: absolute;
+    inset: auto 0 12px;
+    z-index: 101;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    color: var(--ink);
+    pointer-events: none;
+}
+
+.controls div {
+    display: flex;
+    gap: 10px;
+}
+
+.controls button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: #ffffff;
+    color: var(--ink);
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform 0.3s var(--spring);
+}
+
+.controls button:hover {
+    transform: scale(1.12);
+}
+
+.controls p {
+    margin: 0;
+    padding: 0 16px;
+    font-size: clamp(13px, 3.8vw, 15px);
+    font-weight: 600;
+    text-align: center;
+}
+
+/* ---------- The pit ---------- */
+.pit {
+    position: relative;
+    overflow: hidden;
+    border-top: 4px solid var(--ink);
+}
+
+.pitHead {
+    display: grid;
+    justify-items: center;
+    padding: clamp(48px, 7vw, 96px) 20px 0;
+    text-align: center;
+}
+
+.pitHead h2 {
+    margin: 0;
+    font-family: 'Anton', Impact, sans-serif;
+    font-size: clamp(46px, 9.4vw, 150px);
+    font-weight: 400;
+    line-height: 1.02 !important;
+    text-transform: uppercase;
+    text-wrap: balance;
+}
+
+.pitHead p {
+    max-width: 40ch;
+    margin: 16px 0 22px;
+    font-size: 17px;
+}
+
+.pitHead button {
+    position: relative;
+    z-index: 1;
+    min-height: 52px;
+    padding: 0 28px;
+    border: 0;
+    border-radius: 999px;
+    background: #b9ff12;
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.3s var(--spring);
+}
+
+.pitHead button:hover {
+    transform: scale(1.07) rotate(-2deg);
+}
+
+.box {
+    position: relative;
+    height: clamp(420px, 72svh, 760px);
+}
+
+.ball {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--u);
+    height: var(--u);
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    will-change: transform;
+}
+
+.ball:active {
+    z-index: 1;
+    cursor: grabbing;
+}
+
+.disc {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--colour);
+}
+
+.tag {
+    position: absolute;
+    bottom: 3%;
+    left: 50%;
+    padding: 0.2em 0.8em;
+    border-radius: 999px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: clamp(13px, calc(var(--u) * 0.095), 21px);
+    font-weight: 600;
+    transform: translateX(-50%);
+}
+
+@keyframes land {
+    30% {
+        transform: scale(1.08, 0.92);
+    }
+    55% {
+        transform: scale(0.96, 1.05);
+    }
+    78% {
+        transform: scale(1.02, 0.98);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page *,
+    .page *::before {
+        animation: none !important;
+        transition: none !important;
+    }
+
+    .pitHead button {
+        display: none;
+    }
+}

@@ -90,11 +90,11 @@ export default function TestPaymentPage() {
         throw new Error(data.error || data.message || 'Failed to initiate payment');
       }
 
-      addLog(`✅ Payment Initiated! Token: ${data.atomTokenId || data.merchTxnId || 'ATOM_TOKEN_OK'}`);
+      addLog(`Payment Initiated! Token: ${data.atomTokenId || data.merchTxnId || 'ATOM_TOKEN_OK'}`);
       setPaymentData(data);
 
     } catch (error) {
-      addLog(`❌ ERROR: ${error.message}`);
+      addLog(`ERROR: ${error.message}`);
     } finally {
       setIsLoading(false);
     }
@@ -146,7 +146,7 @@ export default function TestPaymentPage() {
       <div style={{ marginTop: '1.5rem', backgroundColor: '#020617', borderRadius: '0.5rem', padding: '1rem', fontFamily: 'monospace', fontSize: '0.875rem', height: '16rem', overflowY: 'auto', border: '1px solid #334155' }}>
         {logs.length === 0 && <p style={{ color: '#64748b' }}>Waiting to start payment flow...</p>}
         {logs.map((log, i) => (
-          <div key={i} style={{ color: log.includes('ERROR') ? '#f87171' : log.includes('✅') ? '#4ade80' : '#cbd5e1', marginBottom: '0.25rem' }}>
+          <div key={i} style={{ color: log.includes('ERROR') ? '#f87171' : log.includes('Payment Initiated') ? '#4ade80' : '#cbd5e1', marginBottom: '0.25rem' }}>
             {log}
           </div>
         ))}

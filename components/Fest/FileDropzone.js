@@ -1,6 +1,7 @@
-import { useId, useRef, useState } from 'react'
-import { CheckCircle2, FileText, Image as ImageIcon, UploadCloud, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { CheckCircle2, FileText, Image as ImageIcon, Loader2, UploadCloud, X } from 'lucide-react'
 import { cx } from './ui'
+import useDocumentCheck from './useDocumentCheck'
 
 const formatSize = (bytes) =>
     bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -19,14 +20,24 @@ export default function FileDropzone({
     error,
     disabled = false,
     kind = 'file',
+    /** Called with true while a file is being checked or stands refused, so the form can hold its submit button. */
+    onBlockedChange,
 }) {
     const inputId = useId()
     const inputRef = useRef(null)
     const [dragging, setDragging] = useState(false)
     const [localError, setLocalError] = useState('')
     const [previewUrl, setPreviewUrl] = useState('')
+    const documentCheck = useDocumentCheck()
 
-    const validateAndSet = (selected) => {
+    const notifyBlocked = useRef(onBlockedChange)
+    notifyBlocked.current = onBlockedChange
+    useEffect(() => {
+        notifyBlocked.current?.(documentCheck.blocked)
+    }, [documentCheck.blocked])
+    useEffect(() => () => notifyBlocked.current?.(false), [])
+
+    const validateAndSet = async (selected) => {
         if (!selected) return
         const mime = String(selected.type || '').toLowerCase()
         const ext = String(selected.name || '').split('.').pop().toLowerCase()
@@ -48,11 +59,16 @@ export default function FileDropzone({
 
         setLocalError('')
         if (previewUrl) URL.revokeObjectURL(previewUrl)
-        if (mime.startsWith('image/')) {
-            setPreviewUrl(URL.createObjectURL(selected))
-        } else {
-            setPreviewUrl('')
+        setPreviewUrl('')
+        // The earlier file must not go out while its replacement is checked or after that one is refused.
+        onFileSelect(null)
+        const passed = await documentCheck.check(selected)
+        if (passed === null) return
+        if (!passed) {
+            if (inputRef.current) inputRef.current.value = ''
+            return
         }
+        if (mime.startsWith('image/')) setPreviewUrl(URL.createObjectURL(selected))
         onFileSelect(selected)
     }
 
@@ -61,11 +77,12 @@ export default function FileDropzone({
         if (previewUrl) URL.revokeObjectURL(previewUrl)
         setPreviewUrl('')
         setLocalError('')
+        documentCheck.reset()
         if (inputRef.current) inputRef.current.value = ''
         onFileSelect(null)
     }
 
-    const displayError = error || localError
+    const displayError = localError || documentCheck.error || error
     const Icon = kind === 'image' ? ImageIcon : FileText
 
     return (
@@ -126,7 +143,12 @@ export default function FileDropzone({
                     className="sr-only"
                 />
 
-                {file ? (
+                {documentCheck.checking ? (
+                    <p role="status" className="flex items-center gap-2 text-sm font-semibold text-[#f3ecf7]">
+                        <Loader2 size={18} className="animate-spin text-[#e7c165]" aria-hidden="true" />
+                        Checking document…
+                    </p>
+                ) : file ? (
                     <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-white/5 px-3 py-2 text-left">
                         <div className="flex min-w-0 items-center gap-2.5">
                             {previewUrl ? (
@@ -169,6 +191,11 @@ export default function FileDropzone({
             {displayError && (
                 <p role="alert" className="text-xs font-medium text-red-300">
                     {displayError}
+                    {documentCheck.error && !disabled && (
+                        <button type="button" onClick={clearFile} className="ml-2 underline hover:text-red-200">
+                            Dismiss
+                        </button>
+                    )}
                 </p>
             )}
         </div>

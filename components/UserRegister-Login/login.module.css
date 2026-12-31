@@ -1,0 +1,477 @@
+/* Anwesha 2027 editorial split-screen login page */
+
+.page {
+    --ink: #14102b;
+    --ink-soft: rgba(20, 16, 43, 0.72);
+    --ink-faint: rgba(20, 16, 43, 0.22);
+    --night: #0b0912;
+    --cream: #ffe9cf;
+    --cream-text: #ffe9cf;
+    --cream-muted: rgba(255, 233, 207, 0.8);
+    --magenta: #ef0f7e;
+    --rose: #b00d3d;
+    --gold: #ffa31a;
+    --p: 0;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    width: 100%;
+    height: calc(100svh - 70px);
+    min-height: 540px;
+    margin-top: 70px;
+    background: var(--night);
+    font-family: 'Poppins', sans-serif;
+    overflow: hidden;
+}
+
+/* ---------- Left Dark Brand Panel ---------- */
+
+.artPanel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: clamp(22px, 3.2vw, 44px) clamp(24px, 4vw, 56px) 0;
+    background: var(--night);
+    color: var(--cream-text);
+    overflow: hidden;
+}
+
+.scene {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.birds {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.glow {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(
+        ellipse closest-side,
+        rgba(255, 122, 28, 0.42),
+        rgba(214, 16, 104, 0.24) 42%,
+        rgba(88, 26, 150, 0.12) 68%,
+        transparent
+    );
+    opacity: calc(0.5 + var(--p) * 0.5);
+    transition: opacity 1.2s ease;
+    pointer-events: none;
+}
+
+.brandCopy {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: none;
+    pointer-events: none;
+}
+
+.headline {
+    margin: 0 0 12px;
+    padding-bottom: 0.05em;
+    color: var(--cream-text);
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: clamp(42px, 5.2vw, 78px);
+    font-weight: 400;
+    line-height: 0.94 !important;
+    letter-spacing: 0.01em;
+}
+
+.subtitle {
+    margin: 0;
+    max-width: 48ch;
+    color: var(--cream-muted);
+    font-size: clamp(13.5px, 1.15vw, 16px);
+    font-weight: 400;
+    line-height: 1.45;
+}
+
+/* ---------- Right Warm Cream Form Panel ---------- */
+
+.formPanel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(20px, 3vw, 36px) clamp(20px, 4vw, 56px);
+    background: var(--cream);
+    color: var(--ink);
+    overflow-y: auto;
+}
+
+.formInner {
+    width: 100%;
+    max-width: 450px;
+}
+
+.formHeader {
+    margin-bottom: 18px;
+}
+
+.formTitle {
+    margin: 0 0 4px;
+    color: var(--ink);
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: clamp(28px, 2.4vw, 34px);
+    font-weight: 400;
+    line-height: 1 !important;
+    letter-spacing: 0.015em;
+}
+
+.formLead {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    line-height: 1.4;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.labelRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.label {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.forgotLink {
+    color: var(--rose);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.18s ease;
+}
+
+.forgotLink:hover {
+    color: var(--magenta);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.inputWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input {
+    width: 100%;
+    height: 48px;
+    padding: 0 15px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--ink);
+    font-family: 'Poppins', sans-serif;
+    font-size: 14.5px;
+    font-weight: 400;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.input::placeholder {
+    color: rgba(20, 16, 43, 0.42);
+}
+
+.inputWithToggle {
+    padding-right: 46px;
+}
+
+.input:hover:not(:focus) {
+    border-color: #2f2559;
+}
+
+/* Signature pink-magenta offset focus ring from the Anwesha '27 reference */
+.input:focus {
+    border-color: var(--magenta);
+    box-shadow: 3px 3px 0 var(--magenta);
+    transform: translate(-1px, -1px);
+}
+
+.togglePwd {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(20, 16, 43, 0.58);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.togglePwd:hover {
+    color: var(--ink);
+    background: rgba(20, 16, 43, 0.06);
+}
+
+.togglePwd:focus-visible {
+    outline: 2px solid var(--magenta);
+    outline-offset: 1px;
+}
+
+/* Google-only account linking prompt */
+.googlePrompt {
+    padding: 14px 16px;
+    border: 1.5px solid var(--ink);
+    border-radius: 12px;
+    background: #fff6ea;
+    box-shadow: 3px 3px 0 rgba(230, 0, 122, 0.35);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.googlePromptTitle {
+    margin: 0 0 6px;
+    color: var(--rose);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.googlePromptText {
+    margin: 0 0 12px;
+    color: var(--ink-soft);
+}
+
+.googlePromptHint {
+    margin: 8px 0 0;
+    color: rgba(20, 16, 43, 0.62);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Primary button */
+.submitBtn {
+    width: 100%;
+    height: 52px;
+    margin-top: 4px;
+    padding: 0 24px;
+    border: 1.5px solid var(--ink);
+    border-radius: 10px;
+    background: var(--ink);
+    color: var(--cream-text);
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: 24px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--magenta);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--magenta);
+    background: #1c163d;
+}
+
+.submitBtn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--magenta);
+}
+
+.submitBtn:focus-visible {
+    outline: 2px solid var(--magenta);
+    outline-offset: 3px;
+}
+
+.submitBtn:disabled {
+    opacity: 0.72;
+    cursor: not-allowed;
+}
+
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0 12px;
+    color: rgba(20, 16, 43, 0.55);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--ink-faint);
+}
+
+.googleWrap {
+    width: 100%;
+}
+
+/* Same button as "Continue with Google" on the register page */
+.googleBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--ink);
+    font: 500 17px/1 'Poppins', sans-serif;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.googleBtn:hover:not(:disabled, [data-disabled]) {
+    box-shadow: 5px 5px 0 #0a9aa6;
+    transform: translate(-2px, -2px);
+}
+
+.googleBtn:active:not(:disabled, [data-disabled]) {
+    box-shadow: 1px 1px 0 #0a9aa6;
+    transform: translate(2px, 2px);
+}
+
+/* Focus lands on Google's button inside */
+.googleBtn:focus-visible,
+.googleBtn:focus-within {
+    outline: 3px solid var(--magenta);
+    outline-offset: 2px;
+}
+
+.googleBtn:disabled,
+.googleBtn[data-disabled] {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.googleBtn[data-disabled] {
+    pointer-events: none;
+}
+
+.registerPrompt {
+    margin: 14px 0 0;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    text-align: center;
+}
+
+.registerLink {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--magenta);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    transition: color 0.18s ease;
+}
+
+.registerLink:hover {
+    color: var(--magenta);
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 960px) {
+    .page {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: calc(100svh - 70px);
+    }
+
+    .artPanel {
+        align-items: center;
+        text-align: center;
+        padding: 28px 24px 0;
+        min-height: 460px;
+    }
+
+    .brandCopy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .subtitle {
+        max-width: 420px;
+    }
+
+    .formPanel {
+        align-items: flex-start;
+        padding: 28px 20px 36px;
+        overflow-y: visible;
+    }
+}
+
+@media (max-width: 480px) {
+    .artPanel {
+        padding: 24px 18px 0;
+        min-height: 400px;
+    }
+
+    .headline {
+        font-size: clamp(38px, 11vw, 52px);
+        white-space: normal;
+    }
+
+    .formPanel {
+        padding: 24px 16px 32px;
+    }
+
+    .input {
+        height: 46px;
+        font-size: 14px;
+    }
+
+    .submitBtn {
+        height: 50px;
+        font-size: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .input,
+    .submitBtn,
+    .glow,
+    .forgotLink,
+    .registerLink {
+        transition: none;
+    }
+}

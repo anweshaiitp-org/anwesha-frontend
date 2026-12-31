@@ -1,68 +1,86 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
-import { toast, ToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
-import styles from '../../components/UserRegister-Login/style.module.css'
-import { ButtonLoader } from '../../components/Loader'
-import { motion } from 'framer-motion'
+import Head from 'next/head'
 import Link from 'next/link'
+import { Lock } from 'lucide-react'
+import { toast } from 'react-toastify'
+import {
+    AuthAlert,
+    AuthBackToLogin,
+    AuthButton,
+    AuthLayout,
+    AuthPasswordField,
+    authShellStyles,
+} from '../../components/UserRegister-Login/AuthShell'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
-
-const cn = (...classes) => {
-    return classes.filter(Boolean).join(' ')
-}
 
 const ResetPassword = () => {
     const router = useRouter()
     const { token } = router.query
     const [password, setPassword] = useState('')
     const [confirmPassword, setConfirmPassword] = useState('')
-    const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
+    const [feedback, setFeedback] = useState(null) // { variant: 'success' | 'error' | 'warning', text: string }
+    const [tokenError, setTokenError] = useState(false)
+    const redirectTimerRef = useRef(null)
+
+    useEffect(() => {
+        return () => {
+            if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current)
+        }
+    }, [])
+
+    const resolveToken = () => {
+        const queryToken = Array.isArray(token) ? token[0] : token
+        if (queryToken && queryToken !== '[token]') return queryToken
+        if (typeof window !== 'undefined') {
+            const segment = window.location.pathname.split('/').pop()
+            if (segment && segment !== '[token]' && segment !== 'reset-password') return segment
+        }
+        return ''
+    }
+
+    const lengthValid = password.length >= 6
+    const hasMismatch = confirmPassword.length > 0 && password !== confirmPassword
+    const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword
 
     const handleSubmit = async (event) => {
         event.preventDefault()
+        setTokenError(false)
 
-        const resetToken = token || (typeof window !== 'undefined' ? window.location.pathname.split('/').pop() : '')
-
+        const resetToken = resolveToken()
         if (!resetToken) {
-            toast.error('Reset token is missing from the URL.', {
-                position: 'top-right',
-                theme: 'light',
-            })
+            const msg = 'Reset token is missing from the URL.'
+            setTokenError(true)
+            setFeedback({ variant: 'error', text: msg })
+            toast.error(msg, { position: 'top-right', theme: 'dark' })
             return
         }
 
-        // Validation
         if (!password || !confirmPassword) {
-            toast.warning('Please fill in all password fields', {
-                position: 'top-right',
-                autoClose: 3000,
-                theme: 'light',
-            })
+            const msg = 'Please fill in all password fields.'
+            setFeedback({ variant: 'warning', text: msg })
+            toast.warning(msg, { position: 'top-right', autoClose: 3000, theme: 'dark' })
             return
         }
 
         if (password !== confirmPassword) {
-            toast.error('Passwords do not match', {
-                position: 'top-right',
-                autoClose: 3000,
-                theme: 'light',
-            })
+            const msg = 'Passwords do not match.'
+            setFeedback({ variant: 'error', text: msg })
+            toast.error(msg, { position: 'top-right', autoClose: 3000, theme: 'dark' })
             return
         }
 
         if (password.length < 6) {
-            toast.error('Password must be at least 6 characters long', {
-                position: 'top-right',
-                autoClose: 3000,
-                theme: 'light',
-            })
+            const msg = 'Password must be at least 6 characters long.'
+            setFeedback({ variant: 'warning', text: msg })
+            toast.warning(msg, { position: 'top-right', autoClose: 3000, theme: 'dark' })
             return
         }
 
         setLoading(true)
+        setFeedback(null)
 
         try {
             const response = await fetch(`${host}/auth/reset-password`, {
@@ -77,173 +95,138 @@ const ResetPassword = () => {
                 }),
             })
 
-            const data = await response.json()
+            const data = await response.json().catch(() => ({}))
             setLoading(false)
 
             if (response.status === 200 || data.success) {
-                toast.success(data.message || 'Password reset successfully! Redirecting to login...', {
+                const successMsg =
+                    data.message || 'Password reset successfully! Redirecting to login…'
+                setFeedback({ variant: 'success', text: successMsg })
+                toast.success(successMsg, {
                     position: 'top-right',
                     autoClose: 3000,
-                    theme: 'light',
+                    theme: 'dark',
                 })
-                setTimeout(() => {
+                redirectTimerRef.current = setTimeout(() => {
                     router.push('/userLogin')
                 }, 2000)
             } else {
-                toast.error(data.message || 'Unable to reset password. The link may have expired.', {
+                const errMsg =
+                    data.message || 'Unable to reset password. The link may have expired.'
+                setTokenError(true)
+                setFeedback({ variant: 'error', text: errMsg })
+                toast.error(errMsg, {
                     position: 'top-right',
                     autoClose: 4000,
-                    theme: 'light',
+                    theme: 'dark',
                 })
             }
         } catch (err) {
             console.error('[ResetPassword] Error:', err)
             setLoading(false)
-            toast.error('Password reset failed. Check your internet connection.', {
-                position: 'top-right',
-                theme: 'light',
-            })
+            const netErr = 'Password reset failed. Check your internet connection.'
+            setFeedback({ variant: 'error', text: netErr })
+            toast.error(netErr, { position: 'top-right', theme: 'dark' })
         }
     }
 
+    const progress =
+        loading || feedback?.variant === 'success'
+            ? 1
+            : lengthValid && passwordsMatch
+            ? 0.85
+            : lengthValid
+            ? 0.55
+            : password.length > 0
+            ? 0.3
+            : 0
+
     return (
-        <div className={styles.container_login}>
-            <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop
-                closeOnClick
-                rtl={false}
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-                theme="light"
-            />
+        <>
+            <Head>
+                <title>Set New Password - Anwesha</title>
+                <meta name="description" content="Set a new password for your Anwesha account" />
+                <link rel="icon" href="/logo_no_bg.svg" />
+            </Head>
 
-            <motion.form
-                initial={{ opacity: 0, x: '-20%' }}
-                whileInView={{ opacity: 1, x: '0%' }}
-                transition={{ duration: 1 }}
+            <AuthLayout
+                title="Set New Password"
+                subtitle="Choose a strong new password for your account."
+                progress={progress}
             >
-                <div
-                    style={{
-                        position: 'relative',
-                        bottom: '70px',
-                    }}
-                    className={styles.container}
-                >
-                    <div className={styles.form_reset}>
-                        <h2
-                            style={{
-                                fontSize: '2rem',
-                                fontFamily: 'Anavio Small Capitals W01 Bold',
-                                margin: '-1rem 0 2rem 0',
-                                textAlign: 'center',
-                            }}
-                        >
-                            Set New Password
-                        </h2>
+                {feedback && (
+                    <AuthAlert variant={feedback.variant}>{feedback.text}</AuthAlert>
+                )}
 
-                        <div className={styles.field}>
-                            <label htmlFor="password">New Password</label>
-                            <br />
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                name="password"
-                                placeholder="Enter new password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                disabled={loading}
-                            />
-                            <br />
-                        </div>
+                <form className={authShellStyles.form} onSubmit={handleSubmit} noValidate>
+                    <AuthPasswordField
+                        id="new-password"
+                        name="password"
+                        label="New Password"
+                        icon={Lock}
+                        placeholder="Enter new password"
+                        autoComplete="new-password"
+                        value={password}
+                        onChange={(e) => {
+                            setPassword(e.target.value)
+                            if (feedback?.variant === 'warning') setFeedback(null)
+                        }}
+                        disabled={loading || feedback?.variant === 'success'}
+                        hint={
+                            password.length === 0
+                                ? 'Minimum 6 characters required'
+                                : lengthValid
+                                ? 'Password length looks good'
+                                : 'Must be at least 6 characters'
+                        }
+                        hintTone={
+                            password.length === 0
+                                ? 'default'
+                                : lengthValid
+                                ? 'ok'
+                                : 'error'
+                        }
+                        required
+                    />
 
-                        <div className={styles.field}>
-                            <label htmlFor="confirmPassword">Confirm Password</label>
-                            <br />
-                            <input
-                                type={showPassword ? 'text' : 'password'}
-                                name="confirmPassword"
-                                placeholder="Confirm new password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                required
-                                disabled={loading}
-                            />
-                            <br />
-                        </div>
+                    <AuthPasswordField
+                        id="confirm-password"
+                        name="confirmPassword"
+                        label="Confirm Password"
+                        icon={Lock}
+                        placeholder="Confirm new password"
+                        autoComplete="new-password"
+                        value={confirmPassword}
+                        onChange={(e) => {
+                            setConfirmPassword(e.target.value)
+                            if (feedback?.variant === 'warning') setFeedback(null)
+                        }}
+                        disabled={loading || feedback?.variant === 'success'}
+                        error={hasMismatch ? 'Passwords do not match' : undefined}
+                        hint={passwordsMatch ? 'Passwords match' : undefined}
+                        hintTone={passwordsMatch ? 'ok' : 'default'}
+                        required
+                    />
 
-                        <div
-                            style={{
-                                display: 'flex',
-                                flexDirection: 'row',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                marginTop: '10px',
-                                gap: '8px',
-                                color: '#ffffff',
-                                fontSize: '0.85rem',
-                                cursor: 'pointer',
-                            }}
-                            onClick={() => setShowPassword((prev) => !prev)}
-                        >
-                            <input
-                                type="checkbox"
-                                checked={showPassword}
-                                onChange={(e) => setShowPassword(e.target.checked)}
-                                style={{
-                                    width: '16px',
-                                    height: '16px',
-                                    cursor: 'pointer',
-                                }}
-                            />
-                            <label style={{ cursor: 'pointer' }}>Show Password</label>
-                        </div>
+                    <AuthButton
+                        loading={loading}
+                        loadingLabel="Resetting password…"
+                        disabled={feedback?.variant === 'success'}
+                    >
+                        Reset Password
+                    </AuthButton>
+                </form>
 
-                        <div
-                            style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
-                        >
-                            <br />
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    flexDirection: 'row',
-                                }}
-                            >
-                                <Link
-                                    href="/userLogin"
-                                    style={{
-                                        color: '#ffffff',
-                                        fontSize: '0.8rem',
-                                        marginBottom: 15,
-                                        textAlign: 'center',
-                                    }}
-                                >
-                                    Back to Login
-                                </Link>
-                            </div>
-                        </div>
-
-                        <div className={styles.hero_button}>
-                            <button
-                                className={cn(styles.register_button)}
-                                onClick={handleSubmit}
-                                disabled={loading}
-                            >
-                                <ButtonLoader loading={loading} label="RESETTING">RESET PASSWORD</ButtonLoader>
-                            </button>
-                        </div>
-                    </div>
+                <div className={authShellStyles.footerLinks}>
+                    <AuthBackToLogin href="/userLogin" />
+                    {tokenError && (
+                        <Link href="/forgot-password" className={authShellStyles.backLink}>
+                            Request a new reset link
+                        </Link>
+                    )}
                 </div>
-            </motion.form>
-        </div>
+            </AuthLayout>
+        </>
     )
 }
 

@@ -1,0 +1,315 @@
+.page {
+    --night: #0b0912;
+    --ink: #14102b;
+    --cream: #ffe9cf;
+    --cream-muted: rgba(255, 233, 207, 0.72);
+    --sun: #ffa31a;
+    --pink: #ef0f7e;
+    --purple: #6a1fb0;
+    --teal: #0a9aa6;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    position: relative;
+    width: 100%;
+    min-height: calc(100svh - 70px);
+    margin-top: 70px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(28px, 5vw, 56px) 20px;
+    background: var(--night);
+    color: var(--cream);
+    font-family: 'Poppins', sans-serif;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.page *,
+.page *::before,
+.page *::after {
+    box-sizing: border-box;
+}
+
+/* Interactive halftone dot matrix + flying origami bird canvas */
+.bgCanvas {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* Dedicated top canvas so the origami bird glides cleanly over the 404 digits & buttons */
+.birdCanvas {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.center {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    max-width: 960px;
+    width: 100%;
+}
+
+/* ---------- 4 [0 lens] 4 lockup ---------- */
+
+.codeRow {
+    --digit-size: clamp(132px, 22vw, 310px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 2.8vw, 36px);
+    margin-bottom: clamp(16px, 2.6vw, 28px);
+    font-size: var(--digit-size);
+    user-select: none;
+}
+
+.digit {
+    color: var(--sun);
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: 1em;
+    font-weight: 400;
+    line-height: 0.76 !important;
+    letter-spacing: -0.02em;
+    text-shadow: 0 10px 36px rgba(255, 163, 26, 0.14);
+}
+
+/* Chamfered octagon magenta portal sized directly in em to match Jaro's "4" cap height */
+.lensFrame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 0.57em;
+    height: 0.65em;
+    transform: translateY(0.015em);
+    background: #ef0f7e;
+    clip-path: polygon(
+        20% 0%,
+        80% 0%,
+        100% 17%,
+        100% 83%,
+        80% 100%,
+        20% 100%,
+        0% 83%,
+        0% 17%
+    );
+    filter: drop-shadow(0 18px 46px rgba(239, 15, 126, 0.30));
+    flex-shrink: 0;
+}
+
+.lensRingOuter {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 84%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #180f2e 0%, #0e091b 82%, #24133e 100%);
+    border: 2px solid #090612;
+    box-shadow:
+        0 0 0 3px #1e0e33,
+        inset 0 0 24px rgba(0, 0, 0, 0.9);
+}
+
+/* Pointer-tracking dial ring (no infinite rotation) */
+.lensDial {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    will-change: transform;
+    pointer-events: none;
+}
+
+/* Degree tick ring with fine cream ticks */
+.lensTicks {
+    position: absolute;
+    inset: 2%;
+    border-radius: 50%;
+    background:
+        repeating-conic-gradient(
+            from -1.8deg,
+            #ffa31a 0deg 3.6deg,
+            transparent 3.6deg 90deg
+        ),
+        repeating-conic-gradient(
+            from -0.8deg,
+            rgba(255, 233, 207, 0.78) 0deg 1.6deg,
+            transparent 1.6deg 7.5deg
+        );
+    -webkit-mask-image: radial-gradient(circle, transparent 67%, #000 68%, #000 84%, transparent 85%);
+    mask-image: radial-gradient(circle, transparent 67%, #000 68%, #000 84%, transparent 85%);
+}
+
+/* Cardinal amber emphasis dashes (12 / 3 / 6 / 9) */
+.lensCardinal {
+    position: absolute;
+    inset: 2%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+        from -2deg,
+        #ffa31a 0deg 4deg,
+        transparent 4deg 90deg
+    );
+    -webkit-mask-image: radial-gradient(circle, transparent 61%, #000 62%, #000 89%, transparent 90%);
+    mask-image: radial-gradient(circle, transparent 61%, #000 62%, #000 89%, transparent 90%);
+}
+
+.lensCore {
+    position: relative;
+    width: 62%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 42% 38%, #261448 0%, #110a22 65%, #07040e 100%);
+    overflow: hidden;
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.95);
+    display: grid;
+    place-items: center;
+}
+
+.lensCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Crisp glass rim reflection arc */
+.lensGlare {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: linear-gradient(140deg, rgba(255, 255, 255, 0.14) 0%, transparent 44%);
+    pointer-events: none;
+}
+
+/* ---------- Copy ---------- */
+
+.heading {
+    margin: 0 0 8px;
+    color: var(--cream);
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: clamp(38px, 5.2vw, 66px);
+    font-weight: 400;
+    line-height: 0.98 !important;
+    letter-spacing: 0.01em;
+}
+
+.subtext {
+    margin: 0 0 clamp(22px, 3.2vw, 32px);
+    color: var(--cream-muted);
+    font-size: clamp(14px, 1.3vw, 17px);
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* ---------- Action Buttons ---------- */
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+}
+
+.btnPrimary,
+.btnSecondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 158px;
+    height: 54px;
+    padding: 0 28px;
+    border-radius: 10px;
+    font-family: 'Jaro', 'Impact', sans-serif;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.025em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease), background-color 0.18s ease, color 0.18s ease;
+}
+
+.btnPrimary {
+    border: 2px solid var(--sun);
+    background: var(--sun);
+    color: var(--ink);
+    box-shadow: 0 0 0 0 var(--pink);
+}
+
+.btnPrimary:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--pink);
+}
+
+.btnPrimary:active {
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--pink);
+}
+
+.btnSecondary {
+    border: 2px solid var(--cream);
+    background: rgba(11, 9, 18, 0.72);
+    color: var(--cream);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
+.btnSecondary:hover {
+    background: var(--cream);
+    color: var(--ink);
+    transform: translate(-2px, -2px);
+    box-shadow: 5px 5px 0 var(--sun);
+}
+
+.btnSecondary:active {
+    transform: translate(1px, 1px);
+    box-shadow: 2px 2px 0 var(--sun);
+}
+
+.btnPrimary:focus-visible,
+.btnSecondary:focus-visible {
+    outline: 3px solid var(--pink);
+    outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+    .codeRow {
+        --digit-size: clamp(92px, 24vw, 138px);
+        gap: 10px;
+    }
+
+    .actions {
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .btnPrimary,
+    .btnSecondary {
+        flex: 1;
+        min-width: 130px;
+        height: 48px;
+        padding: 0 16px;
+        font-size: 22px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btnPrimary,
+    .btnSecondary {
+        transition: none;
+    }
+}

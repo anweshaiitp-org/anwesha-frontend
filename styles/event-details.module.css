@@ -1,14 +1,30 @@
 .eventPage {
-    --gold: #efc867;
+    --photo: url('/events/latest/detail-bg-2k.webp');
+    --gold: #f5b96f;
     --ink: #f8f0df;
-    --muted: #b9adc9;
-    --panel: rgba(255, 255, 255, .04);
-    --line: rgba(239, 200, 103, .16);
+    --muted: #c8bfa9;
+    --panel: rgba(8, 8, 10, 0.72);
+    --line: rgba(245, 185, 111, 0.22);
 
+    position: relative;
     min-height: 100vh;
-    padding: 120px 24px 72px;
+    padding: 120px 24px 84px;
     color: var(--ink);
-    background: radial-gradient(circle at 50% -10%, #4b2768 0, #1a1230 40%, #080711 100%);
+    background-color: #000000;
+    background-image:
+        radial-gradient(ellipse 80% 70% at 50% 45%, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.58) 100%),
+        var(--photo);
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-attachment: fixed;
+}
+
+/* 4K photo for large and high-density screens */
+@media (min-width: 1921px), (min-width: 1200px) and (min-resolution: 1.5dppx) {
+    .eventPage {
+        --photo: url('/events/latest/detail-bg-4k.webp');
+    }
 }
 
 .eventShell {
@@ -83,10 +99,12 @@
 .poster {
     display: block;
     width: 100%;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 1014 / 1138;
     object-fit: cover;
-    border-radius: 14px;
-    background: #171326;
+    border-radius: 12px;
+    background: #0b0b0c;
+    border: 1px solid rgba(245, 185, 111, 0.24);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
 }
 
 .registerCard {
@@ -94,8 +112,11 @@
     flex-direction: column;
     gap: 12px;
     padding: 20px;
-    border-radius: 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(245, 185, 111, 0.18);
     background: var(--panel);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
 }
 
 .feeRow {
@@ -351,6 +372,10 @@
 }
 
 @media (max-width: 900px) {
+    .eventPage {
+        background-attachment: scroll;
+    }
+
     .eventBody {
         grid-template-columns: 1fr;
         gap: 36px;

@@ -1,0 +1,111 @@
+/* The stage sticks under the 70px navbar while the tall section scrolls past it. */
+.section {
+    position: relative;
+    height: 340vh;
+    background: #0d0705;
+}
+
+.stage {
+    position: sticky;
+    top: 70px;
+    height: calc(100vh - 70px);
+    height: calc(100svh - 70px);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Both edges end in the neighbours' colours. */
+.stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(180deg, #060404 0%, transparent 14%, transparent 82%, #08080b 100%);
+    pointer-events: none;
+}
+
+.halo {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 62% 58% at 50% 50%, rgba(240, 122, 34, 0.34), rgba(150, 52, 18, 0.16) 52%, transparent 78%);
+    pointer-events: none;
+}
+
+.canvas {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* A solid gold beam: lit windows at both ends, a dark side below. bannerScene.js paints the same picture. */
+.banner {
+    --end: clamp(18px, 6.4vw, 112px);
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: stretch;
+    margin: 0;
+    background: linear-gradient(100deg, #d9861a 0%, #ffc93f 34%, #ffe06a 52%, #f5a828 74%, #cf7414 100%);
+    box-shadow:
+        0 clamp(8px, 1.3vw, 22px) 0 #8a3506,
+        0 40px 80px rgba(0, 0, 0, 0.7);
+    color: #2a0f04;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(20px, 7.4vw, 128px);
+    font-weight: 400;
+    line-height: 1.1 !important;
+    white-space: nowrap;
+}
+
+.banner span {
+    padding: 0.3em 0.45em 0.38em;
+}
+
+.banner::before,
+.banner::after {
+    --pane: calc(var(--end) / 4);
+    --bar: clamp(2px, 0.3vw, 5px);
+    content: '';
+    width: var(--end);
+    flex: none;
+    background:
+        repeating-linear-gradient(0deg, #2a0f04 0 var(--bar), transparent var(--bar) var(--pane)),
+        repeating-linear-gradient(90deg, #2a0f04 0 var(--bar), transparent var(--bar) var(--pane)),
+        radial-gradient(circle at 50% 45%, #fff0a8 0%, #ffb52e 42%, #a8480c 100%);
+}
+
+/* No WebGL2: one plain screen with the banner. */
+.section[data-failed] {
+    height: auto;
+}
+
+.section[data-failed] .stage {
+    position: relative;
+    top: 0;
+    height: clamp(340px, 72vh, 760px);
+}
+
+.section[data-failed] .canvas {
+    display: none;
+}
+
+/* Still layout. Keep this query equal to STILL in index.js. */
+@media (prefers-reduced-motion: reduce), (max-height: 540px) {
+    .section {
+        height: auto;
+    }
+
+    .stage {
+        position: relative;
+        top: 0;
+        height: clamp(340px, 72vh, 760px);
+    }
+
+    .canvas {
+        display: none;
+    }
+}

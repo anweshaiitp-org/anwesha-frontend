@@ -1,0 +1,248 @@
+.section {
+    position: relative;
+    scroll-margin-top: 70px;
+    width: 100%;
+    min-height: clamp(560px, 48vw, 920px);
+    background-color: #000000;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: clamp(32px, 4vw, 68px);
+    padding: clamp(64px, 5.6vw, 96px) 0;
+    isolation: isolate;
+}
+
+/* Darkroom: plain black wall (the section seam above handles the blend with Merchandise) */
+.safelight {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: #000000;
+}
+
+.header {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.heading {
+    margin: 0;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(30px, 3.6vw, 64px);
+    font-weight: 400;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #ffffff;
+}
+
+.subtitle {
+    margin: 0;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(13px, 1.3vw, 24px);
+    color: rgba(255, 255, 255, 0.9);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.stripContainer {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    touch-action: pan-y;
+}
+
+.filmstrip {
+    position: relative;
+    width: 100%;
+    height: clamp(270px, 34vw, 640px);
+}
+
+.marqueeViewport {
+    --gate: min(62vw, 1180px);
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    container-type: inline-size;
+}
+
+/* The perforations belong to the film, so they travel with it. An even number of holes per
+   track keeps the half-way loop point seamless at every width. */
+.marqueeTrack {
+    --gap: clamp(10px, 1.1vw, 20px);
+    --edge: clamp(26px, 3vw, 54px);
+    --holes: 148;
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: var(--gap);
+    height: 100%;
+    width: max-content;
+    padding: var(--edge) var(--gap) var(--edge) 0;
+    background: #170504;
+    will-change: transform;
+}
+
+.marqueeTrack::before,
+.marqueeTrack::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: calc(var(--edge) * 0.5);
+    background: linear-gradient(90deg, transparent 26%, #a3271a 26%, #a3271a 74%, transparent 74%) 0 0 / calc(100% / var(--holes)) 100% repeat-x;
+}
+
+.marqueeTrack::before {
+    top: calc(var(--edge) * 0.25);
+}
+
+.marqueeTrack::after {
+    bottom: calc(var(--edge) * 0.25);
+}
+
+.developed {
+    background: #0b0908;
+}
+
+.developed::before,
+.developed::after {
+    background-image: linear-gradient(90deg, transparent 26%, #fff3dc 26%, #fff3dc 74%, transparent 74%);
+}
+
+.frameCard {
+    position: relative;
+    height: 100%;
+    flex-shrink: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #0a0a0a;
+}
+
+.frameStandard {
+    width: clamp(260px, 28vw, 520px);
+}
+
+.frameWide {
+    width: clamp(320px, 42vw, 760px);
+}
+
+.frameImg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.frameCard:hover .frameImg {
+    transform: scale(1.05);
+}
+
+.controls {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(20px, 4vw, 72px);
+    padding: 0 16px;
+}
+
+.arrowBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: clamp(44px, 3.6vw, 64px);
+    height: clamp(44px, 3.6vw, 64px);
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.arrowBtn:hover {
+    transform: scale(1.12);
+    filter: brightness(1.18) drop-shadow(0 0 16px rgba(255, 255, 255, 0.55));
+}
+
+.arrowBtn:active {
+    transform: scale(0.95);
+}
+
+.arrowBtn:focus-visible {
+    outline: 2px solid #deb25b;
+    outline-offset: 4px;
+    border-radius: 50%;
+}
+
+.arrowImg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.arrowFlip {
+    transform: rotate(180deg);
+}
+
+@media (max-width: 900px) {
+    .filmstrip {
+        height: clamp(290px, 46vw, 420px);
+    }
+
+    .marqueeViewport {
+        --gate: 82vw;
+    }
+
+    .frameStandard {
+        width: clamp(220px, 56vw, 360px);
+    }
+
+    .frameWide {
+        width: clamp(260px, 72vw, 460px);
+    }
+}
+
+@media (max-width: 560px) {
+    .section {
+        min-height: auto;
+        padding: 64px 0;
+        gap: 28px;
+    }
+
+    .filmstrip {
+        height: 300px;
+    }
+
+    .marqueeTrack {
+        --holes: 116;
+    }
+
+    .frameStandard,
+    .frameWide {
+        width: 78vw;
+    }
+
+    .controls {
+        gap: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .frameImg,
+    .arrowBtn {
+        transition: none;
+    }
+}

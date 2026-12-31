@@ -1,18 +1,17 @@
 import React, { useContext, useState } from 'react'
 import { useRouter } from 'next/router'
-import Link from 'next/link'
-import styles from './style.module.css'
-import { ButtonLoader } from '../Loader'
-import { motion } from 'framer-motion'
-import { ToastContainer, toast } from 'react-toastify'
+import { KeyRound, Lock } from 'lucide-react'
+import { toast } from 'react-toastify'
 import { AuthContext } from '../authContext'
-import 'react-toastify/dist/ReactToastify.css'
+import {
+    AuthBackToLogin,
+    AuthButton,
+    AuthLayout,
+    AuthPasswordField,
+    authShellStyles,
+} from './AuthShell'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
-
-const cn = (...classes) => {
-    return classes.filter(Boolean).join(' ')
-}
 
 const ChangePasswordForm = () => {
     const router = useRouter()
@@ -53,18 +52,23 @@ const ChangePasswordForm = () => {
         }
 
         if (currentPassword === newPassword) {
-            toast.error('New password must be different from current password', {
-                position: 'top-right',
-                autoClose: 3000,
-                theme: 'light',
-            })
+            toast.error(
+                'New password must be different from current password',
+                {
+                    position: 'top-right',
+                    autoClose: 3000,
+                    theme: 'light',
+                }
+            )
             return
         }
 
         setLoading(true)
 
         try {
-            const authHeaders = context?.getAuthHeaders ? context.getAuthHeaders() : {}
+            const authHeaders = context?.getAuthHeaders
+                ? context.getAuthHeaders()
+                : {}
             const response = await fetch(`${host}/users/change-password`, {
                 method: 'PUT',
                 headers: {
@@ -81,11 +85,15 @@ const ChangePasswordForm = () => {
             setLoading(false)
 
             if (response.ok && data.success !== false) {
-                toast.success(data.message || 'Password changed successfully! Redirecting to profile...', {
-                    position: 'top-right',
-                    autoClose: 3000,
-                    theme: 'light',
-                })
+                toast.success(
+                    data.message ||
+                        'Password changed successfully! Redirecting to profile...',
+                    {
+                        position: 'top-right',
+                        autoClose: 3000,
+                        theme: 'light',
+                    }
+                )
                 setTimeout(() => {
                     router.push('/profile')
                 }, 1500)
@@ -94,8 +102,8 @@ const ChangePasswordForm = () => {
 
             toast.error(
                 data.message ||
-                data.error ||
-                'Unable to change password. Please check your current password.',
+                    data.error ||
+                    'Unable to change password. Please check your current password.',
                 {
                     position: 'top-right',
                     autoClose: 3000,
@@ -113,112 +121,80 @@ const ChangePasswordForm = () => {
         }
     }
 
+    const longEnough = newPassword.length >= 8
+    const matches =
+        confirmPassword.length > 0 && confirmPassword === newPassword
+    const progress =
+        [currentPassword.length > 0, longEnough, longEnough && matches].filter(
+            Boolean
+        ).length / 3
+
     return (
-        <div className={styles.container_login}>
-            <ToastContainer
-                position="top-right"
-                autoClose={3000}
-                hideProgressBar={false}
-                newestOnTop
-                closeOnClick
-                rtl={false}
-                pauseOnFocusLoss
-                draggable
-                pauseOnHover
-                theme="light"
-            />
-
-            <motion.form
-                initial={{ opacity: 0, x: '-20%' }}
-                whileInView={{ opacity: 1, x: '0%' }}
-                transition={{ duration: 1 }}
+        <AuthLayout
+            title="Change password"
+            subtitle="Pick something new that only you know. You stay signed in on this device."
+            cardTitle="New password"
+            cardSubtitle="Enter your current password first, then the new one twice."
+            progress={progress}
+        >
+            <form
+                className={authShellStyles.form}
                 onSubmit={handleSubmit}
+                noValidate
             >
-                <div className={styles.container}>
-                    <div className={styles.form_login}>
-                        <h1 className={styles.register_page_heading}>
-                            Change Password
-                        </h1>
-
-                        <div className={styles.field}>
-                            <label htmlFor="current_password">Current Password</label>
-                            <br />
-                            <input
-                                type="password"
-                                id="current_password"
-                                name="current_password"
-                                placeholder="Enter your current password"
-                                value={currentPassword}
-                                onChange={(e) => setCurrentPassword(e.target.value)}
-                                required
-                            />
-                            <br />
-                        </div>
-
-                        <div className={styles.field}>
-                            <label htmlFor="new_password">New Password</label>
-                            <br />
-                            <input
-                                type="password"
-                                id="new_password"
-                                name="new_password"
-                                placeholder="Enter your new password (min 8 characters)"
-                                value={newPassword}
-                                onChange={(e) => setNewPassword(e.target.value)}
-                                required
-                            />
-                            <br />
-                        </div>
-
-                        <div className={styles.field}>
-                            <label htmlFor="confirm_password">Confirm New Password</label>
-                            <br />
-                            <input
-                                type="password"
-                                id="confirm_password"
-                                name="confirm_password"
-                                placeholder="Confirm your new password"
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                required
-                            />
-                            <br />
-                        </div>
-
-                        <br />
-
-                        <div className={styles.hero_button}>
-                            <button
-                                type="submit"
-                                className={cn(styles.register_button)}
-                                disabled={loading}
-                            >
-                                <ButtonLoader loading={loading} label="CHANGING">CHANGE PASSWORD</ButtonLoader>
-                            </button>
-                        </div>
-
-                        <p
-                            style={{
-                                fontSize: '0.9rem',
-                                marginTop: 24,
-                                textAlign: 'center',
-                            }}
-                        >
-                            <Link
-                                href="/profile"
-                                style={{
-                                    color: '#ffffff',
-                                    fontWeight: 600,
-                                    textDecoration: 'underline',
-                                }}
-                            >
-                                ← Back to Profile
-                            </Link>
-                        </p>
-                    </div>
-                </div>
-            </motion.form>
-        </div>
+                <AuthPasswordField
+                    id="current_password"
+                    name="current_password"
+                    label="Current password"
+                    icon={KeyRound}
+                    placeholder="Enter your current password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    disabled={loading}
+                    required
+                />
+                <AuthPasswordField
+                    id="new_password"
+                    name="new_password"
+                    label="New password"
+                    icon={Lock}
+                    placeholder="Enter your new password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    disabled={loading}
+                    hint={longEnough ? 'Long enough' : 'At least 8 characters'}
+                    hintTone={longEnough ? 'ok' : 'default'}
+                    required
+                />
+                <AuthPasswordField
+                    id="confirm_password"
+                    name="confirm_password"
+                    label="Confirm new password"
+                    icon={Lock}
+                    placeholder="Type it again"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    disabled={loading}
+                    hint={
+                        confirmPassword &&
+                        (matches
+                            ? 'Passwords match'
+                            : 'Passwords do not match yet')
+                    }
+                    hintTone={matches ? 'ok' : 'error'}
+                    required
+                />
+                <AuthButton loading={loading} loadingLabel="Changing">
+                    Change password
+                </AuthButton>
+            </form>
+            <div className={authShellStyles.footerLinks}>
+                <AuthBackToLogin href="/profile" label="Back to profile" />
+            </div>
+        </AuthLayout>
     )
 }
 

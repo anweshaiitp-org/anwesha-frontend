@@ -8,6 +8,7 @@ import Modal from '../Fest/Modal'
 import PersonFields from '../Fest/PersonFields'
 import { Alert, Button } from '../Fest/ui'
 import PassStayFields, { sortedPasses } from './PassStayFields'
+import { AADHAAR_FILE, COLLEGE_ID_FILE, contentTypeOf } from '../Fest/documents'
 import useEmailCheck, { blocksSubmit } from './useEmailCheck'
 
 const fromMember = (member) => ({
@@ -50,7 +51,10 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
     const [formError, setFormError] = useState('')
     const [aadharFile, setAadharFile] = useState(null)
     const [collegeIdFile, setCollegeIdFile] = useState(null)
+    const [aadharBlocked, setAadharBlocked] = useState(false)
+    const [collegeIdBlocked, setCollegeIdBlocked] = useState(false)
     const [saving, setSaving] = useState(false)
+    const documentsPending = aadharBlocked || collegeIdBlocked
 
     useEffect(() => {
         if (!open) return
@@ -91,7 +95,8 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
         if (errors[field]) setErrors((current) => ({ ...current, [field]: undefined }))
     }
 
-    const uploadDoc = async (docType, file, contentType) => {
+    const uploadDoc = async (docType, file) => {
+        const contentType = contentTypeOf(file)
         const signed = await api.get(`/portal/${encodeURIComponent(formId)}/upload-url`, {
             query: { doc_type: docType, contentType },
         })
@@ -100,14 +105,14 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
         }
         const uploaded = await uploadToSignedUrl(signed.data.upload_url, file, contentType)
         if (!uploaded) {
-            throw new Error(`Failed to upload ${docType === 'aadhar' ? 'Aadhaar PDF' : 'College ID PNG'}. Please try again.`)
+            throw new Error(`Failed to upload ${docType === 'aadhar' ? 'Aadhaar card' : 'college ID'}. Please try again.`)
         }
         return signed.data.file_key
     }
 
     const handleSubmit = async (event) => {
         event.preventDefault()
-        if (saving) return
+        if (saving || documentsPending) return
         setFormError('')
         const nextErrors = validatePerson(values)
         if (!values.pass_tier) nextErrors.pass_tier = 'Choose a pass.'
@@ -125,10 +130,10 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
         setSaving(true)
         try {
             if (aadharFile) {
-                payload.aadhar_file_key = await uploadDoc('aadhar', aadharFile, 'application/pdf')
+                payload.aadhar_file_key = await uploadDoc('aadhar', aadharFile)
             }
             if (collegeIdFile) {
-                payload.college_id_file_key = await uploadDoc('college_id', collegeIdFile, 'image/png')
+                payload.college_id_file_key = await uploadDoc('college_id', collegeIdFile)
             }
         } catch (err) {
             setSaving(false)
@@ -174,7 +179,7 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
                     <Button variant="ghost" onClick={onClose} disabled={saving}>
                         Cancel
                     </Button>
-                    <Button type="submit" form={formIdAttr} loading={saving} loadingLabel="Saving…" disabled={emailState.status === 'checking'}>
+                    <Button type="submit" form={formIdAttr} loading={saving} loadingLabel="Saving…" disabled={emailState.status === 'checking' || documentsPending}>
                         {editing ? 'Save changes' : 'Add member'}
                     </Button>
                 </>
@@ -189,37 +194,29 @@ export default function MemberFormModal({ open, mode, member, initial, formId, f
                     onChange={handleChange}
                     disabled={saving}
                     emailStatus={errors.email_id ? null : <EmailStatus state={emailState} />}
-                    aadharHint={form.require_aadhar ? 'This registration needs an Aadhaar card upload for every member.' : undefined}
+                    aadharHint={form.require_aadhar ? 'This registration needs an Aadhaar card and college ID for every member.' : undefined}
                 />
                 <div className="border-t border-white/10 pt-5">
                     <div className="mb-3">
                         <h3 className="text-sm font-semibold text-[#f3ecf7]">Verification documents</h3>
-                        <p className="text-xs text-[#9c8aa8]">Upload or replace Aadhaar Card (PDF) and College ID Card (PNG). Optional for drafts if members upload them via the join link.</p>
+                        <p className="text-xs text-[#9c8aa8]">Upload or replace the Aadhaar card (PDF without a password) and college ID card (PNG, JPG or JPEG). You can add them later, but both are needed before checkout.</p>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <FileDropzone
-                            label="Aadhaar card (PDF)"
-                            hint="Drop PDF here or click to browse (max 5 MB)"
-                            accept="application/pdf,.pdf"
-                            allowedMimeTypes={['application/pdf']}
-                            allowedExtensions={['pdf']}
+                            {...AADHAAR_FILE}
                             file={aadharFile}
                             existingUploaded={editing && Boolean(member?.aadhar_uploaded)}
                             onFileSelect={setAadharFile}
+                            onBlockedChange={setAadharBlocked}
                             disabled={saving}
-                            kind="file"
                         />
                         <FileDropzone
-                            label="College ID card (PNG)"
-                            hint="Drop PNG image here or click to browse (max 5 MB)"
-                            accept="image/png,.png"
-                            allowedMimeTypes={['image/png']}
-                            allowedExtensions={['png']}
+                            {...COLLEGE_ID_FILE}
                             file={collegeIdFile}
                             existingUploaded={editing && Boolean(member?.college_id_uploaded)}
                             onFileSelect={setCollegeIdFile}
+                            onBlockedChange={setCollegeIdBlocked}
                             disabled={saving}
-                            kind="image"
                         />
                     </div>
                 </div>

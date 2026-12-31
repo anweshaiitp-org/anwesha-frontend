@@ -1,5 +1,6 @@
 // simple react modal component
 import React, { useEffect, useState, useContext } from 'react'
+import { FiCheckCircle } from 'react-icons/fi'
 import { AuthContext } from '../authContext'
 import {
     soloEventRegistration,
@@ -181,7 +182,7 @@ const Modal = (props) => {
                                         color: '#0a7c42',
                                         marginBottom: '12px',
                                     }}>
-                                        ✓ Successfully Registered
+                                        <FiCheckCircle aria-hidden="true" style={{ display: 'inline', verticalAlign: '-0.15em' }} /> Successfully Registered
                                     </div>
                                     <div style={{
                                         fontSize: '15px',

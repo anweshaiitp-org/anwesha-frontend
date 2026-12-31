@@ -1,0 +1,593 @@
+/* The page lies on the wall of clocks */
+.night {
+    --night: #0c0d0f;
+    position: relative;
+}
+
+.night > .clear {
+    position: relative;
+    background: none;
+}
+
+.clear .body {
+    background: none;
+}
+
+.head {
+    display: grid;
+    justify-items: center;
+    padding: 60px clamp(20px, 5cqw, 76px) 30px;
+    text-align: center;
+}
+
+.head h1 {
+    font: 400 clamp(84px, 21cqw, 330px) / 0.8 'Jaro', 'Impact', sans-serif;
+    line-height: 0.8 !important;
+}
+
+.zone {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    margin-top: 36px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: #ffc766;
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* ---------- Filters ---------- */
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 100%;
+    margin-bottom: 20px;
+    scrollbar-width: none;
+}
+
+.chips button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 2px solid #14102b66;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    font: 500 15px/1 'Poppins', sans-serif;
+    cursor: pointer;
+}
+
+.chips button:hover {
+    border-color: var(--ink);
+}
+
+.chips button[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+}
+
+.hint {
+    margin-bottom: 14px;
+}
+
+.early {
+    margin: 0 0 22px;
+}
+
+/* ---------- Planner: places down, hours across ---------- */
+
+.wide {
+    overflow-x: auto;
+}
+
+.planner {
+    --names: 138px;
+    --head: 40px;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--names) repeat(var(--columns), minmax(0, 1fr));
+    grid-template-rows: var(--head);
+    grid-auto-rows: minmax(78px, auto);
+    min-width: calc(var(--names) + var(--hours) * 72px);
+    padding-bottom: 10px;
+    background: repeating-linear-gradient(
+            90deg,
+            #14102b2e 0 1px,
+            #0000 1px calc(100% / var(--hours))
+        )
+        var(--names) var(--head) / calc(100% - var(--names)) 100% no-repeat;
+}
+
+.planner[data-now] {
+    --head: 68px;
+}
+
+.hour {
+    align-self: end;
+    height: 36px;
+    color: var(--grey);
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.place {
+    padding: 14px calc(100% - var(--names) + 10px) 0 0;
+    border-top: 2px solid #14102b40;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.part,
+.part ul {
+    display: contents;
+}
+
+.part h3 {
+    display: none;
+}
+
+.bar {
+    z-index: 1;
+    display: grid;
+    min-width: 0;
+    padding: 7px 5px 5px 0;
+    animation: unroll 0.65s var(--ease) calc(var(--i) * 25ms) backwards;
+}
+
+/* A page that was turned is already printed */
+[data-turned] .bar {
+    animation: none;
+}
+
+/* Bars open from left to right when the day changes. The space around is for the hover ring. */
+@keyframes unroll {
+    from {
+        clip-path: inset(-9px 70% -9px -9px round 12px);
+    }
+    to {
+        clip-path: inset(-9px round 12px);
+    }
+}
+
+.slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 7px 10px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 500 14px/1.3 'Poppins', sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.slot:hover {
+    box-shadow: 4px 4px 0 var(--ink);
+}
+
+.slot[data-kind='show'] {
+    background: var(--violet);
+}
+
+.slot[data-kind='workshop'] {
+    background: var(--teal);
+}
+
+.slot[data-own] {
+    background: var(--sun);
+}
+
+.slot[data-state='over'] {
+    background: #a5949a;
+}
+
+.slot b {
+    max-width: 100%;
+    margin-bottom: 3px;
+    font: 400 22px/1 'Jaro', 'Impact', sans-serif;
+    overflow-wrap: break-word;
+}
+
+/* The hours above the table already show the time, so this is only for screen readers until the phone list */
+.slot .time {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.slot .at {
+    display: flex;
+    gap: 5px;
+    margin-top: 2px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.slot .at svg {
+    flex: none;
+    margin-top: 2px;
+}
+
+.slot em {
+    margin-top: 5px;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--ink);
+    color: var(--paper);
+    font-style: normal;
+    font-weight: 600;
+}
+
+.nowline {
+    position: absolute;
+    z-index: 0;
+    top: 28px;
+    bottom: 0;
+    left: calc(var(--names) + (100% - var(--names)) * var(--at));
+    width: 3px;
+    margin-left: -1px;
+    background: var(--pink);
+    pointer-events: none;
+}
+
+.nowline span {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    padding: 3px 10px;
+    border-radius: 7px;
+    background: var(--pink);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateX(-50%);
+}
+
+.key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin-top: 16px;
+    font-size: 15px;
+}
+
+.key li {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+}
+
+.key i {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--ink);
+    border-radius: 5px;
+}
+
+.untimed {
+    margin-top: 28px;
+}
+
+.untimed h3 {
+    margin-bottom: 10px;
+    font: 600 17px/1.3 'Poppins', sans-serif;
+}
+
+.untimed ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.untimed button {
+    min-height: 44px;
+    padding: 4px 16px;
+    border: 2px solid var(--ink);
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 20px/1.1 'Jaro', 'Impact', sans-serif;
+    cursor: pointer;
+}
+
+/* ---------- Waiting and empty ---------- */
+
+.waiting {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    min-height: 620px;
+    padding-top: 40px;
+}
+
+.waiting i {
+    height: 66px;
+    border-radius: 12px;
+    background: #14102b1a;
+}
+
+.waiting i:nth-of-type(odd) {
+    width: 42%;
+}
+
+.waiting i:nth-of-type(even) {
+    width: 34%;
+    margin-left: 38%;
+}
+
+.none {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    align-items: center;
+}
+
+.none {
+    min-height: 200px;
+    border-block: 2px solid #14102b40;
+    font-size: 20px;
+}
+
+/* ---------- The campus ---------- */
+
+.way {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 40px;
+    align-items: center;
+}
+
+.way p {
+    max-width: 40ch;
+    margin-top: 14px;
+    color: #c9c3ba;
+    font-size: 17px;
+}
+
+.way h3 {
+    margin: 26px 0 10px;
+    font: 600 16px/1.3 'Poppins', sans-serif;
+}
+
+.way ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.way li {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: #191b1e;
+    font-size: 15px;
+}
+
+.way li svg {
+    flex: none;
+    color: var(--sun);
+}
+
+.way div > a:first-of-type {
+    max-width: 380px;
+    margin: 28px 0 10px;
+}
+
+.campus {
+    position: relative;
+    display: block;
+    /* The campus reaches a little over the edge of the text column */
+    margin: 0 -20px 0 -60px;
+}
+
+.campus img {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    filter: drop-shadow(0 34px 26px #000a);
+    transition: transform 0.8s var(--ease);
+}
+
+.campus:hover img {
+    transform: translateY(-8px) scale(1.02);
+}
+
+.campus small {
+    position: absolute;
+    right: 24px;
+    bottom: 0;
+    color: #c9c3ba;
+    font-size: 13px;
+}
+
+/* ---------- One event ---------- */
+
+.pop {
+    width: min(520px, calc(100% - 24px));
+    max-width: none;
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    background: none;
+    animation: pop 0.45s var(--ease);
+}
+
+.pop::backdrop {
+    background: #0b0912c7;
+}
+
+@keyframes pop {
+    from {
+        transform: translateY(24px);
+        opacity: 0;
+    }
+}
+
+.pop h2 {
+    margin: 0 44px 4px 0;
+    font: 400 46px/1 'Jaro', 'Impact', sans-serif;
+    line-height: 1 !important;
+    overflow-wrap: anywhere;
+}
+
+.pop dl {
+    margin-top: 14px;
+}
+
+.together {
+    margin-top: 16px;
+}
+
+.together h3 {
+    font: 600 16px/1.4 'Poppins', sans-serif;
+}
+
+.together li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding: 6px 0;
+    border-bottom: 2px solid #14102b1f;
+}
+
+.together b {
+    font-weight: 600;
+}
+
+.note {
+    margin-top: 16px;
+}
+
+.close {
+    margin-top: 14px;
+}
+
+@container (max-width: 940px) {
+    .head {
+        padding: 40px 12px 14px;
+    }
+
+    .chips {
+        flex-wrap: nowrap;
+        max-width: calc(100% + 16px);
+        margin: 0 -8px 14px;
+        padding: 4px 8px;
+        overflow-x: auto;
+    }
+
+    .chips button {
+        flex: none;
+    }
+
+    /* The planner becomes a list: morning, afternoon, evening */
+    .wide {
+        overflow: visible;
+    }
+
+    .planner {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        grid-auto-rows: auto;
+        gap: 26px;
+        min-width: 0;
+        padding: 0;
+        background: none;
+    }
+
+    .hour,
+    .place,
+    .nowline {
+        display: none;
+    }
+
+    .part,
+    .part ul {
+        display: grid;
+        gap: 8px;
+    }
+
+    .part h3 {
+        display: block;
+        padding: 0 8px 2px;
+        color: #a00650;
+        font: 400 28px/1 'Jaro', 'Impact', sans-serif;
+    }
+
+    .bar {
+        grid-area: auto !important;
+        padding: 0;
+    }
+
+    .slot {
+        padding: 14px 16px;
+    }
+
+    .slot b {
+        font-size: 24px;
+    }
+
+    .slot:has(em) b {
+        padding-right: 84px;
+    }
+
+    .slot .time {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+    }
+
+    .slot em {
+        position: absolute;
+        top: 13px;
+        right: 14px;
+        margin: 0;
+    }
+
+    .hint,
+    .key,
+    .untimed {
+        padding: 0 8px;
+    }
+
+    .way {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 28px;
+        padding: 0 8px;
+    }
+
+    .way div > a:first-of-type {
+        max-width: none;
+    }
+
+    .campus {
+        order: -1;
+        margin: 0 -8px;
+    }
+
+    .waiting {
+        padding-top: 0;
+    }
+
+    .waiting i:nth-of-type(n) {
+        width: auto;
+        margin: 0;
+    }
+}

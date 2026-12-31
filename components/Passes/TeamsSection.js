@@ -1,176 +1,143 @@
-import { useState } from 'react'
-import { ArrowRight, Check, Flag, KeyRound, Send, Trophy } from 'lucide-react'
-import { FORM_TYPE_LABEL } from '../../lib/fest'
-import { GlassCard, SectionIntro } from '../Fest/festive'
-import { Badge, Button, ButtonLink, cx } from '../Fest/ui'
-import InviteLinkForm from './InviteLinkForm'
+import { useRef, useState } from 'react'
+import Link from 'next/link'
+import { motion, useReducedMotion } from 'framer-motion'
+import gsap from 'gsap'
+import { ArrowRight } from 'lucide-react'
+import { FORM_TYPE_LABEL, TEAM_SIZE } from '../../lib/fest'
 import TeamRequestModal from './TeamRequestModal'
+import useStageIn from './useStageIn'
+import styles from './Passes.module.css'
 
 const TEAM_TYPES = [
     {
         type: 'CONTINGENT',
-        icon: Flag,
         title: 'Contingent',
-        tagline: 'For a college delegation across many events',
-        points: [
-            'Your college leader registers every member and manages the team from a private leader portal.',
-            'Every member gets the 3-day pass and accommodation.',
-            'Members join any events for free, and the leader forms the teams.',
-        ],
+        tagline: 'Your college’s full delegation, playing across many events.',
         facts: [
-            ['Events', 'Any events, free'],
-            ['Passes & stays', 'Both for every member'],
-            ['Payment', 'Pay later, settled by your college'],
+            ['Leader', 'One leader manages everyone from a private portal'],
+            ['Every member gets', '3-day pass and accommodation, both required'],
+            ['Events', 'Any events, free for members'],
+            ['Payment', 'Nothing to pay online. Your college settles with the Anwesha team'],
+        ],
+        steps: [
+            'Send a request for your college.',
+            'We contact you and send your private link.',
+            'The leader signs up first, then members join on the same link.',
+            'The leader confirms the members and enters them in events.',
         ],
         cta: 'Request a contingent link',
     },
-    {
-        type: 'GROUP',
-        icon: Trophy,
-        title: 'Group',
-        tagline: 'For a squad entering one event',
-        points: [
-            'Tied to one event, picked when your link is created.',
-            'Your group pays the Anwesha team first, then you get one link to share.',
-            'Each member fills in the form alone and gets the event entry plus a fest pass.',
-        ],
-        facts: [
-            ['Events', 'One event per link'],
-            ['Passes', 'One pass per member'],
-            ['Payment', 'Paid to the Anwesha team before you get the link'],
-        ],
-        cta: 'Request a group link',
-    },
 ]
 
-function TeamTypeCard({ entry, index, onRequest }) {
-    const Icon = entry.icon
+function TeamPoster({ entry, onRequest }) {
+    const reduce = useReducedMotion()
+    const { min } = TEAM_SIZE[entry.type]
     return (
-        <GlassCard
-            as="li"
-            className="flex h-full flex-col gap-5 p-6 motion-safe:animate-rise-in motion-safe:transition motion-safe:duration-300 motion-safe:hover:-translate-y-1 hover:border-[rgba(242,226,121,0.5)]"
-            style={{ animationDelay: `${index * 100}ms` }}
-        >
-            <div className="flex items-center gap-3">
-                <span
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[linear-gradient(145deg,#F2E279,#d4af4e)] text-[#1c1023]"
-                    aria-hidden="true"
-                >
-                    <Icon size={22} />
-                </span>
+        <li className={styles.poster} data-team-poster>
+            <div className={styles.posterTop}>
                 <div>
-                    <h3 className="font-display text-2xl text-[#f7f0fa]">{entry.title}</h3>
-                    <p className="text-sm text-[#e7c165]">{entry.tagline}</p>
+                    <h3 className={styles.posterTitle}>{entry.title}</h3>
+                    <p className={styles.posterTag}>{entry.tagline}</p>
                 </div>
+                <p className={styles.minimum}>
+                    <strong data-team-min>{min}+</strong>
+                    <span>members needed</span>
+                </p>
             </div>
-            <ul className="space-y-2.5">
-                {entry.points.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5 text-sm leading-relaxed text-[#d8cbe2]">
-                        <Check size={16} className="mt-0.5 shrink-0 text-emerald-300" aria-hidden="true" />
-                        {point}
-                    </li>
-                ))}
-            </ul>
-            <dl className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/[0.03] text-sm">
+            <dl className={styles.posterFacts}>
                 {entry.facts.map(([label, value]) => (
-                    <div key={label} className="flex items-start justify-between gap-4 px-4 py-2.5">
-                        <dt className="text-[#a998b5]">{label}</dt>
-                        <dd className="text-right font-semibold text-[#f3ecf7]">{value}</dd>
+                    <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
                     </div>
                 ))}
             </dl>
-            <Button variant="secondary" className="mt-auto self-start" onClick={() => onRequest(entry.type)}>
+            <h4 className={styles.stepsTitle}>How it works</h4>
+            <div className={styles.steps} data-team-steps>
+                <span className={styles.thread} data-team-thread aria-hidden="true" />
+                <ol>
+                    {entry.steps.map((step) => (
+                        <li key={step}>{step}</li>
+                    ))}
+                </ol>
+            </div>
+            <motion.button
+                type="button"
+                className={styles.posterBtn}
+                onClick={onRequest}
+                whileHover={reduce ? undefined : { y: -3 }}
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+            >
                 {entry.cta}
-                <ArrowRight size={16} aria-hidden="true" />
-            </Button>
-        </GlassCard>
+                <ArrowRight size={18} aria-hidden="true" />
+            </motion.button>
+        </li>
     )
 }
 
 function LeaderPortals({ memberships }) {
     return (
-        <GlassCard className="mb-8 border-[rgba(242,226,121,0.45)] p-5 sm:p-6">
-            <h3 className="font-display text-2xl text-[#f7f0fa]">Your leader portals</h3>
-            <p className="mt-1 text-sm text-[#c3b5cd]">Add members, pick passes and stays, and check out for your team.</p>
-            <ul className="mt-4 space-y-3">
+        <div className={styles.portals}>
+            <h3>Your leader portal</h3>
+            <ul>
                 {memberships.map((membership) => (
-                    <li
-                        key={membership.form_id}
-                        className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center sm:justify-between"
-                    >
-                        <div className="min-w-0">
-                            <p className="truncate font-semibold text-[#f3ecf7]">{membership.title || membership.form_id}</p>
-                            <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#a998b5]">
-                                <Badge tone="gold">{FORM_TYPE_LABEL[membership.form_type] || membership.form_type}</Badge>
-                                {membership.target_college}
-                            </p>
-                        </div>
-                        <ButtonLink href={`/portal/${encodeURIComponent(membership.form_id)}`} size="sm" className="shrink-0">
-                            Open your portal
-                        </ButtonLink>
+                    <li key={membership.form_id}>
+                        <p>
+                            <strong>{membership.title || membership.form_id}</strong>
+                            <span>
+                                {[FORM_TYPE_LABEL[membership.form_type] || membership.form_type, membership.target_college].filter(Boolean).join(', ')}
+                            </span>
+                        </p>
+                        <Link href={`/portal/${encodeURIComponent(membership.form_id)}`} className={styles.pay}>
+                            Open portal
+                        </Link>
                     </li>
                 ))}
             </ul>
-        </GlassCard>
-    )
-}
-
-function ActionCard({ icon: Icon, title, text, children, className }) {
-    return (
-        <GlassCard className={cx('flex flex-col gap-4 p-6', className)}>
-            <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[rgba(212,175,78,0.14)] text-[#e7c165]" aria-hidden="true">
-                    <Icon size={18} />
-                </span>
-                <div>
-                    <h3 className="text-lg font-semibold text-[#f3ecf7]">{title}</h3>
-                    <p className="text-sm leading-relaxed text-[#c3b5cd]">{text}</p>
-                </div>
-            </div>
-            {children}
-        </GlassCard>
+        </div>
     )
 }
 
 export default function TeamsSection({ memberships = [] }) {
-    const [requestType, setRequestType] = useState(null)
+    const sectionRef = useRef(null)
+    const [requesting, setRequesting] = useState(false)
+
+    useStageIn(sectionRef, (tl, section) => {
+        tl.from('[data-team-head]', { y: 24, autoAlpha: 0 }, 0)
+            .from('[data-team-poster]', { y: 80, rotate: -3, autoAlpha: 0, duration: 0.9, stagger: 0.15 }, 0.1)
+            .from('[data-team-min]', { scale: 0.3, autoAlpha: 0, stagger: 0.15, ease: 'back.out(2.2)' }, 0.55)
+        // The thread is drawn down the steps as they are read
+        section.querySelectorAll('[data-team-steps]').forEach((list) => {
+            gsap.fromTo(
+                list.querySelector('[data-team-thread]'),
+                { scaleY: 0 },
+                { scaleY: 1, ease: 'none', scrollTrigger: { trigger: list, start: 'top 85%', end: 'bottom 60%', scrub: 0.4 } }
+            )
+        })
+    })
 
     return (
-        <section id="teams" aria-labelledby="teams-title" className="scroll-mt-28">
-            <SectionIntro
-                id="teams-title"
-                eyebrow="Contingents & groups"
-                title="Coming with your college?"
-                description="Bring the whole squad. The Anwesha team creates a private registration link for your college. A leader manages a contingent; in a group, each member registers alone. Every member still gets their own login, pass and emails."
-            />
+        <section ref={sectionRef} id="teams" aria-labelledby="teams-title" className={styles.teams}>
+            <div className={styles.inner}>
+                <header className={styles.header} data-team-head>
+                    <h2 id="teams-title" className={styles.heading}>
+                        Come with your college
+                    </h2>
+                    <p className={styles.subtitle}>As a contingent</p>
+                </header>
 
-            {memberships.length > 0 && <LeaderPortals memberships={memberships} />}
+                {memberships.length > 0 && <LeaderPortals memberships={memberships} />}
 
-            <ul className="grid gap-5 md:grid-cols-2">
-                {TEAM_TYPES.map((entry, index) => (
-                    <TeamTypeCard key={entry.type} entry={entry} index={index} onRequest={setRequestType} />
-                ))}
-            </ul>
-            <p className="mt-4 text-sm text-[#b9a9c6]">
-                Pay later is for contingents: passes work at the gate on all 3 days, and your college settles the payment with the fest team.
-            </p>
-
-            <div className="mt-8 grid gap-5 lg:grid-cols-2">
-                <ActionCard
-                    icon={KeyRound}
-                    title="Have an invite link?"
-                    text="Paste the link your college received, or just its form ID, to register."
-                >
-                    <InviteLinkForm />
-                </ActionCard>
-                <ActionCard icon={Send} title="No link yet?" text="Tell us about your team and we will email your private registration link.">
-                    <Button size="lg" className="mt-auto w-full sm:w-auto sm:self-start" onClick={() => setRequestType('CONTINGENT')}>
-                        Request registration for your college
-                    </Button>
-                </ActionCard>
+                <ul className={styles.posters}>
+                    {TEAM_TYPES.map((entry) => (
+                        <TeamPoster key={entry.type} entry={entry} onRequest={() => setRequesting(true)} />
+                    ))}
+                </ul>
+                <p className={styles.teamNote}>
+                    Every person needs an Aadhaar card and a college ID. A fee receipt or bonafide certificate also works as the college document.
+                </p>
             </div>
-
-            {requestType && <TeamRequestModal initialType={requestType} onClose={() => setRequestType(null)} />}
+            {requesting && <TeamRequestModal onClose={() => setRequesting(false)} />}
         </section>
     )
 }

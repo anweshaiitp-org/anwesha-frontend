@@ -1,0 +1,313 @@
+/* The wall calendar of the schedule. */
+.calendar {
+    --sheet: #fff6e8;
+    position: relative;
+    margin: 0 calc(clamp(20px, 5cqw, 76px) * -1) 0;
+    padding: 26px clamp(20px, 5cqw, 76px) 24px;
+    /* A page that folds towards the reader gets wider than the screen */
+    overflow-x: clip;
+}
+
+.pages {
+    position: relative;
+    z-index: 2;
+    isolation: isolate;
+}
+
+.page {
+    position: relative;
+    z-index: 2;
+    overflow: hidden;
+    border-radius: 10px 10px 22px 22px;
+    background: var(--sheet);
+    box-shadow: 0 30px 70px #000c;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+/* The days that are still to come */
+.below {
+    position: absolute;
+    z-index: calc(1 - var(--n));
+    inset: 20px calc(var(--n) * 7px) calc(var(--n) * -9px);
+    border-radius: 10px 10px 22px 22px;
+    background: color-mix(in srgb, #e9cfae, #14102b calc(var(--n) * 14%));
+}
+
+/* ---------- Rings ---------- */
+
+.rings {
+    position: absolute;
+    z-index: 5;
+    top: -20px;
+    left: 22px;
+    right: 22px;
+    height: 44px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='35' r='7' fill='%2314102b'/%3E%3Crect x='18' y='2' width='8' height='35' rx='4' fill='%23ffe9cf' stroke='%2314102b' stroke-width='2'/%3E%3C/svg%3E")
+        0 0 / 44px 44px round no-repeat;
+    pointer-events: none;
+}
+
+/* ---------- The date ---------- */
+
+.band {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px 26px;
+    align-items: center;
+    padding: 46px 34px 24px;
+    border-bottom: 3px solid var(--ink);
+}
+
+.number {
+    font: 400 168px/0.76 'Jaro', 'Impact', sans-serif;
+}
+
+.date p {
+    margin-top: 10px;
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.days {
+    display: flex;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--sheet);
+}
+
+.days button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    width: 76px;
+    min-height: 82px;
+    padding: 6px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.days button + button {
+    border-left: 2px solid #14102b2e;
+}
+
+.days button:focus-visible {
+    outline-offset: -5px;
+}
+
+.days button:hover {
+    background: #14102b1a;
+}
+
+.days button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--sheet);
+}
+
+.days small {
+    font: 500 14px/1 'Poppins', sans-serif;
+}
+
+.days b {
+    font: 400 38px/0.9 'Jaro', 'Impact', sans-serif;
+}
+
+/* ---------- Print and foot ---------- */
+
+.print {
+    padding: 24px 34px 0;
+}
+
+.foot {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    min-height: 84px;
+    margin-top: 12px;
+}
+
+.foot button {
+    border: 0;
+    font: 400 24px/1 'Jaro', 'Impact', sans-serif;
+    cursor: pointer;
+}
+
+.previous {
+    min-height: 48px;
+    margin: 0 0 14px 22px;
+    padding: 0 12px;
+    background: none;
+    color: var(--ink);
+}
+
+.previous:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+/* The lifted corner of the page */
+.next {
+    position: relative;
+    min-height: 84px;
+    margin-left: auto;
+    padding: 30px 104px 12px 24px;
+    background: none;
+    color: var(--ink);
+}
+
+.next::before,
+.next::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 76px;
+    height: 76px;
+    transition: width 0.3s var(--ease), height 0.3s var(--ease);
+}
+
+.next::before {
+    background: #0c0d0f;
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.next::after {
+    border-top-left-radius: 14px;
+    background: linear-gradient(135deg, #f3d9b5 30%, #d9b384 50%);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.next:hover::before,
+.next:hover::after,
+.page:hover .next::before,
+.page:hover .next::after {
+    width: 88px;
+    height: 88px;
+}
+
+/* ---------- Turning, see turnPage.js ---------- */
+
+/* No box of its own, so the sheet can go behind the page */
+.layer {
+    display: contents;
+}
+
+/* Copies are pictures: what moves on the real page stands still on them */
+.layer .page,
+.layer .page * {
+    animation: none !important;
+    transition: none !important;
+}
+
+.layer .page {
+    box-shadow: none;
+}
+
+.flat,
+.shadow,
+.stage {
+    position: absolute;
+    z-index: 3;
+    inset: 0 0 auto;
+    pointer-events: none;
+}
+
+.shadow {
+    border-radius: 10px 10px 22px 22px;
+    background: linear-gradient(#1a0f0499, #1a0f0459 60%, #1a0f0426);
+}
+
+.stage {
+    perspective-origin: 50% 0;
+}
+
+.strip {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    transform-origin: 50% 0;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+.front,
+.back {
+    position: absolute;
+    /* One pixel more, so no line shows between two strips */
+    inset: 0 0 -1px;
+    overflow: hidden;
+    backface-visibility: hidden;
+}
+
+.back {
+    inset: -2px 0;
+    background: #f6ead6;
+    transform: rotateX(180deg);
+}
+
+.shade {
+    position: absolute;
+    inset: 0;
+}
+
+@container (max-width: 940px) {
+    .calendar {
+        margin: 0 -12px;
+        padding: 26px 12px 24px;
+    }
+
+    .rings {
+        left: 12px;
+        right: 12px;
+    }
+
+    .band {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 18px 16px;
+        padding: 42px 16px 18px;
+    }
+
+    .number {
+        font-size: 112px;
+    }
+
+    .band .date h2 {
+        font-size: 38px;
+    }
+
+    .date p {
+        margin-top: 6px;
+        font-size: 15px;
+    }
+
+    .days {
+        grid-column: 1/-1;
+    }
+
+    .days button {
+        flex: 1;
+        min-height: 66px;
+    }
+
+    .print {
+        padding: 18px 12px 0;
+    }
+
+    .previous {
+        margin-left: 8px;
+    }
+
+    .next {
+        padding-left: 12px;
+        padding-right: 92px;
+    }
+
+    .foot button {
+        font-size: 21px;
+    }
+}

@@ -34,7 +34,7 @@ function EventRow({ event, expanded, onToggle, count, children }) {
                 <span className="flex shrink-0 items-center gap-2">
                     {count > 0 && <Badge tone="success">{count} in</Badge>}
                     {!event.registration_open && <Badge tone="muted">Closed</Badge>}
-                    {event.require_aadhar && <Badge tone="warning">Aadhaar</Badge>}
+                    {event.require_aadhar && <Badge tone="warning">Aadhaar and college ID</Badge>}
                     <ChevronDown size={18} className={cx('text-[#c3b5cd] transition', expanded && 'rotate-180')} aria-hidden="true" />
                 </span>
             </button>

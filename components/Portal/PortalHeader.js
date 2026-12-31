@@ -43,7 +43,7 @@ export default function PortalHeader({ form, event }) {
                 )}
                 {form.is_prepaid && <Badge tone="success">Prepaid</Badge>}
                 {form.allow_pay_later && <Badge tone="info">Pay later allowed{form.payment_due_at ? ` until ${formatDateTime(form.payment_due_at)}` : ''}</Badge>}
-                {form.require_aadhar && <Badge tone="warning">Aadhaar required</Badge>}
+                {form.require_aadhar && <Badge tone="warning">Aadhaar and college ID required</Badge>}
                 {form.coupons_enabled && <Badge tone="neutral">Coupons accepted</Badge>}
                 {form.expires_at && <Badge tone="neutral">Closes {formatDateTime(form.expires_at)}</Badge>}
             </div>

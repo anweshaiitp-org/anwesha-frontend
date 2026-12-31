@@ -89,7 +89,7 @@ export function Alert({ tone = 'info', title, children, action, className }) {
 
 export function Panel({ as: Tag = 'section', className, children, ...props }) {
     return (
-        <Tag className={cx('rounded-2xl border border-[rgba(212,175,78,0.2)] bg-[#1c1023] p-5 shadow-[0_20px_40px_rgba(0,0,0,0.4)] sm:p-6', className)} {...props}>
+        <Tag className={cx('rounded-2xl border border-[rgba(212,175,78,0.2)] bg-[color:var(--panel,#1c1023)] p-5 shadow-[0_20px_40px_rgba(0,0,0,0.4)] sm:p-6', className)} {...props}>
             {children}
         </Tag>
     )

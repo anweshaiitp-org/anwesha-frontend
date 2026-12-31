@@ -1,0 +1,167 @@
+.section {
+    position: relative;
+    scroll-margin-top: 70px;
+    width: 100%;
+    padding: clamp(60px, 6vw, 104px) clamp(18px, 4vw, 64px) clamp(72px, 7vw, 120px);
+    background: linear-gradient(180deg, #050304 0%, #050304 82%, #060404 100%);
+    color: #ffffff;
+    overflow: hidden;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Walls fall into the dark at the top edge, so the light never ends in a hard line. */
+.section::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    inset: 0 0 auto;
+    height: clamp(120px, 20vw, 300px);
+    background: linear-gradient(180deg, #050304 6%, transparent);
+    pointer-events: none;
+}
+
+/* The picture's own light on the walls and floor */
+.spill {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+}
+
+.spill canvas {
+    width: 100%;
+    height: 100%;
+    filter: brightness(0.62) saturate(1.2);
+    -webkit-mask-image: radial-gradient(ellipse 74% 58% at 50% 48%, #000 8%, transparent);
+    mask-image: radial-gradient(ellipse 74% 58% at 50% 48%, #000 8%, transparent);
+    transition: filter 0.8s ease;
+}
+
+.section[data-playing] .spill canvas {
+    filter: brightness(0.25);
+}
+
+.heading {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 clamp(24px, 2.8vw, 48px);
+    text-align: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(30px, 3.8vw, 66px);
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px 22px rgba(0, 0, 0, 0.6);
+}
+
+.screen {
+    position: relative;
+    z-index: 2;
+    width: min(100%, 1240px, calc((100vh - 230px) * 16 / 9));
+    min-width: min(100%, 520px);
+    aspect-ratio: 16 / 9;
+    background: #000000;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 0 0 0 clamp(5px, 0.6vw, 10px) #0b0606, 0 0 90px 10px rgba(255, 156, 74, 0.32);
+}
+
+.iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.posterBtn {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: #000000;
+    color: #ffffff;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.posterBtn:focus-visible {
+    outline: 3px solid #deb25b;
+    outline-offset: -6px;
+}
+
+.posterImg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bar {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 27%;
+    background: #000000;
+    transform: scaleY(0);
+    transform-origin: 50% 0;
+}
+
+.barBottom {
+    inset: auto 0 0;
+    transform-origin: 50% 100%;
+}
+
+.titleCard {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12% 5% 3.6%;
+    text-align: left;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 4.6vw, 74px);
+    line-height: 1.05;
+    background: linear-gradient(180deg, transparent, rgba(6, 2, 2, 0.8));
+}
+
+.playOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+}
+
+.playCircle {
+    display: grid;
+    place-items: center;
+    width: clamp(64px, 6.6vw, 108px);
+    height: clamp(64px, 6.6vw, 108px);
+    padding-left: 5px;
+    border-radius: 50%;
+    background: #ffe9c4;
+    color: #2a0d06;
+    box-shadow: 0 0 0 9px rgba(255, 233, 196, 0.2), 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+
+.ctaWrap {
+    position: relative;
+    z-index: 4;
+    margin-top: clamp(28px, 2.8vw, 46px);
+}
+
+@media (max-width: 640px) {
+    .heading {
+        font-size: 31px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spill canvas {
+        transition: none;
+    }
+}

@@ -1,20 +1,2 @@
-import Head from 'next/head'
-import { useRouter } from 'next/router'
-import styles from '../../../styles/ca.module.css'
-import ChangePassword from '../../../components/UserRegister-Login/password_reset'
-
-export default function userLogin() {
-    return (
-        <>
-            <Head>
-                <title>Password Reset - Anwesha 2027</title>
-                <meta name="description" content="Anwesha 2027" />
-                <link rel="icon" href="./logo_no_bg.svg" />
-            </Head>
-            {/* <Navbar /> */}
-            <div className={styles.container}>
-                <ChangePassword />
-            </div>
-        </>
-    )
-}
+// Older emails link here; the token is the last part of the address, as on /reset-password
+export { default } from '../../reset-password/[token]'

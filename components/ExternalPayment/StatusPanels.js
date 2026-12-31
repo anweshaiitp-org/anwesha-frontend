@@ -139,24 +139,60 @@ export function ClosedPanel({ payment }) {
     const restart = restartLink(payment)
     const failed = payment.payment_status === 'FAILED'
     return (
-        <Panel className="text-center sm:p-10">
-            <Ban size={40} className="mx-auto text-[#9c8aa8]" aria-hidden="true" />
-            <h2 className="mt-4 text-xl font-bold text-[#f3ecf7]">{failed ? 'This payment did not go through' : 'This payment was cancelled'}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#c3b5cd]">
-                Do not pay using this payment. Start again to get a fresh one. If you already paid, write to{' '}
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-[#e7c165] underline-offset-2 hover:underline">
+        <section
+            aria-labelledby="closed-payment-title"
+            className="overflow-hidden rounded-2xl border-2 border-[#14213d] bg-[#ffebd2] p-6 text-center text-[#14213d] shadow-[0_18px_36px_rgba(0,0,0,0.45)] sm:p-9"
+        >
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#14213d] text-[#ff8a2b]">
+                <Ban size={26} aria-hidden="true" />
+            </div>
+
+            <span className="inline-flex items-center rounded-full bg-[#14213d]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-[#b02a12]">
+                {failed ? 'Payment Failed' : 'Payment Cancelled'}
+            </span>
+
+            <h2
+                id="closed-payment-title"
+                className="mt-3 font-['Jaro',Impact,sans-serif] text-3xl font-normal text-[#14213d] sm:text-4xl"
+            >
+                {failed ? 'This payment did not go through' : 'This payment was cancelled'}
+            </h2>
+
+            <p className="mx-auto mt-2.5 max-w-md text-sm leading-relaxed text-[#4f5b70]">
+                Do not pay using this link. Start a fresh checkout session to continue cleanly,
+                or contact{' '}
+                <a
+                    href={`mailto:${SUPPORT_EMAIL}`}
+                    className="font-semibold text-[#0a5561] underline decoration-[#0a5561]/40 underline-offset-4 hover:text-[#14213d]"
+                >
                     {SUPPORT_EMAIL}
                 </a>{' '}
-                with your Anwesha reference <span className="font-mono text-[#e9ddf0]">{payment.payment_id}</span>.
+                if money was already deducted.
             </p>
+
+            {payment?.payment_id && (
+                <div className="mx-auto mt-5 flex max-w-sm items-center justify-between gap-3 rounded-xl border border-[#14213d]/15 bg-white/70 px-4 py-2.5 text-left">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[#4f5b70]">
+                        Reference ID
+                    </span>
+                    <span className="truncate font-mono text-xs font-bold text-[#14213d]">
+                        {payment.payment_id}
+                    </span>
+                </div>
+            )}
+
             <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
                 <ButtonLink href={restart.href}>{restart.label}</ButtonLink>
                 {restart.href !== '/profile' && (
-                    <ButtonLink href="/profile" variant="secondary">
+                    <ButtonLink
+                        href="/profile"
+                        variant="ghost"
+                        className="border-2 border-[#14213d] bg-white text-[#14213d] hover:bg-[#ffe1c2] hover:text-[#14213d]"
+                    >
                         Go to my profile
                     </ButtonLink>
                 )}
             </div>
-        </Panel>
+        </section>
     )
 }

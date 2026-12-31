@@ -17,8 +17,62 @@ body {
     max-width: 100vw;
 }
 
+/* Clip, not hidden: a hidden body becomes a scroll box, which stops `position: sticky`. */
+@supports (overflow-x: clip) {
+    body {
+        overflow-x: clip;
+    }
+}
+
 button {
-    overflow-y: hidden;
+    overflow: hidden;
+}
+
+/* Scrollbar of every page and scrolling box: a thin gold line. Phones keep their own. */
+@media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+        width: 9px;
+        height: 9px;
+    }
+
+    ::-webkit-scrollbar-button {
+        display: none;
+    }
+
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+        background: transparent;
+    }
+
+    html::-webkit-scrollbar-track {
+        background: #0b0807;
+    }
+
+    /* The see-through border keeps the line slim but easy to grab */
+    ::-webkit-scrollbar-thumb {
+        min-height: 48px;
+        border: 3px solid transparent;
+        border-radius: 9px;
+        background: #c98f3a content-box;
+    }
+
+    ::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:active {
+        border-width: 2px;
+        background-color: #ffc95c;
+    }
+
+    /* Firefox */
+    @supports not selector(::-webkit-scrollbar) {
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #c98f3a transparent;
+        }
+
+        html {
+            scrollbar-color: #c98f3a #0b0807;
+        }
+    }
 }
 
 h1,
