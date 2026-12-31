@@ -1,4 +1,5 @@
 import styles from '../../styles/events.module.css'
+import { publicImage } from '../../lib/publicImage'
 
 const SPONSORS = [
     { name: 'AI Summit', src: '/sponsors/2026/aisummit.webp' },
@@ -31,7 +32,7 @@ export default function SponsorsStrip() {
                             aria-hidden={idx >= SPONSORS.length ? 'true' : undefined}
                         >
                             <img
-                                src={sponsor.src}
+                                src={publicImage(sponsor.src)}
                                 alt={idx < SPONSORS.length ? sponsor.name : ''}
                                 className={styles.sponsorLogo}
                             />

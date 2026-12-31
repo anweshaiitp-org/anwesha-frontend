@@ -1,5 +1,6 @@
 import React from 'react'
 import Link from 'next/link'
+import { publicImage } from '../../../lib/publicImage'
 import styles from './Sponsors.module.css'
 
 // Uses verified local sponsor assets from the repo + Figma extracted marks
@@ -33,7 +34,7 @@ export default function SponsorsSection() {
                         const isExternal = sponsor.href.startsWith('http')
                         const cardContent = (
                             <img
-                                src={sponsor.src}
+                                src={publicImage(sponsor.src)}
                                 alt={sponsor.name}
                                 className={styles.logoImg}
                                 loading="eager"
