@@ -1,4 +1,5 @@
 import data from './galleryData.json'
+import { publicImage } from '../../lib/publicImage'
 
 export const collections = data.collections.filter((c) => c.photos.length)
 
@@ -17,7 +18,7 @@ export const ratioOf = (photo) => {
     return w / h
 }
 
-export const urlOf = (photo) => encodeURI(photo.src)
+export const urlOf = (photo) => encodeURI(publicImage(photo.src))
 
 /** Positions the full file inside an overflow-hidden box so its margin falls outside. */
 export function cropStyle(photo) {
