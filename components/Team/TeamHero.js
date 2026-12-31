@@ -108,7 +108,8 @@ export default function TeamHero({ sections }) {
             ({ row, at }) => row * 10 + Math.abs(at)
         )
         return {
-            rows: rows.length,
+            // Room for the usual team while the list is still loading
+            rows: rows.length || 6,
             people: teams.flat().map((person) => {
                 const [faceX, faceY, faceHeight, light, lift = 0] =
                     person.cutouts.face

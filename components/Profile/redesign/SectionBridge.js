@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import styles from '../../../styles/profile-redesign.module.css'
 import { Waves } from './FlightThread'
 import { createLoop, prefersStill } from './motion'
@@ -74,7 +74,7 @@ const SCENES = {
 }
 
 /** The join between two sections: the waves part as it scrolls up, and a small scene plays across them. */
-export function SectionBridge({ scene, front, className = styles.bridgeTop }) {
+export const SectionBridge = memo(function SectionBridge({ scene, front, className = styles.bridgeTop }) {
     const ref = useRef(null)
 
     useEffect(() => {
@@ -165,4 +165,4 @@ export function SectionBridge({ scene, front, className = styles.bridgeTop }) {
             <Waves front={front} />
         </div>
     )
-}
+})

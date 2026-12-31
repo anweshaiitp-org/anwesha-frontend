@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
     AlertCircle,
@@ -39,7 +39,7 @@ function CountUp({ value }) {
     return <b ref={ref}>{value}</b>
 }
 
-export function ProfileFacts({
+export const ProfileFacts = memo(function ProfileFacts({
     profile,
     institute,
     locked,
@@ -117,12 +117,12 @@ export function ProfileFacts({
             </div>
         </section>
     )
-}
+})
 
 const STATUS_ICONS = { pass: Ticket, payment: CreditCard, documents: ShieldCheck, stay: Bed }
 const NOTE_ICONS = { good: CheckCircle2, due: AlertCircle, wait: Clock }
 
-export function StatusOverview({ items, onNavigate }) {
+export const StatusOverview = memo(function StatusOverview({ items, onNavigate }) {
     return (
         <ul className={styles.status} aria-label="Your status">
             {items.map((item) => {
@@ -162,7 +162,7 @@ export function StatusOverview({ items, onNavigate }) {
             })}
         </ul>
     )
-}
+})
 
 // One sheet of paper, folded a little further for every status in place. The last fold is the bird.
 export const FOLDS = [

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Seo from '../components/Seo'
 import { FESTIVAL } from '../lib/structuredData'
+import { loadPublic, peekPublic } from '../lib/publicData'
 import ScrollThread from '../components/Home/shared/ScrollThread'
 import useFreshScrollTriggers from '../components/Home/shared/useFreshScrollTriggers'
 import useSectionReveal from '../components/Home/shared/useSectionReveal'
@@ -50,6 +51,12 @@ const makePosterUrl = (url) => {
     return `${base}${path}`
 }
 
+/** The main events in an answer, without their sub-events, or null when it holds no list. */
+const mainEventsIn = (data) => {
+    const list = [data, data?.events, data?.data, data?.items].find(Array.isArray)
+    return list ? list.filter((event) => event && typeof event === 'object' && !event.parent_event_id) : null
+}
+
 /**
  * Anwesha '27 homepage, staged as one night at the fest. Every act has its own place and light:
  *   Hero (the painted world) > Events (stage) > Special events > Passes (theatre) >
@@ -60,50 +67,21 @@ const IndexPage = () => {
     useFreshScrollTriggers()
     const pageRef = useRef(null)
     useSectionReveal(pageRef)
-    const [events, setEvents] = useState([])
-    const [eventsLoading, setEventsLoading] = useState(true)
+    const [events, setEvents] = useState(() => mainEventsIn(peekPublic('/events')) || [])
+    const [eventsLoading, setEventsLoading] = useState(() => !peekPublic('/events'))
     const [eventsError, setEventsError] = useState(null)
 
-    const fetchEvents = useCallback(async () => {
-        const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
-        setEventsLoading(true)
+    const fetchEvents = useCallback(async ({ force = false } = {}) => {
+        setEventsLoading(!peekPublic('/events'))
         setEventsError(null)
         try {
-            const res = await fetch(`${host}/events`, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' },
-            })
-            if (!res.ok) {
-                setEventsError(`Unable to load events (${res.status}).`)
-                return
-            }
-            const data = await res.json()
-            const rawList = Array.isArray(data)
-                ? data
-                : Array.isArray(data?.events)
-                ? data.events
-                : Array.isArray(data?.data)
-                ? data.data
-                : Array.isArray(data?.items)
-                ? data.items
-                : null
-
-            if (!rawList) {
-                setEventsError('Unexpected response from events service.')
-                return
-            }
-
-            // Exclude sub-events so the spotlight carousel highlights primary events.
-            setEvents(
-                rawList.filter(
-                    (event) =>
-                        event &&
-                        typeof event === 'object' &&
-                        !event.parent_event_id
-                )
-            )
-        } catch {
-            setEventsError('Unable to reach events service.')
+            const list = mainEventsIn(await loadPublic('/events', { force }))
+            if (list) setEvents(list)
+            else setEventsError('Unexpected response from events service.')
+        } catch (error) {
+            // Events that are already on screen stay
+            if (peekPublic('/events')) return
+            setEventsError(error.status ? `Unable to load events (${error.status}).` : 'Unable to reach events service.')
         } finally {
             setEventsLoading(false)
         }
@@ -131,7 +109,7 @@ const IndexPage = () => {
                     events={events}
                     loading={eventsLoading}
                     error={eventsError}
-                    onRetry={fetchEvents}
+                    onRetry={() => fetchEvents({ force: true })}
                     makePosterUrl={makePosterUrl}
                 />
                 <SectionSeam above={70} below={40} />

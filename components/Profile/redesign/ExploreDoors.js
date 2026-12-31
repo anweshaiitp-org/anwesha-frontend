@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import styles from '../../../styles/profile-redesign.module.css'
@@ -5,7 +6,7 @@ import { SectionBridge } from './SectionBridge'
 import { FOLDS } from './ProfileOverview'
 
 /** Two doors out of the profile: the events page and the workshops page. */
-export function ExploreDoors() {
+export const ExploreDoors = memo(function ExploreDoors() {
     return (
         <section
             id="explore"
@@ -32,7 +33,7 @@ export function ExploreDoors() {
                                 loading="lazy"
                             />
                             <img
-                                src="/home27/hero/passes-crowd.webp"
+                                src="/home27/hero/passes-crowd-900.webp"
                                 alt=""
                                 className={styles.doorCrowd}
                                 loading="lazy"
@@ -74,4 +75,4 @@ export function ExploreDoors() {
             </div>
         </section>
     )
-}
+})

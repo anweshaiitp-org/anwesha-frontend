@@ -15,10 +15,11 @@ const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 const COLLAGE_COLOR = '/home27/hero/festival-collage-color-md.webp'
 const COLLAGE_BASE = '/home27/hero/festival-collage-base-md.webp'
 // Clean backgrounds (no ribbon, girl or bird) and the cutouts that move over them.
-// Backgrounds come 1920 wide (md) and 2880 wide (hd); hd only where the scene draws enough pixels to use it.
+// Backgrounds come 1920 wide (md) and 2880 wide (hd); hd only where the scene draws enough pixels to use it. Phones show
+// a narrow part of the picture, where the difference cannot be seen, so they get the lighter one.
 const layersFor = ({ clientWidth, clientHeight }) => {
     const drawn = Math.max(clientWidth, (clientHeight * 16) / 9) * Math.min(window.devicePixelRatio || 1, 1.5)
-    const size = drawn > 2000 ? 'hd' : 'md'
+    const size = drawn > 2000 && clientWidth > 768 ? 'hd' : 'md'
     return {
         colorSrc: `/home27/hero/bg-clean-color-${size}.webp`,
         baseSrc: `/home27/hero/bg-clean-base-${size}.webp`,
@@ -26,6 +27,8 @@ const layersFor = ({ clientWidth, clientHeight }) => {
         dancerSrc: '/home27/hero/layer-dancer.webp',
     }
 }
+// The still collage is on a phone's screen only until the scene starts, unless motion is reduced
+const PHONE = '(max-width: 768px) and (prefers-reduced-motion: no-preference)'
 const CAMERA = '/home27/hero/camera-cutout.webp'
 
 /**
@@ -276,9 +279,15 @@ export default function HeroSection() {
 
             {/* Static collage: first paint, and the fallback when the scene cannot run */}
             <div className={styles.collageWrap} aria-hidden="true">
-                <img src={COLLAGE_BASE} alt="" className={styles.collageBase} loading="eager" />
+                <picture>
+                    <source media={PHONE} srcSet="/home27/hero/festival-collage-base-sm.webp" />
+                    <img src={COLLAGE_BASE} alt="" className={styles.collageBase} loading="eager" />
+                </picture>
                 <div className={styles.collageColorMask}>
-                    <img src={COLLAGE_COLOR} alt="" className={styles.collageColor} loading="eager" />
+                    <picture>
+                        <source media={PHONE} srcSet="/home27/hero/festival-collage-color-sm.webp" />
+                        <img src={COLLAGE_COLOR} alt="" className={styles.collageColor} loading="eager" />
+                    </picture>
                 </div>
             </div>
 

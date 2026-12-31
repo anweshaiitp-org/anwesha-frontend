@@ -1,27 +1,31 @@
 
 @font-face {
     font-family: 'Lisu_Bosa';
-    src: url('../../styles/fonts/Lisu_Bosa/LisuBosa-Regular.ttf');
+    src: url('../../styles/fonts/Lisu_Bosa/LisuBosa-Regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }
 @font-face {
     font-family: 'Cormorant_Garamond';
-    src: url('../../styles/fonts/Cormorant_Garamond/static/CormorantGaramond-Regular.ttf');
+    src: url('../../styles/fonts/Cormorant_Garamond/static/CormorantGaramond-Regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }
 @font-face {
     font-family: 'Cinzel_Decorative';
-    src: url('../../styles//fonts/Cinzel_Decorative/CinzelDecorative-Regular.ttf');
+    src: url('../../styles//fonts/Cinzel_Decorative/CinzelDecorative-Regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }
 @font-face {
     font-family: 'DM_Serif_Display';
-    src: url('../../styles//fonts/DM_Serif_Display/DMSerifDisplay-Regular.ttf');
+    src: url('../../styles//fonts/DM_Serif_Display/DMSerifDisplay-Regular.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
 }
 
 /* body {

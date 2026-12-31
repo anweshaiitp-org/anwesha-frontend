@@ -5,6 +5,7 @@ import {
     formatTime,
     istDateKey,
 } from '../../lib/fest'
+import { eventsIn, loadPublic } from '../../lib/publicData'
 import plan from './schedule.json'
 
 const HOUR = 3600000
@@ -80,30 +81,13 @@ const hourLabel = (hours) => {
 
 /* ---------- live data: the same endpoints as the events page ---------- */
 
-const listOf = (data) => {
-    if (Array.isArray(data)) return data
-    return (
-        data?.events ||
-        data?.special_events ||
-        data?.specialEvents ||
-        data?.data ||
-        []
-    )
-}
-
-const get = async (url) => {
-    const res = await fetch(url, {
-        headers: { 'Content-Type': 'application/json' },
-    })
-    if (!res.ok) throw new Error(`Request failed (${res.status})`)
-    return listOf(await res.json())
-}
-
 /** Every published event, special ones included. An empty list means nothing is published yet. */
-export async function loadEvents(host) {
+export async function loadEvents() {
     const [events, special] = await Promise.all([
-        get(`${host}/events`),
-        get(`${host}/events/special`).catch(() => []),
+        loadPublic('/events').then(eventsIn),
+        loadPublic('/events/special')
+            .then(eventsIn)
+            .catch(() => []),
     ])
     const byId = new Map()
     for (const raw of [...events, ...special]) {

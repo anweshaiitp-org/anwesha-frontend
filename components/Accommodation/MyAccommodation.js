@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'react-toastify'
 import { CalendarDays, Clock, Users } from 'lucide-react'
 import Loader, { ButtonLoader } from '../Loader'
 import { startAtomPayment } from '../../lib/atomPay'
+import { keepSame } from '../../lib/sameData'
 import styles from './MyAccommodation.module.css'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
@@ -47,7 +48,7 @@ const isVisible = (request) => ACTIVE_STATUSES.includes(request.status) || Boole
 export const hasActiveAccommodation = (requests) =>
     requests.some((request) => ACTIVE_STATUSES.includes(request.status))
 
-export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKey = 0, onLoaded }) {
+function MyAccommodation({ getAuthHeaders, highlightId, refreshKey = 0, onLoaded }) {
     const [requests, setRequests] = useState([])
     const [loading, setLoading] = useState(true)
     const [payingId, setPayingId] = useState(null)
@@ -66,7 +67,7 @@ export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKe
             const res = await fetch(`${host}/accommodation/my`, { headers: headers() })
             const data = await res.json().catch(() => ({}))
             const list = Array.isArray(data.requests) ? [...data.requests].sort(sortByNewest) : []
-            setRequests(list.filter(isVisible))
+            setRequests((current) => keepSame(current, list.filter(isVisible)))
             onLoadedRef.current?.(list)
         } catch (err) {
             console.error('Failed to load accommodation requests', err)
@@ -79,10 +80,13 @@ export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKe
         load()
     }, [load, refreshKey])
 
+    const showsTime = requests.length > 0
     useEffect(() => {
+        if (!showsTime) return undefined
+        setNow(Date.now())
         const timer = setInterval(() => setNow(Date.now()), 30000)
         return () => clearInterval(timer)
-    }, [])
+    }, [showsTime])
 
     useEffect(() => {
         if (!highlightId || loading) return
@@ -217,3 +221,5 @@ export default function MyAccommodation({ getAuthHeaders, highlightId, refreshKe
         </section>
     )
 }
+
+export default memo(MyAccommodation)

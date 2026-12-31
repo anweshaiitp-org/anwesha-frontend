@@ -51,6 +51,7 @@ export async function getStaticProps() {
             retries: 0,
             allowApiFallback: false,
         })
+        if (initialSections.length === 0) throw new Error('The team sheet is empty')
         return {
             props: { initialSections },
             revalidate: 60,
@@ -60,6 +61,13 @@ export async function getStaticProps() {
             'Skipping SSR team sheet prefill:',
             error?.message || error
         )
+        // On the live site an error keeps the last good page. A build or `next dev` has none to keep.
+        if (
+            process.env.NODE_ENV === 'production' &&
+            process.env.NEXT_PHASE !== 'phase-production-build'
+        ) {
+            throw error
+        }
         return {
             props: { initialSections: [] },
             revalidate: 60,
@@ -142,6 +150,11 @@ export default function Ourteam({ initialSections = [] }) {
                     rel="preconnect"
                     href="https://lh3.googleusercontent.com"
                 />
+                <link
+                    rel="preconnect"
+                    href="https://res.cloudinary.com"
+                    crossOrigin="anonymous"
+                />
             </Head>
 
             <ScrollThread />
@@ -149,7 +162,7 @@ export default function Ourteam({ initialSections = [] }) {
 
             <div className={styles.sections}>
                 {loading && sections.length === 0 && (
-                    <div className={styles.status}>
+                    <div className={`${styles.status} ${styles.waiting}`}>
                         <p>Loading the team…</p>
                     </div>
                 )}

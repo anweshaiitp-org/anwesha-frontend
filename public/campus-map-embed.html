@@ -379,17 +379,31 @@ let EXTRA=null,ACAD=null;
 const extraPins=a=>{EXTRA=a};
 let R3=null;
 function layer3d(){
- let scene,cam=new THREE.Camera(),ren;
+ let scene,cam=new THREE.Camera(),ren,compile;
+ // The browser compiles shaders in the background, but the page freezes as soon as it asks one for its details. So they
+ // are all started without asking, and the buildings appear when every one is ready.
+ const warmUp=(gl,s)=>{const ext=gl.getExtension('KHR_parallel_shader_compile');if(!ext)return[];
+  const ask=gl.getProgramParameter;gl.getProgramParameter=(p,k)=>k===gl.ACTIVE_UNIFORMS?0:ask.call(gl,p,k);
+  ren.resetState();try{ren.compile(s,cam)}finally{delete gl.getProgramParameter}
+  return ren.info.programs.map(p=>({ready:()=>gl.isContextLost()||gl.getProgramParameter(p.program,ext.COMPLETION_STATUS_KHR),
+   use(){const U=p.getUniforms().constructor;let real;p.getUniforms=()=>real||(real=new U(gl,p.program));p.usedTimes++}}))};
+ const shaders=async s=>{let made=[];
+  try{made=await new Promise((done,fail)=>{compile=gl=>{try{done(warmUp(gl,s))}catch(e){fail(e)}};map.triggerRepaint()})}catch(e){console.warn('The 3D shaders are compiled on first use.',e)}
+  for(const end=performance.now()+20000;performance.now()<end&&!made.every(p=>p.ready());)await new Promise(r=>setTimeout(r,40));
+  // the materials forget the unfinished details and ask again, now without waiting
+  made.forEach(p=>p.use());s.traverse(m=>[].concat(m.material||[]).forEach(x=>x.dispose()))};
  return{id:'three',type:'custom',renderingMode:'3d',
  onAdd(m,gl){ren=new THREE.WebGLRenderer({canvas:m.getCanvas(),context:gl,antialias:true});ren.autoClear=false;ren.outputEncoding=THREE.sRGBEncoding;
   ren.debug.checkShaderErrors=false;R3={cam,on:true}},
  // built in short tasks after the flat map is on screen, so the page stays responsive
- async build(){const s=landmarks();for(const f of[genericBuildings,extras,blocks,incubation,auditorium,eastSide,hostels,adminGarden,tutorialGarden,tutorialBack,libraryFront,blockFronts,marriedHostel,hospitalFront,sacFront,openGym,courtGates,parking,cycleStand,foundationAcademy,childrensPark,mergeStatic]){await new Promise(r=>setTimeout(r));f(s)}
+ async build(){const s=await landmarks();for(const f of[genericBuildings,extras,blocks,incubation,auditorium,eastSide,hostels,adminGarden,tutorialGarden,tutorialBack,libraryFront,blockFronts,marriedHostel,hospitalFront,sacFront,openGym,courtGates,parking,cycleStand,foundationAcademy,childrensPark,mergeStatic]){await new Promise(r=>setTimeout(r));f(s)}
+  await shaders(s);
   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pickP,3));
   R3.pick=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));R3.scene=scene=s;map.triggerRepaint()},
  render(gl,a){const mat=Array.isArray(a)||a.length===16?a:a.defaultProjectionData.mainMatrix,mc=maplibregl.MercatorCoordinate.fromLngLat(ORG,0),s=mc.meterInMercatorCoordinateUnits();
   cam.projectionMatrix=new THREE.Matrix4().fromArray(mat).multiply(new THREE.Matrix4().makeTranslation(mc.x,mc.y,mc.z).scale(new THREE.Vector3(1/(360*KX),-1/(360*Math.cos(ORG[1]*Math.PI/180)*KY),s)));
   cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();R3.ready=true;
+  if(compile){const c=compile;compile=null;c(gl)}
   if(R3.on&&scene){ren.resetState();ren.clearStencil();ren.render(scene,cam)}}}}
 function pick3d(pt,w,h){if(!R3.pick)return null;const f=z=>new THREE.Vector3(pt.x/w*2-1,1-pt.y/h*2,z).applyMatrix4(R3.cam.projectionMatrixInverse),a=f(-1),b=f(1),rc=new THREE.Raycaster(a,b.clone().sub(a).normalize(),0,Infinity);const hit=rc.intersectObject(R3.pick)[0];return hit?pickId[hit.faceIndex]:null}
 
@@ -1180,7 +1194,10 @@ function streetLamps(gate){const HALF={2:4.25,3:4.25,4:2.75},SIDE=4.95,GAP=24,LP
  return LP}
 
 // ---------- landmark models (library, admin, lecture hall, blocks, gate, aircraft) ----------
-function landmarks(){
+// lets the page answer taps in between, once 24 ms have passed since the last break
+let breakAt=0;
+const breathe=async()=>{if(performance.now()-breakAt<24)return;await new Promise(r=>setTimeout(r));breakAt=performance.now()};
+async function landmarks(){breakAt=performance.now();
 const ring=D.lib.ring,H=D.lib.h;
 const o=ring.reduce((a,c)=>[a[0]+c[0]/ring.length,a[1]+c[1]/ring.length],[0,0]);
 const kx=111320*Math.cos(o[1]*Math.PI/180),ky=110574;
@@ -1228,6 +1245,7 @@ const scene=new THREE.Scene();scene.add(walls,roof,roof2);
 // two slanted side fins at the opposite ends of the building
 // ---- Administrative building (tagged "library" in OSM) ----
 let MP=[0,0],FR=[1,0];const M=c=>new THREE.MeshLambertMaterial({color:new THREE.Color(c).convertSRGBToLinear()});const AH=D.adm.h,ap=D.adm.ring.map(c=>[(c[0]-o[0])*kx,(c[1]-o[1])*ky]);ap.pop();
+await breathe();
 { // wing axis: the two farthest vertices are the ends of the arc
  let ia=0,ib=1,bd2=-1;for(let i=0;i<ap.length;i++)for(let j=i+1;j<ap.length;j++){const d=Math.hypot(ap[i][0]-ap[j][0],ap[i][1]-ap[j][1]);if(d>bd2){bd2=d;ia=i;ib=j}}
  const A=ap[ia],B=ap[ib],ch=Math.atan2(B[1]-A[1],B[0]-A[0]),ux=Math.cos(ch),uy=Math.sin(ch),half=bd2/2;
@@ -1313,6 +1331,7 @@ dome.scale.z=.75;dome.position.set(bx*KT,by*KT,H+.2);scene.add(dome);
  const rg=new THREE.Mesh(new THREE.CylinderGeometry(R*1.03,R*1.03,.9,32),M(0xeeece6));rg.rotation.x=Math.PI/2;rg.position.set(bx*KT,by*KT,H+.7);scene.add(rg);
  const ms=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,9,6),M(0x888888));ms.rotation.x=Math.PI/2;ms.position.set(bx*KT,by*KT,H+R*.75+5);scene.add(ms)}
 scene.add(new THREE.AmbientLight(0xffffff,.78),(()=>{const l=new THREE.DirectionalLight(0xffffff,.55);l.position.set(-1,-1.5,2);return l})());
+await breathe();
 {const rl=D.r.features.map(f=>f.geometry.coordinates.map(c=>[(c[0]-o[0])*kx,(c[1]-o[1])*ky]));
  const dS=(x,y)=>{let m=1e9;rl.forEach(l=>{for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],vx=b[0]-a[0],vy=b[1]-a[1];let u=((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy||1);u=Math.max(0,Math.min(1,u));const d=Math.hypot(x-a[0]-u*vx,y-a[1]-u*vy);if(d<m)m=d}});return m};
  const bl=D.b.features.map(f=>f.geometry.coordinates[0].map(c=>[(c[0]-o[0])*kx,(c[1]-o[1])*ky]));
@@ -1326,20 +1345,23 @@ scene.add(new THREE.AmbientLight(0xffffff,.78),(()=>{const l=new THREE.Direction
  const bbx=l=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;l.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1])});return[a,b,c,d]},near=(b,x,y,m)=>x>=b[0]-m&&x<=b[2]+m&&y>=b[1]-m&&y<=b[3]+m,bB=bl.map(bbx),lB=LW.map(bbx),iB=IS.map(bbx);
  const sg=rl.flatMap(l=>l.slice(1).map((b,i)=>[l[i],b,bbx([l[i],b])])),nearRoad=(x,y,d)=>sg.some(([a,b,q])=>{if(!near(q,x,y,d))return false;const vx=b[0]-a[0],vy=b[1]-a[1];let u=((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy||1);u=Math.max(0,Math.min(1,u));return Math.hypot(x-a[0]-u*vx,y-a[1]-u*vy)<d});
  const free=(x,y,d)=>!(IS.some((P,i)=>near(iB[i],x,y,0)&&inP(P,x,y))||!inP(BP,x,y)||SPR.some(s=>Math.hypot(x-s[0],y-s[1])<s[2])||inP(ap,x,y)||inP(pts,x,y)||bl.some((P,i)=>near(bB[i],x,y,3.2)&&(inP(P,x,y)||P.some(q=>Math.hypot(q[0]-x,q[1]-y)<3.2)))||LW.some((P,i)=>near(lB[i],x,y,0)&&inP(P,x,y))||Math.hypot(x-MP[0],y-MP[1])<32||Math.hypot(x,y)<34||nearRoad(x,y,d));
- D.r.features.forEach(f=>{const w=f.properties.w;if(w!==2&&w!==4)return;const l=f.geometry.coordinates.map(c=>[(c[0]-o[0])*kx,(c[1]-o[1])*ky]),off=w===2?7.5:5.6;let acc=0;for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;for(let q=(12-acc%12)%12;q<L;q+=12)[-1,1].forEach(k=>{const x=a[0]+ux*q-uy*off*k,y=a[1]+uy*q+ux*off*k;if(T.length<1100&&free(x,y,off-.6))T.push([x,y,1.7+rnd()*.7])});acc+=L}});
- for(let n=0;n<26000&&T.length<3400;n++){const x=bx0+rnd()*(bx1-bx0),y=by0+rnd()*(by1-by0);if(rnd()>Math.pow(cell(x,y),2.2)*2.4||!free(x,y,7))continue;T.push([x,y,1.6+rnd()*2.2])}
+ for(const f of D.r.features){await breathe();const w=f.properties.w;if(w!==2&&w!==4)continue;const l=f.geometry.coordinates.map(c=>[(c[0]-o[0])*kx,(c[1]-o[1])*ky]),off=w===2?7.5:5.6;let acc=0;for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L;for(let q=(12-acc%12)%12;q<L;q+=12)[-1,1].forEach(k=>{const x=a[0]+ux*q-uy*off*k,y=a[1]+uy*q+ux*off*k;if(T.length<1100&&free(x,y,off-.6))T.push([x,y,1.7+rnd()*.7])});acc+=L}}
+ for(let n=0;n<26000&&T.length<3400;n++){if(n%100===0)await breathe();const x=bx0+rnd()*(bx1-bx0),y=by0+rnd()*(by1-by0);if(rnd()>Math.pow(cell(x,y),2.2)*2.4||!free(x,y,7))continue;T.push([x,y,1.6+rnd()*2.2])}
  {const a=XY([KG.w,KG.s]),b=XY([KG.e,KG.n]);for(let i=T.length-1;i>=0;i--){const t=T[i];if(t[0]>a[0]-5&&t[0]<b[0]+5&&t[1]>a[1]-5&&t[1]<b[1]+5)T.splice(i,1)}}
  {const p=XY(D.lh.c),r=[[.34,-.94,57,15],[.4,-.92,57,15],[.15,-.99,58,13],[.62,-.78,58,13]];for(let i=T.length-1;i>=0;i--)if(r.some(q=>Math.hypot(T[i][0]-p[0]-q[0]*q[2],T[i][1]-p[1]-q[1]*q[2])<q[3])||Math.hypot(T[i][0]-p[0],T[i][1]-p[1])<37)T.splice(i,1);
   // the road side keeps its avenue; trees come off the lawns, the forecourt and the hedge line only
   const Y=[...TBACK,TBYARD].map(R=>R.map(q=>tbP(...q)));for(let i=T.length-1;i>=0;i--)if(Y.some(R=>[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(d=>inP(R,T[i][0]+d[0],T[i][1]+d[1]))))T.splice(i,1)}
+ await breathe();
  // no trees growing through the hostel walls, the two fences or in their gateways
- {const G=[D.asima,D.cv].map(h=>[h.wall.map(XY),XY(h.gate)]).concat(DGW.map(w=>w.map(XY)).flatMap(w=>DGG.map(g=>[w,XY(g[0])])),[D.icfence,D.audfence].map(f=>{const q=f.map(XY);return[[...q,q[0]],crossings(q,D.r.features.map(r=>r.geometry.coordinates.map(XY)))[0]||[1e9,0]]})),hit=(x,y)=>G.some(([w,g])=>Math.hypot(x-g[0],y-g[1])<11||w.some((b,i)=>{if(!i)return false;const a=w[i-1],vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy||1)));return Math.hypot(x-a[0]-vx*t,y-a[1]-vy*t)<2.3}));for(let i=T.length-1;i>=0;i--)if(hit(T[i][0],T[i][1]))T.splice(i,1)}
+ {const G=[D.asima,D.cv].map(h=>[h.wall.map(XY),XY(h.gate)]).concat(DGW.map(w=>w.map(XY)).flatMap(w=>DGG.map(g=>[w,XY(g[0])])),[D.icfence,D.audfence].map(f=>{const q=f.map(XY);return[[...q,q[0]],crossings(q,D.r.features.map(r=>r.geometry.coordinates.map(XY)))[0]||[1e9,0]]})),hit=(x,y)=>G.some(([w,g])=>Math.hypot(x-g[0],y-g[1])<11||w.some((b,i)=>{if(!i)return false;const a=w[i-1],vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy||1)));return Math.hypot(x-a[0]-vx*t,y-a[1]-vy*t)<2.3}));for(let i=T.length-1;i>=0;i--){if(i%50===0)await breathe();if(hit(T[i][0],T[i][1]))T.splice(i,1)}}
  {const W=libraryWalk(),c=XY(GATE2.c),ca=Math.cos(GATE2.a),sa=Math.sin(GATE2.a);for(let i=T.length-1;i>=0;i--){const x=T[i][0]-c[0],y=T[i][1]-c[1],u=x*ca+y*sa,v=-x*sa+y*ca;if(Math.abs(u)<50&&v>(Math.abs(u)<16?-50:-26)&&v<7||W.some(p=>Math.hypot(p[0]-T[i][0],p[1]-T[i][1])<p[3]/2+4))T.splice(i,1)}}
  // keep 7 of every 10 trees
  for(let i=T.length-1;i>=0;i--)if([2,5,8].includes(i%10))T.splice(i,1);
+ await breathe();
  // none on the strip between two carriageways
  {const S=[];D.r.features.forEach(f=>{if(f.properties.w===2){const l=f.geometry.coordinates.map(XY);for(let i=1;i<l.length;i++)S.push([l[i-1],l[i]])}});
- for(let i=T.length-1;i>=0;i--){const V=[];for(const[a,b]of S){const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((T[i][0]-a[0])*vx+(T[i][1]-a[1])*vy)/(vx*vx+vy*vy||1))),x=a[0]+vx*t-T[i][0],y=a[1]+vy*t-T[i][1],d=Math.hypot(x,y);if(d<13&&d>.1)V.push([x/d,y/d])}if(V.some(p=>V.some(q=>p[0]*q[0]+p[1]*q[1]<-.85)))T.splice(i,1)}}
+ for(let i=T.length-1;i>=0;i--){if(i%50===0)await breathe();const V=[];for(const[a,b]of S){const vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((T[i][0]-a[0])*vx+(T[i][1]-a[1])*vy)/(vx*vx+vy*vy||1))),x=a[0]+vx*t-T[i][0],y=a[1]+vy*t-T[i][1],d=Math.hypot(x,y);if(d<13&&d>.1)V.push([x/d,y/d])}if(V.some(p=>V.some(q=>p[0]*q[0]+p[1]*q[1]<-.85)))T.splice(i,1)}}
+ await breathe();
  const N=T.length,fol=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshLambertMaterial({color:0xffffff}),N),trk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.25,.3,1,6),M(0x6b4a2f),N);
  const m4=new THREE.Matrix4(),cc=new THREE.Color();
  T.forEach((t,i)=>{const r=t[2];m4.makeScale(r,r,r*1.15).setPosition(t[0],t[1],r*1.15+2);fol.setMatrixAt(i,m4);fol.setColorAt(i,cc.setHSL(.27+rnd()*.07,.55,.2+rnd()*.13).convertSRGBToLinear());

@@ -1,7 +1,7 @@
 import styles from '../../styles/events.module.css'
 
 const SPONSORS = [
-    { name: 'AI Summit', src: '/sponsors/2026/aisummit.jpeg' },
+    { name: 'AI Summit', src: '/sponsors/2026/aisummit.webp' },
     { name: 'BCD', src: '/sponsors/2026/bcd.jpeg' },
     { name: 'Carnival', src: '/sponsors/2026/carnival.jpeg' },
     { name: 'Comfed', src: '/sponsors/2026/comfed.jpeg' },

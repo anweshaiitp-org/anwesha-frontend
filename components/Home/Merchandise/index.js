@@ -32,7 +32,7 @@ function Hoodie() {
                 draggable={false}
             />
             <div className={styles.hoodiePrint} aria-hidden="true">
-                <img src="/home27/merchandise/hoodie-graphic.webp" alt="" className={styles.hoodieGraphic} loading="lazy" />
+                <img src="/home27/merchandise/hoodie-graphic-400.webp" alt="" className={styles.hoodieGraphic} loading="lazy" />
                 <span className={styles.hoodieBrand}>Anwesha</span>
                 <span className={styles.hoodieEd}>15th ED</span>
                 <span className={styles.hoodieYear}>2027</span>
@@ -45,9 +45,9 @@ const Tee = ({ src, alt }) => <img src={src} alt={alt} className={styles.tee} lo
 
 // `mass` makes the heavy hoodie answer more slowly than the tees.
 const RACK = [
-    { key: 'black', className: styles.hangLeft, mass: 1, item: <Tee src="/home27/merchandise/tshirt-black.webp" alt="Anwesha Palingenesis Reverie black t-shirt" /> },
+    { key: 'black', className: styles.hangLeft, mass: 1, item: <Tee src="/home27/merchandise/tshirt-black-600.webp" alt="Anwesha Palingenesis Reverie black t-shirt" /> },
     { key: 'hoodie', className: styles.hangCenter, mass: 1.7, item: <Hoodie /> },
-    { key: 'blue', className: styles.hangRight, mass: 1.1, item: <Tee src="/home27/merchandise/tshirt-blue.webp" alt="Anwesha Palingenesis Reverie blue t-shirt" /> },
+    { key: 'blue', className: styles.hangRight, mass: 1.1, item: <Tee src="/home27/merchandise/tshirt-blue-600.webp" alt="Anwesha Palingenesis Reverie blue t-shirt" /> },
 ]
 
 /**

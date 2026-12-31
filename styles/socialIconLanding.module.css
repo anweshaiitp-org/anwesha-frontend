@@ -1,10 +1,12 @@
 @font-face {
   font-family: "BroadwayShadow";
-  src: url("../styles/fonts/BroadwayShadow.ttf");
+  src: url("../styles/fonts/BroadwayShadow.woff2") format('woff2');
+  font-display: swap;
 }
 @font-face {
   font-family: "popinsBold";
-  src: url("../styles/fonts/Poppins-SemiBold.ttf");
+  src: url("../styles/fonts/Poppins-SemiBold.woff2") format('woff2');
+  font-display: swap;
 }
 
 .anwesha_bg_img {

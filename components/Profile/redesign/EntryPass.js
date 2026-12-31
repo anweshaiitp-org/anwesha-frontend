@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import Link from 'next/link'
 import QRCode from 'react-qr-code'
 import { RefreshCw } from 'lucide-react'
@@ -22,7 +23,7 @@ const EMPTY_TITLE = {
     ready: 'No fest pass yet',
 }
 
-export function EntryPass({
+export const EntryPass = memo(function EntryPass({
     anweshaId,
     pass,
     passActive,
@@ -128,4 +129,4 @@ export function EntryPass({
             )}
         </div>
     )
-}
+})

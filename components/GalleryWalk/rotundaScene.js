@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { cloudinaryUrl } from '../../lib/cloudinary'
 import { innerSize, ratioOf, urlOf } from './photo'
 
 /*
@@ -193,7 +194,7 @@ export function createRotunda({
     const box = keep(new THREE.BoxGeometry(1, 1, 1))
 
     /* sky, floor, walls */
-    const sky = keep(loader.load('/gallery/figma/sky-bg.jpg'))
+    const sky = keep(loader.load(cloudinaryUrl('anwesha/gallery/sky-bg.jpg')))
     sky.colorSpace = THREE.SRGBColorSpace
     sky.wrapS = THREE.MirroredRepeatWrapping
     sky.repeat.set(4, 1)

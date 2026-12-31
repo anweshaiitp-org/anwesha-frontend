@@ -296,7 +296,7 @@ export default function EventsSpotlight({
                             aria-label="Previous event"
                         >
                             <img
-                                src="/home27/gallery/arrow-left.png"
+                                src="/home27/gallery/arrow-left.webp"
                                 alt=""
                                 aria-hidden="true"
                                 className={styles.arrowImg}
@@ -386,7 +386,7 @@ export default function EventsSpotlight({
                             aria-label="Next event"
                         >
                             <img
-                                src="/home27/gallery/arrow-right.png"
+                                src="/home27/gallery/arrow-right.webp"
                                 alt=""
                                 aria-hidden="true"
                                 className={`${styles.arrowImg} ${styles.arrowFlip}`}

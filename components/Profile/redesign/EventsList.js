@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import Link from 'next/link'
 import { CalendarDays, Clock, MapPin, Users, Video } from 'lucide-react'
 import styles from '../../../styles/profile-redesign.module.css'
@@ -104,7 +104,7 @@ function EventRow({ item, index, payingId, onPayItem }) {
     )
 }
 
-export function EventsList({
+export const EventsList = memo(function EventsList({
     items = [],
     loading = false,
     payingId = null,
@@ -172,4 +172,4 @@ export function EventsList({
             )}
         </section>
     )
-}
+})

@@ -7,7 +7,7 @@ import { useRouter } from 'next/router'
 import { ButtonLoader } from '../Loader'
 import { ChevronRight, LogOut, Menu, X } from 'lucide-react'
 import { useFestCatalog } from '../../lib/useFestCatalog'
-import { LiveBadge } from '../Fest/festive'
+import LiveBadge, { LIVE_BADGE } from '../Fest/LiveBadge'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 
@@ -247,7 +247,7 @@ function Navigation() {
                         aria-label={passesLive ? 'Get Passes, on sale now' : undefined}
                     >
                         Get Passes
-                        {passesLive && <LiveBadge className="ml-1" />}
+                        {passesLive && <LiveBadge className={`${LIVE_BADGE} ml-1`} />}
                     </Link>
                     {userData.isAuth ? (
                         <button

@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { BadgeCheck, Clock, Contact, FileWarning } from 'lucide-react'
 import { ButtonLoader } from '../Loader'
 import useIdSubmission from './useIdSubmission'
@@ -32,7 +33,7 @@ const CONTENT = {
     },
 }
 
-export default function IdSubmissionCard({ status, getAuthHeaders, onOpen, opening: externalOpening, onStatusSync }) {
+function IdSubmissionCard({ status, getAuthHeaders, onOpen, opening: externalOpening, onStatusSync }) {
     const { opening: internalOpening, openSubmission } = useIdSubmission(getAuthHeaders, onStatusSync)
     const opening = typeof externalOpening === 'boolean' ? externalOpening : internalOpening
     const handleOpen = onOpen || openSubmission
@@ -66,3 +67,5 @@ export default function IdSubmissionCard({ status, getAuthHeaders, onOpen, openi
         </section>
     )
 }
+
+export default memo(IdSubmissionCard)

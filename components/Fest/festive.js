@@ -1,22 +1,10 @@
 import { bedScarcity } from '../../lib/useFestCatalog'
 import { formatINR } from '../../lib/fest'
+import Badge, { LIVE_BADGE } from './LiveBadge'
 import { Eyebrow, cx } from './ui'
 
-export function LiveBadge({ label = 'Live', className }) {
-    return (
-        <span
-            className={cx(
-                'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[rgba(242,226,121,0.65)] bg-[#1c1023] px-2.5 py-0.5 font-sans text-[10px] font-bold uppercase leading-4 tracking-[0.18em] text-[#F2E279] shadow-[0_0_12px_rgba(242,226,121,0.4)] motion-safe:animate-glow',
-                className
-            )}
-        >
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-                <span className="absolute inline-flex h-full w-full rounded-full bg-[#F2E279] opacity-75 motion-safe:animate-ping" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#F2E279]" />
-            </span>
-            {label}
-        </span>
-    )
+export function LiveBadge({ label, className }) {
+    return <Badge label={label} className={cx(LIVE_BADGE, className)} />
 }
 
 export function GoldText({ as: Tag = 'span', className, children }) {

@@ -352,6 +352,11 @@
 }
 
 /* ---------- Loading and errors ---------- */
+/* Keeps the footer out of sight, so that it does not jump when the team arrives */
+.waiting {
+    min-height: 100svh;
+}
+
 .status {
     display: grid;
     justify-items: center;

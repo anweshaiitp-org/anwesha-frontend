@@ -1,17 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Italiana&display=swap');
-
 @font-face {
     font-family: 'AnavioSmallCapitalsW01-Bold';
-    src: url('/font/Anavio_Small_Capitals_W01_Bold.ttf') format('truetype');
+    src: url('/font/Anavio_Small_Capitals_W01_Bold.woff2') format('woff2');
     font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Laila';
-    src: url('/font/Laila-Regular.ttf') format('truetype');
-    font-weight: 400;
     font-style: normal;
     font-display: swap;
 }
@@ -264,28 +254,35 @@
     background: rgba(255, 255, 255, 0.24);
 }
 
+/* The golden lines are as wide as this box */
 .gridRows {
-    display: flex;
-    flex-direction: column;
-    gap: clamp(26px, 5vw, 72px);
+    --side: clamp(14px, 4.4vw, 72px);
+    container-type: inline-size;
     width: 100%;
+    padding: 0 var(--side);
 }
 
-.gridRow {
+/* Each card fills its place in the row, also when a neighbour is taller */
+.gridCell {
     position: relative;
-    width: 100%;
-    padding: 0 clamp(14px, 4.4vw, 72px);
+    display: grid;
+    min-width: 0;
 }
 
-/* Straight edge-to-edge glowing warm-gold horizontal bars behind every row */
+/* Straight edge-to-edge glowing warm-gold horizontal bars behind every row, carried by its first card */
 .rowGoldLines {
+    display: none;
     position: absolute;
-    left: 0;
-    right: 0;
     top: 0;
     bottom: 0;
+    left: calc((min(100cqw, 1680px) - 100cqw) / 2 - var(--side));
+    width: calc(100cqw + 2 * var(--side));
     pointer-events: none;
-    z-index: 0;
+    z-index: -1;
+}
+
+.gridCell:nth-child(3n + 1) > .rowGoldLines {
+    display: block;
 }
 
 .goldLineBar {
@@ -320,7 +317,7 @@
     z-index: 1;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(18px, 5.2vw, 78px);
+    gap: clamp(26px, 5vw, 72px) clamp(18px, 5.2vw, 78px);
     width: 100%;
     max-width: 1680px;
     margin: 0 auto;
@@ -700,16 +697,20 @@
     }
 
     .gridRows {
-        gap: clamp(24px, 4.6vw, 38px);
+        --side: clamp(14px, 4vw, 32px);
     }
 
-    .gridRow {
-        padding: 0 clamp(14px, 4vw, 32px);
+    .gridCell:nth-child(3n + 1) > .rowGoldLines {
+        display: none;
+    }
+
+    .gridCell:nth-child(2n + 1) > .rowGoldLines {
+        display: block;
     }
 
     .grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: clamp(14px, 4vw, 28px);
+        gap: clamp(24px, 4.6vw, 38px) clamp(14px, 4vw, 28px);
     }
 
     .goldLineBar {
@@ -768,15 +769,11 @@
     }
 
     .gridRows {
-        gap: 22px;
-    }
-
-    .gridRow {
-        padding: 0 12px;
+        --side: 12px;
     }
 
     .grid {
-        gap: 12px;
+        gap: 22px 12px;
     }
 
     .posterCard {

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { toast } from 'react-toastify'
-import useNow from '../../Fest/useNow'
 import usePassCheckout from '../../Passes/usePassCheckout'
 import { api } from '../../../lib/api'
 import { festErrorMessage } from '../../../lib/fest'
@@ -10,8 +9,7 @@ import { underReviewPaymentId } from '../../../lib/externalPayment'
 /** The shared pass checkout, plus what only the profile offers: paying or cancelling an unfinished booking. */
 export default function useProfileCheckout({ fest, me, meLoading, reloadMe, basePath }) {
     const checkout = usePassCheckout({ fest, me, meLoading, reloadMe, basePath })
-    const { liveOpenOrder, selectedPass, packagePrice, estimate } = checkout
-    const now = useNow(1000, Boolean(liveOpenOrder) && !liveOpenOrder.payment_review_id)
+    const { selectedPass, packagePrice, estimate } = checkout
     const [payingId, setPayingId] = useState('')
     const [cancellingId, setCancellingId] = useState('')
     const [orderError, setOrderError] = useState(null)
@@ -42,7 +40,6 @@ export default function useProfileCheckout({ fest, me, meLoading, reloadMe, base
 
     return {
         ...checkout,
-        now,
         payingId,
         cancellingId,
         payOpenOrder,

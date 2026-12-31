@@ -1,4 +1,5 @@
 import portraits from './portraits.json'
+import { cloudinaryUrl } from '../../lib/cloudinary'
 
 const driveId = (url) =>
     url
@@ -17,9 +18,10 @@ export function cutoutsOf(member) {
     const id = driveId(member.image)
     const face = portraits[id]
     if (!face) return null
+    const publicId = `anwesha/ourteam/portraits/${id}.webp`
     return {
         face,
-        full: `/ourteam/portraits/${id}.webp`,
-        small: `/ourteam/portraits/small/${id}.webp`,
+        full: cloudinaryUrl(publicId),
+        small: cloudinaryUrl(publicId, 'w_240,c_scale,f_auto,q_auto'),
     }
 }

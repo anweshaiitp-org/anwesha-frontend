@@ -1,6 +1,7 @@
 @font-face {
     font-family: 'BroadwayShadow';
-    src: url('./fonts/BroadwayShadow.ttf');
+    src: url('./fonts/BroadwayShadow.woff2') format('woff2');
+    font-display: swap;
 }
 .anwesha_bg_img {
     background: #2c2a5d;

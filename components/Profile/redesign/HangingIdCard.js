@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import QRCode from 'react-qr-code'
 import { Check, Copy, RotateCw } from 'lucide-react'
 import styles from '../../../styles/profile-redesign.module.css'
@@ -77,7 +77,7 @@ function useSwing(ref) {
 }
 
 /** The student's photo, name and Anwesha ID on a lanyard. Turns over to the gate QR once the server has issued one. */
-export function HangingIdCard({ name, anweshaId, photoUrl, passLabel, qrToken, copied, onCopyId }) {
+export const HangingIdCard = memo(function HangingIdCard({ name, anweshaId, photoUrl, passLabel, qrToken, copied, onCopyId }) {
     const [showQr, setShowQr] = useState(false)
     const swingRef = useRef(null)
     const hasQr = Boolean(qrToken)
@@ -143,4 +143,4 @@ export function HangingIdCard({ name, anweshaId, photoUrl, passLabel, qrToken, c
             </div>
         </section>
     )
-}
+})

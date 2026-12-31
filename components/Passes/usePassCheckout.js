@@ -7,7 +7,7 @@ import { PASS_TIERS, festErrorMessage, isBedGender } from '../../lib/fest'
 import { payForOrder } from '../../lib/orderPayment'
 import { UNDER_VERIFICATION_CODE, underReviewPaymentId } from '../../lib/externalPayment'
 import { heldEntitlement } from '../../lib/useFestMe'
-import useNow from '../Fest/useNow'
+import { useStillAhead } from '../Fest/HoldTime'
 
 const CATALOG_REFRESH_CODES = ['ROOMS_FULL', 'ROOMS_BUSY', 'PASSES_CLOSED', 'ACCOMMODATION_CLOSED', 'TICKET_CHANGED']
 const ME_REFRESH_CODES = ['PASS_EXISTS', 'ACCOMMODATION_EXISTS', 'CHECKOUT_IN_PROGRESS', 'ACCOMMODATION_NEEDS_PASS', 'ORDER_EXPIRED', UNDER_VERIFICATION_CODE]
@@ -44,8 +44,8 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
     const orders = me?.orders || []
     const openOrder = orders.find((order) => order.channel === 'WEBSITE' && order.status === 'PENDING_PAYMENT')
     const processingOrder = orders.find((order) => order.channel === 'WEBSITE' && order.status === 'PAID' && order.fulfillment_state !== 'DONE')
-    const now = useNow(1000, Boolean(openOrder) && !openOrder.payment_review_id)
-    const liveOpenOrder = openOrder && (openOrder.payment_review_id || Date.parse(openOrder.hold_expires_at || '') > now) ? openOrder : null
+    const stillHeld = useStillAhead(openOrder?.hold_expires_at)
+    const liveOpenOrder = openOrder && (openOrder.payment_review_id || stillHeld) ? openOrder : null
 
     // With one pass on sale there is nothing to choose, so it is picked already
     const selectedPass = heldPass || confirmed ? null : passes.find((pass) => pass.tier === tier) || passes[0] || null

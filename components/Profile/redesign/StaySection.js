@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import Link from 'next/link'
 import { MapPin, ShieldCheck, Ticket, Users } from 'lucide-react'
 import styles from '../../../styles/profile-redesign.module.css'
@@ -36,7 +37,7 @@ const FEATURES = [
     { Icon: MapPin, label: 'Walk to every venue', detail: 'Stages, arenas and food courts are close.' },
 ]
 
-export function BookedStay({ stay, stayActive, statusLabel }) {
+export const BookedStay = memo(function BookedStay({ stay, stayActive, statusLabel }) {
     const tier = TIER_MAP[stay.variant] || TIER_MAP.ACCOMMODATION || TIER_MAP.BASIC
     return (
         <article className={`${styles.notice} ${stayActive ? styles.noticeGood : styles.noticeNeutral}`}>
@@ -57,7 +58,7 @@ export function BookedStay({ stay, stayActive, statusLabel }) {
             <img src={tier.src} alt={tier.alt} width={150} />
         </article>
     )
-}
+})
 
 export function StaySection({
     stay,

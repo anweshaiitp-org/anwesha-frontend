@@ -4,17 +4,9 @@ import { Analytics } from '@vercel/analytics/react'
 import Script from 'next/script'
 import dynamic from 'next/dynamic'
 import { AuthProvider, PrivateRoute } from '../components/authContext'
-import { AuthUserProvider } from '../lib/multicity/context/AuthUserContext'
 import { useRouter } from 'next/router'
-import styles from '../styles/comingsoon.module.css'
-import { ToastContainer, toast } from 'react-toastify'
+import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
-import RegisterPage from './multicity/multicityRegistration/RegisterPage'
-import Step1EmailPassword from './multicity/multicityRegistration/Step1Email'
-import Step2Personal from './multicity/multicityRegistration/Step2Personal'
-import Step3College from './multicity/multicityRegistration/Step3College'
-import Step4Preview from './multicity/multicityRegistration/Step4Preview'
-import Step5Success from './multicity/multicityRegistration/Step5Success'
 // const Navbar = dynamic(() => import('../components/Navbar/Navbar'), {
 //     ssr: false,
 // })
@@ -23,6 +15,12 @@ import Navbar from '../components/Navbar-temp'
 
 import Footer from '../components/Footer/Footer.js'
 import { OG_IMAGE, SITE_URL, absoluteUrl, isHiddenPage } from '../lib/site'
+
+// Only the old multicity registration needs this, so no other page downloads it
+const MulticityProvider = dynamic(() =>
+    import('../lib/multicity/context/AuthUserContext').then((module) => module.AuthUserProvider)
+)
+const isMulticity = (pathname) => pathname.startsWith('/multicity/') || pathname === '/newRegistrationPageRoute'
 
 const poppins = { className: 'font-poppins' }
 const SITE_TITLE = 'Anwesha 2027 | IIT Patna - Annual Socio-Cultural Festival'
@@ -73,9 +71,7 @@ function MyApp({ Component, pageProps }) {
                 <meta name="twitter:description" content={SITE_DESCRIPTION} key="twitter:description" />
                 <meta name="twitter:image" content={OG_IMAGE} key="twitter:image" />
             </Head>
-            <AuthUserProvider>
-                {/* style={{ background: 'linear-gradient(169deg, #81D9FF -5.25%, #D4F2FF 111.03%)' }} */}
-
+            <>
                 {GOOGLE_ANALYTICS_ID && (
                     <>
                         <Script
@@ -97,9 +93,15 @@ function MyApp({ Component, pageProps }) {
                 <AuthProvider>
                     {showHeader && <Navbar />}
                     {/* {showHeader && <div style={{height: '30%'}}/>} */}
-                    <div className={styles.main_component}>
+                    <div>
                         <PrivateRoute>
-                            <Component {...pageProps} />
+                            {isMulticity(router.pathname) ? (
+                                <MulticityProvider>
+                                    <Component {...pageProps} />
+                                </MulticityProvider>
+                            ) : (
+                                <Component {...pageProps} />
+                            )}
                             <Analytics />
                         </PrivateRoute>
                     </div>
@@ -118,15 +120,8 @@ function MyApp({ Component, pageProps }) {
                         pauseOnHover
                         theme="light"
                     />
-
-                    {/* <RegisterPage />
-                    <Step1EmailPassword />
-                    <Step2Personal />
-                    <Step3College />
-                    <Step4Preview />
-                    <Step5Success /> */}
                 </AuthProvider>
-            </AuthUserProvider>
+            </>
         </main>
     )
 }

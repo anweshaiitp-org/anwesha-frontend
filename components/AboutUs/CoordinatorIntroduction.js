@@ -20,7 +20,7 @@ export default function CoordinatorIntroduction({ active }) {
             </div>
             <div className={styles.show} data-zone data-tilt aria-hidden="true">
                 <div className={styles.sun}>
-                    <img src="/home27/hero/passes-crowd.webp" alt="" loading="lazy" />
+                    <img src="/home27/hero/passes-crowd-900.webp" alt="" loading="lazy" />
                 </div>
                 <SinceStamp />
             </div>

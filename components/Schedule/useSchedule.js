@@ -3,7 +3,6 @@ import { formatDateRange } from '../../lib/fest'
 import { useFestCatalog } from '../../lib/useFestCatalog'
 import { buildPlannedSchedule, loadEvents } from './scheduleData'
 
-const HOST = process.env.NEXT_PUBLIC_HOST || '/api/backend'
 const FRESH_MS = 60000
 
 // Shared by the schedule and the profile, so going from one to the other shows it at once
@@ -13,7 +12,7 @@ let inflight = null
 const load = () => {
     inflight =
         inflight ||
-        loadEvents(HOST)
+        loadEvents()
             .then((events) => {
                 saved = { at: Date.now(), events }
             })

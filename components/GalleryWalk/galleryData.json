@@ -8,7 +8,7 @@
             "photos": [
                 {
                     "id": "pronite-full-stage",
-                    "src": "/gallery/figma/image 488.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717256/anwesha/gallery/pronite-full-stage.png",
                     "width": 655,
                     "height": 453,
                     "border": 27,
@@ -19,7 +19,7 @@
                 },
                 {
                     "id": "pronite-light-storm",
-                    "src": "/gallery/photos/pronite-light-storm.webp",
+                    "src": "/gallery/photos/pronite-light-storm-web.webp",
                     "width": 1547,
                     "height": 870,
                     "border": 0,
@@ -52,7 +52,7 @@
                 },
                 {
                     "id": "pronite-red-haze",
-                    "src": "/gallery/figma/image 487.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717255/anwesha/gallery/pronite-red-haze.png",
                     "width": 339,
                     "height": 483,
                     "border": 27,
@@ -63,7 +63,7 @@
                 },
                 {
                     "id": "pronite-crimson-beams",
-                    "src": "/gallery/figma/image 486.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717255/anwesha/gallery/pronite-crimson-beams.png",
                     "width": 349,
                     "height": 499,
                     "border": 27,
@@ -74,7 +74,7 @@
                 },
                 {
                     "id": "pronite-held-note",
-                    "src": "/gallery/figma/image 485.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717255/anwesha/gallery/pronite-held-note.png",
                     "width": 586,
                     "height": 408,
                     "border": 27,
@@ -85,7 +85,7 @@
                 },
                 {
                     "id": "pronite-blue-portal",
-                    "src": "/gallery/figma/image 484.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717256/anwesha/gallery/pronite-blue-portal.png",
                     "width": 399,
                     "height": 573,
                     "border": 27,
@@ -96,7 +96,7 @@
                 },
                 {
                     "id": "pronite-dj-booth",
-                    "src": "/gallery/figma/image 483.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717256/anwesha/gallery/pronite-dj-booth.png",
                     "width": 483,
                     "height": 435,
                     "border": 27,
@@ -114,7 +114,7 @@
             "photos": [
                 {
                     "id": "comedy-opening-line",
-                    "src": "/gallery/figma/image 476.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717257/anwesha/gallery/comedy-opening-line.png",
                     "width": 345,
                     "height": 493,
                     "border": 27,
@@ -125,7 +125,7 @@
                 },
                 {
                     "id": "comedy-the-pause",
-                    "src": "/gallery/figma/image 481.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717256/anwesha/gallery/comedy-the-pause.png",
                     "width": 330,
                     "height": 470,
                     "border": 27,
@@ -143,7 +143,7 @@
             "photos": [
                 {
                     "id": "culture-classical-dance",
-                    "src": "/gallery/figma/image 475.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717257/anwesha/gallery/culture-classical-dance.png",
                     "width": 307,
                     "height": 436,
                     "border": 27,
@@ -154,7 +154,7 @@
                 },
                 {
                     "id": "culture-qawwali",
-                    "src": "/gallery/figma/image 477.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717257/anwesha/gallery/culture-qawwali.png",
                     "width": 525,
                     "height": 366,
                     "border": 27,
@@ -165,7 +165,7 @@
                 },
                 {
                     "id": "culture-winged",
-                    "src": "/gallery/figma/image 489.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717258/anwesha/gallery/culture-winged.png",
                     "width": 662,
                     "height": 459,
                     "border": 27,
@@ -176,7 +176,7 @@
                 },
                 {
                     "id": "culture-street-dance",
-                    "src": "/gallery/figma/image 480.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717258/anwesha/gallery/culture-street-dance.png",
                     "width": 565,
                     "height": 394,
                     "border": 27,
@@ -187,7 +187,7 @@
                 },
                 {
                     "id": "culture-red-arena",
-                    "src": "/gallery/photos/culture-red-arena.webp",
+                    "src": "/gallery/photos/culture-red-arena-web.webp",
                     "width": 1547,
                     "height": 870,
                     "border": 0,
@@ -205,7 +205,7 @@
             "photos": [
                 {
                     "id": "thrills-go-kart",
-                    "src": "/gallery/figma/image 478.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717258/anwesha/gallery/thrills-go-kart.png",
                     "width": 536,
                     "height": 374,
                     "border": 27,
@@ -216,7 +216,7 @@
                 },
                 {
                     "id": "thrills-atv",
-                    "src": "/gallery/figma/image 479.png",
+                    "src": "https://res.cloudinary.com/o8z9g34k/image/upload/f_auto,q_auto/v1798717259/anwesha/gallery/thrills-atv.png",
                     "width": 673,
                     "height": 466,
                     "border": 27,

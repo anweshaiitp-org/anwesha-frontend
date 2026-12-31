@@ -1,12 +1,16 @@
 import { useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import gsap from 'gsap'
 import { ArrowRight } from 'lucide-react'
 import { FORM_TYPE_LABEL, TEAM_SIZE } from '../../lib/fest'
-import TeamRequestModal from './TeamRequestModal'
 import useStageIn from './useStageIn'
 import styles from './Passes.module.css'
+
+// Loaded when the pointer or keyboard reaches the posters, so it is there by the click
+const loadRequest = () => import('./TeamRequestModal')
+const TeamRequestModal = dynamic(loadRequest, { ssr: false })
 
 const TEAM_TYPES = [
     {
@@ -128,7 +132,7 @@ export default function TeamsSection({ memberships = [] }) {
 
                 {memberships.length > 0 && <LeaderPortals memberships={memberships} />}
 
-                <ul className={styles.posters}>
+                <ul className={styles.posters} onPointerEnter={loadRequest} onFocus={loadRequest}>
                     {TEAM_TYPES.map((entry) => (
                         <TeamPoster key={entry.type} entry={entry} onRequest={() => setRequesting(true)} />
                     ))}

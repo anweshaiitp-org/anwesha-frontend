@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import styles from '../../../styles/profile-redesign.module.css'
 
@@ -9,7 +9,7 @@ const SECTIONS = [
     { id: 'explore', label: 'What’s next' },
 ]
 
-export function SectionNav({ onNavigate }) {
+export const SectionNav = memo(function SectionNav({ onNavigate }) {
     const [activeId, setActiveId] = useState(SECTIONS[0].id)
 
     useEffect(() => {
@@ -58,4 +58,4 @@ export function SectionNav({ onNavigate }) {
             </ul>
         </nav>
     )
-}
+})

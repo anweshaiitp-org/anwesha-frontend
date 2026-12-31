@@ -149,7 +149,7 @@ export default function PassesDrop({ dropAt, live, href = '/anweshapass', regist
 
                     {/* Outside .main so the hands can rise past the ticket's edge */}
                     <div className={styles.figure} aria-hidden="true">
-                        <img src="/home27/hero/passes-crowd.webp" alt="" className={styles.crowd} />
+                        <img src="/home27/hero/passes-crowd-900.webp" alt="" className={styles.crowd} />
                     </div>
 
                     <div className={styles.stubCell}>

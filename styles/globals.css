@@ -1,6 +1,4 @@
 /* CSS reset  */
-@import url('https://fonts.googleapis.com/css2?family=Poppins&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -44,8 +42,12 @@ button {
         background: transparent;
     }
 
-    html::-webkit-scrollbar-track {
-        background: #0b0807;
+    /* Chrome takes the page's own scrollbar from body, other browsers from html */
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    html::-webkit-scrollbar-track,
+    body::-webkit-scrollbar-track {
+        background: #070504;
     }
 
     /* The see-through border keeps the line slim but easy to grab */
@@ -53,24 +55,24 @@ button {
         min-height: 48px;
         border: 3px solid transparent;
         border-radius: 9px;
-        background: #c98f3a content-box;
+        background: #8f6226 content-box;
     }
 
     ::-webkit-scrollbar-thumb:hover,
     ::-webkit-scrollbar-thumb:active {
         border-width: 2px;
-        background-color: #ffc95c;
+        background-color: #d79a3c;
     }
 
     /* Firefox */
     @supports not selector(::-webkit-scrollbar) {
         * {
             scrollbar-width: thin;
-            scrollbar-color: #c98f3a transparent;
+            scrollbar-color: #8f6226 transparent;
         }
 
         html {
-            scrollbar-color: #c98f3a #0b0807;
+            scrollbar-color: #8f6226 #070504;
         }
     }
 }

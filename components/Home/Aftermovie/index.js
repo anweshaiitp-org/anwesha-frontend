@@ -9,6 +9,7 @@ import styles from './Aftermovie.module.css'
 
 const YOUTUBE_ID = 'WLTo_hYLc1A'
 const THUMBNAIL = '/home27/aftermovie/thumbnail.webp'
+const THUMBNAIL_SMALL = '/home27/aftermovie/thumbnail-800.webp'
 const YT_ORIGIN = 'https://www.youtube.com'
 
 // YouTube player states reported through the iframe API
@@ -114,7 +115,7 @@ export default function AftermovieSection() {
             aria-labelledby="aftermovie-heading"
         >
             <div className={styles.spill} data-after-spill aria-hidden="true">
-                <Glow src={THUMBNAIL} />
+                <Glow src={THUMBNAIL_SMALL} />
             </div>
 
             <h2 id="aftermovie-heading" className={styles.heading}>
@@ -142,6 +143,8 @@ export default function AftermovieSection() {
                 ) : (
                     <button type="button" className={styles.posterBtn} onClick={watch} aria-label="Play Anwesha 2025 Aftermovie">
                         <img
+                            srcSet={`${THUMBNAIL_SMALL} 800w, ${THUMBNAIL} 1400w`}
+                            sizes="(max-width: 1240px) 100vw, 1240px"
                             src={THUMBNAIL}
                             alt="Anwesha 2025 Aftermovie stage fireworks thumbnail"
                             className={styles.posterImg}

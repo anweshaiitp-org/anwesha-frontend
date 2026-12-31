@@ -1,8 +1,7 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins&display=swap');
-
 @font-face {
     font-family: 'BroadwayShadow';
-    src: url('/font/BroadwayShadow.ttf');
+    src: url('/font/BroadwayShadow.woff2') format('woff2');
+    font-display: swap;
 }
 
 .form {

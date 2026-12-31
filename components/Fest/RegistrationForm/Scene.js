@@ -3,7 +3,7 @@ import Image from 'next/image'
 import styles from './RegistrationForm.module.css'
 
 const CUTOUTS = {
-    group: { src: '/home27/hero/passes-crowd.webp', width: 300, height: 281, className: styles.crowd },
+    group: { src: '/home27/hero/passes-crowd-900.webp', width: 300, height: 281, className: styles.crowd },
     event: { src: '/home27/hero/layer-dancer.webp', width: 215, height: 220, className: styles.dancer },
     leader: { src: '/home27/hero/passes-statue.webp', width: 260, height: 249, className: styles.statue },
 }

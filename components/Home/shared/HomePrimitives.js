@@ -20,8 +20,8 @@ export function MarbleButton({
 }) {
     const textureSrc =
         size === 'sm'
-            ? '/home27/merchandise/btn-marble.png'
-            : '/home27/gallery/btn-marble-lg.png'
+            ? '/home27/merchandise/btn-marble.webp'
+            : '/home27/gallery/btn-marble-lg.webp'
 
     const classes = [
         styles.marbleBtn,

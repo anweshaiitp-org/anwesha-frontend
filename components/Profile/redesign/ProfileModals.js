@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Eye, EyeOff, Upload } from 'lucide-react'
 import styles from '../../../styles/profile-redesign.module.css'
@@ -51,7 +51,8 @@ function Dialog({ open, tone, ...props }) {
     )
 }
 
-export function ProfileModals({
+/** While every popup is closed there is nothing to draw again. */
+export const ProfileModals = memo(function ProfileModals({
     activeModal,
     onClose,
     profDetails,
@@ -73,17 +74,21 @@ export function ProfileModals({
         gender: '',
     })
 
+    const details = useRef(profDetails)
+    details.current = profDetails
+    // Only on opening: a refresh in the background must not undo what somebody is typing
     useEffect(() => {
-        if (activeModal === 'edit-profile' && profDetails) {
+        const profile = details.current
+        if (activeModal === 'edit-profile' && profile) {
             setForm({
-                full_name: profDetails.full_name || '',
-                phone_number: profDetails.phone_number || '',
-                collage_name: profDetails.collage_name || profDetails.college_name || '',
-                dob: profDetails.dob || '',
-                gender: normalizeGender(profDetails.gender),
+                full_name: profile.full_name || '',
+                phone_number: profile.phone_number || '',
+                collage_name: profile.collage_name || profile.college_name || '',
+                dob: profile.dob || '',
+                gender: normalizeGender(profile.gender),
             })
         }
-    }, [activeModal, profDetails])
+    }, [activeModal])
 
     const [currentPw, setCurrentPw] = useState('')
     const [newPw, setNewPw] = useState('')
@@ -555,4 +560,4 @@ export function ProfileModals({
             </Dialog>
         </>
     )
-}
+}, (before, after) => !before.activeModal && !after.activeModal)

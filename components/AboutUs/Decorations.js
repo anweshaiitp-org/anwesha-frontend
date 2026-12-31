@@ -32,7 +32,7 @@ export function Radio() {
             <i>♫</i>
             <i>♪</i>
             <i>♬</i>
-            <img src="/assets/about/vintage-radio-tight.png" alt="" loading="lazy" />
+            <img src="/assets/about/vintage-radio-tight.webp" alt="" loading="lazy" />
         </span>
     )
 }

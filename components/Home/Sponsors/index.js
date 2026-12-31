@@ -7,7 +7,7 @@ import styles from './Sponsors.module.css'
 const SPONSOR_LOGOS = [
     { name: 'State Bank of India', src: '/home27/sponsors/sbi.png', href: 'https://sbi.co.in/' },
     { name: 'Pizza Hut', src: '/home27/sponsors/pizza-hut.png', href: 'https://www.pizzahut.co.in/' },
-    { name: 'Zomato', src: '/home27/sponsors/zomato.png', href: 'https://www.zomato.com/' },
+    { name: 'Zomato', src: '/home27/sponsors/zomato.webp', href: 'https://www.zomato.com/' },
     { name: 'JioSaavn', src: '/sponsors/2026/jiosaavn.jpeg', href: 'https://www.jiosaavn.com/' },
     { name: 'Myntra', src: '/sponsors/2026/myntra.png', href: 'https://www.myntra.com/' },
     { name: 'NTPC', src: '/sponsors/2026/National_Thermal_Power_logo.svg', href: 'https://ntpc.co.in/' },

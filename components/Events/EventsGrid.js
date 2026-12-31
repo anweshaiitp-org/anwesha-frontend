@@ -1,13 +1,27 @@
-import { useEffect, useMemo, useState } from 'react'
 import EventCard from './EventCard'
 import styles from '../../styles/events.module.css'
 
-function RowGoldLines() {
+/**
+ * Three cards in a row, two on tablets and phones, with a pair of glowing golden lines behind every row. The styles
+ * decide how many, so the first drawing is right on every screen. The first card of a row carries its lines.
+ */
+function Rows({ children }) {
     return (
-        <span className={styles.rowGoldLines} aria-hidden="true">
-            <span className={`${styles.goldLineBar} ${styles.goldLineTop}`} />
-            <span className={`${styles.goldLineBar} ${styles.goldLineBottom}`} />
-        </span>
+        <div className={styles.gridRows}>
+            <div className={styles.grid}>
+                {children.map((card, index) => (
+                    <div key={card.key} className={styles.gridCell}>
+                        {(index % 3 === 0 || index % 2 === 0) && (
+                            <span className={styles.rowGoldLines} aria-hidden="true">
+                                <span className={`${styles.goldLineBar} ${styles.goldLineTop}`} />
+                                <span className={`${styles.goldLineBar} ${styles.goldLineBottom}`} />
+                            </span>
+                        )}
+                        {card}
+                    </div>
+                ))}
+            </div>
+        </div>
     )
 }
 
@@ -20,31 +34,6 @@ export default function EventsGrid({
     onResetSearch,
     onRetry,
 }) {
-    // 3 cards per row on desktop (matching Figma), 2 cards per row on tablet/phone
-    // so every row keeps its paired glowing golden horizontal lines edge-to-edge.
-    const [cols, setCols] = useState(3)
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return
-        const mq = window.matchMedia('(max-width: 900px)')
-        const sync = () => setCols(mq.matches ? 2 : 3)
-        sync()
-        if (mq.addEventListener) {
-            mq.addEventListener('change', sync)
-            return () => mq.removeEventListener('change', sync)
-        }
-        mq.addListener(sync)
-        return () => mq.removeListener(sync)
-    }, [])
-
-    const rows = useMemo(() => {
-        const chunked = []
-        for (let i = 0; i < events.length; i += cols) {
-            chunked.push(events.slice(i, i + cols))
-        }
-        return chunked
-    }, [events, cols])
-
     return (
         <section
             id="events-grid"
@@ -57,21 +46,12 @@ export default function EventsGrid({
                 </h2>
 
                 {loading ? (
-                    <div className={styles.gridRows} role="status" aria-label="Loading events">
-                        {Array.from({ length: 3 }).map((_, rowIdx) => (
-                            <div key={rowIdx} className={styles.gridRow}>
-                                <RowGoldLines />
-                                <div className={styles.grid}>
-                                    {Array.from({ length: cols }).map((__, colIdx) => (
-                                        <div
-                                            key={colIdx}
-                                            className={styles.skeletonCard}
-                                            aria-hidden="true"
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
+                    <div role="status" aria-label="Loading events">
+                        <Rows>
+                            {Array.from({ length: 6 }, (_, index) => (
+                                <div key={index} className={styles.skeletonCard} aria-hidden="true" />
+                            ))}
+                        </Rows>
                     </div>
                 ) : error ? (
                     <div className={styles.stateBox} role="alert">
@@ -98,23 +78,11 @@ export default function EventsGrid({
                         )}
                     </div>
                 ) : (
-                    <div className={styles.gridRows}>
-                        {rows.map((rowEvents, rowIdx) => (
-                            <div key={rowIdx} className={styles.gridRow}>
-                                <RowGoldLines />
-                                <div className={styles.grid}>
-                                    {rowEvents.map((ev, colIdx) => (
-                                        <EventCard
-                                            key={ev.id}
-                                            event={ev}
-                                            variant="grid"
-                                            eager={rowIdx === 0 && colIdx < 3}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
+                    <Rows>
+                        {events.map((ev, index) => (
+                            <EventCard key={ev.id} event={ev} variant="grid" eager={index < 3} />
                         ))}
-                    </div>
+                    </Rows>
                 )}
             </div>
         </section>

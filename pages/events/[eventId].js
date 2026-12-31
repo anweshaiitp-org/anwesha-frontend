@@ -21,6 +21,7 @@ import {
 import Seo from '../../components/Seo'
 import { eventPath, matchesEventAddress } from '../../lib/eventAddress'
 import { cacheFor, getPublishedEvent, getPublishedEvents, isPageChange } from '../../lib/serverEvents'
+import { eventsIn, loadPublic, peekPublic } from '../../lib/publicData'
 import { OG_IMAGE } from '../../lib/site'
 import { eventStructuredData } from '../../lib/structuredData'
 
@@ -85,6 +86,22 @@ const getOrganizers = (organizer) => {
 }
 
 /**
+ * The event as the list on the page before gave it, to show it at once after a click. Null when the list says too
+ * little: a parent without its sub-events, or a poster whose address is still to be asked for.
+ */
+const listedEvent = (address) => {
+    if (!address) return null
+    const listed = ['/events', '/events/special']
+        .flatMap((path) => eventsIn(peekPublic(path)))
+        .find((event) => event && matchesEventAddress(event, address))
+    if (!listed || (listed.is_parent && !Array.isArray(listed.sub_events))) return null
+    const poster = listed.poster_url || listed.poster || listed.poster_file || listed.image
+    if (poster && !isAbsolutePosterUrl(poster) && !isLocalAssetPath(poster)) return null
+    const posterUrl = resolvePosterUrl(poster, '')
+    return { ...listed, poster: posterUrl, poster_url: posterUrl, name: listed.name || listed.title || '' }
+}
+
+/**
  * `initialEvent` comes with the page so that Google and link previews can read it; the browser then looks for newer
  * details. `settled` is false when only the browser can tell: after a click on a link, or when the backend did not
  * answer the server.
@@ -93,8 +110,9 @@ const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
     const router = useRouter()
     const { eventId } = router.query
     const userData = useContext(AuthContext)
-    const [event, setEvent] = useState(initialEvent)
-    const [loading, setLoading] = useState(!settled)
+    const [first] = useState(() => initialEvent || (settled ? null : listedEvent(eventId)))
+    const [event, setEvent] = useState(first)
+    const [loading, setLoading] = useState(!settled && !first)
 
     const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
     const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE || host
@@ -128,15 +146,7 @@ const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
                 // 2. Fallback to live /events list (supports slug/name URLs)
                 if (!foundEvent) {
                     try {
-                        const res = await fetch(`${host}/events`, {
-                            method: 'GET',
-                            headers: { 'Content-Type': 'application/json' },
-                        })
-                        if (res.ok) {
-                            const data = await res.json()
-                            const eventsArray = Array.isArray(data) ? data : (data.events || data.data || [])
-                            foundEvent = eventsArray.find(matchesEvent)
-                        }
+                        foundEvent = eventsIn(await loadPublic('/events')).find(matchesEvent)
                     } catch {
                         // continue to special events endpoint
                     }
@@ -145,17 +155,7 @@ const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
                 // 3. Fallback to live /events/special list
                 if (!foundEvent) {
                     try {
-                        const specialRes = await fetch(`${host}/events/special`, {
-                            method: 'GET',
-                            headers: { 'Content-Type': 'application/json' },
-                        })
-                        if (specialRes.ok) {
-                            const specialData = await specialRes.json()
-                            const specialList = Array.isArray(specialData)
-                                ? specialData
-                                : (specialData.events || specialData.special_events || specialData.specialEvents || specialData.data || [])
-                            foundEvent = specialList.find(matchesEvent)
-                        }
+                        foundEvent = eventsIn(await loadPublic('/events/special')).find(matchesEvent)
                     } catch {
                         // no event found from live API
                     }
@@ -204,7 +204,7 @@ const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
                     }
 
                     // The address of a poster is signed anew each time: keep the one that is already on the page
-                    if (isAbsolutePosterUrl(initialEvent?.poster)) resolvedPoster = initialEvent.poster
+                    if (isAbsolutePosterUrl(first?.poster)) resolvedPoster = first.poster
 
                     setEvent({
                         ...foundEvent,
@@ -221,7 +221,7 @@ const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
         }
 
         fetchEvent()
-    }, [eventId, host, mediaBase, initialEvent])
+    }, [eventId, host, mediaBase, first])
 
     const [registeringId, setRegisteringId] = useState('')
     const [registrationResult, setRegistrationResult] = useState(null)
@@ -386,12 +386,6 @@ const EventDetails = ({ initialEvent = null, path = '', settled = false }) => {
                     image: shareImage || OG_IMAGE,
                 })}
             />
-            <Head>
-                <link
-                    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap"
-                    rel="stylesheet"
-                />
-            </Head>
             <div className={styles.eventPage}>
                 <div className={styles.eventShell}>
                     <Link className={styles.backLink} href="/events">

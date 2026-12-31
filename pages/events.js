@@ -1,5 +1,5 @@
 import Head from 'next/head'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import EventsHero from '../components/Events/EventsHero'
 import EventsGrid from '../components/Events/EventsGrid'
 import SponsorsStrip from '../components/Events/SponsorsStrip'
@@ -10,85 +10,68 @@ import {
 } from '../components/Events/eventsData'
 import styles from '../styles/events.module.css'
 import { cacheFor, getPublishedEvents, isPageChange } from '../lib/serverEvents'
+import { eventsIn, loadPublic, peekPublic } from '../lib/publicData'
 
 const PAGE_TITLE = 'Events | Anwesha 2027, IIT Patna'
 const PAGE_DESCRIPTION =
     "Explore competitions, stage battles, literary contests, fine arts, film, and flagship cultural events at Anwesha 2027, IIT Patna's annual socio-cultural festival."
 const PAGE_URL = 'https://anwesha.iitp.ac.in/events'
 
+const topLevelOf = (events) => events.filter((ev) => !ev.parent_event_id)
+const subEventsOf = (events) => events.filter((ev) => ev.parent_event_id)
+
 /** `initialEvents` comes with the page so that Google finds the links to the events. The browser then looks for news. */
 const Events = ({ initialEvents = null }) => {
-    const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
     const mediaBase = process.env.NEXT_PUBLIC_MEDIA_BASE || ''
 
-    const [initial] = useState(() => (initialEvents || []).map((ev) => normalizeEvent(ev, mediaBase)))
-    const [events, setEvents] = useState(() => initial.filter((ev) => !ev.is_special && !ev.parent_event_id))
-    const [specialEvents, setSpecialEvents] = useState(() =>
-        initial.filter((ev) => ev.is_special && !ev.parent_event_id)
-    )
-    const [subEvents, setSubEvents] = useState(() => initial.filter((ev) => ev.parent_event_id))
-    const [loading, setLoading] = useState(!initialEvents)
+    // What came with the page, or what this tab has seen a moment ago
+    const [initial] = useState(() => {
+        const normalize = (list) => list.map((ev) => normalizeEvent(ev, mediaBase))
+        if (initialEvents) {
+            const all = normalize(initialEvents)
+            return { events: all.filter((ev) => !ev.is_special || ev.parent_event_id), special: all.filter((ev) => ev.is_special) }
+        }
+        const seen = peekPublic('/events')
+        return seen && { events: normalize(eventsIn(seen)), special: normalize(eventsIn(peekPublic('/events/special'))) }
+    })
+    const [events, setEvents] = useState(() => topLevelOf(initial?.events || []))
+    const [specialEvents, setSpecialEvents] = useState(() => topLevelOf(initial?.special || []))
+    const [subEvents, setSubEvents] = useState(() => subEventsOf(initial?.events || []))
+    const [loading, setLoading] = useState(!initial)
     const [error, setError] = useState('')
     const [searchQuery, setSearchQuery] = useState('')
 
-    const loadEvents = useCallback(async () => {
-        setLoading(!initialEvents)
-        setError('')
+    // Something is on screen: a failed refresh then changes nothing
+    const shownRef = useRef(Boolean(initial))
 
-        try {
-            const [eventsRes, specialRes] = await Promise.all([
-                fetch(`${host}/events`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                }),
-                fetch(`${host}/events/special`, {
-                    method: 'GET',
-                    headers: { 'Content-Type': 'application/json' },
-                }).catch(() => null),
-            ])
+    const loadEvents = useCallback(
+        async ({ force = false } = {}) => {
+            setLoading(!shownRef.current)
+            setError('')
 
-            if (!eventsRes.ok) {
-                throw new Error(`Request failed (${eventsRes.status})`)
-            }
-
-            const data = await eventsRes.json()
-            const eventsArray = Array.isArray(data) ? data : data.events || data.data || []
-            const normalized = eventsArray.map((ev) => normalizeEvent(ev, mediaBase))
-            const topLevel = normalized.filter((ev) => !ev.parent_event_id)
-
-            setEvents(topLevel)
-            setSubEvents(normalized.filter((ev) => ev.parent_event_id))
-
-            if (specialRes && specialRes.ok) {
-                const specialData = await specialRes.json()
-                const specialList = Array.isArray(specialData)
-                    ? specialData
-                    : specialData.events ||
-                      specialData.special_events ||
-                      specialData.specialEvents ||
-                      specialData.data ||
-                      []
-                setSpecialEvents(
-                    specialList
-                        .map((ev) => normalizeEvent(ev, mediaBase))
-                        .filter((ev) => !ev.parent_event_id)
+            try {
+                const [data, specialData] = await Promise.all([
+                    loadPublic('/events', { force }),
+                    loadPublic('/events/special', { force }).catch(() => null),
+                ])
+                const normalize = (answer) => eventsIn(answer).map((ev) => normalizeEvent(ev, mediaBase))
+                const all = normalize(data)
+                setEvents(topLevelOf(all))
+                setSubEvents(subEventsOf(all))
+                if (specialData) setSpecialEvents(topLevelOf(normalize(specialData)))
+                shownRef.current = true
+            } catch (err) {
+                console.error('Failed to fetch events from API:', err)
+                if (shownRef.current) return
+                setError(
+                    'Unable to load events from the server right now. Please check your connection or backend configuration and try again.'
                 )
-            } else {
-                setSpecialEvents([])
+            } finally {
+                setLoading(false)
             }
-        } catch (err) {
-            console.error('Failed to fetch events from API:', err)
-            if (initialEvents) return
-            setEvents([])
-            setSpecialEvents([])
-            setSubEvents([])
-            setError(
-                'Unable to load events from the server right now. Please check your connection or backend configuration and try again.'
-            )
-        } finally {
-            setLoading(false)
-        }
-    }, [host, mediaBase, initialEvents])
+        },
+        [mediaBase]
+    )
 
     useEffect(() => {
         loadEvents()
@@ -146,12 +129,6 @@ const Events = ({ initialEvents = null }) => {
                     key="twitter:description"
                 />
                 <link rel="icon" href="/logo_no_bg.svg" />
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-                <link
-                    href="https://fonts.googleapis.com/css2?family=Italiana&display=swap"
-                    rel="stylesheet"
-                />
             </Head>
 
             <div className={showEmptyWave ? styles.emptyWaveWrap : undefined}>
@@ -173,7 +150,7 @@ const Events = ({ initialEvents = null }) => {
                     isSearching={isSearching}
                     searchQuery={searchQuery}
                     onResetSearch={() => setSearchQuery('')}
-                    onRetry={loadEvents}
+                    onRetry={() => loadEvents({ force: true })}
                 />
             </div>
 
