@@ -3,7 +3,7 @@
  * which lib/publicImage.js uses to turn a public path into a Cloudinary URL.
  *
  *   npm run upload-images -- --dry-run     list what would be uploaded
- *   npm run upload-images                  upload the gallery folders
+ *   npm run upload-images                  upload the gallery photos and sponsor logos
  *   npm run upload-images -- events/latest upload other folders inside public/
  *
  * Needs CLOUDINARY_URL, or CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and
@@ -18,9 +18,9 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
 const MAP_FILE = path.join(ROOT, 'lib/cloudinaryImages.json')
-// Gallery photos only: arrows, buttons and other page artwork stay in public/.
-const GALLERY = ['gallery/photos', 'images/gallery']
-const IMAGE = /\.(png|jpe?g|webp|avif)$/i // photos; svg and gif are artwork and stay local
+// Gallery photos and sponsor logos only: arrows, buttons, backgrounds and home27 stay in public/.
+const FOLDERS = ['gallery/photos', 'images/gallery', 'sponsors/2023', 'sponsors/2026', 'sponsors/fallbacks']
+const IMAGE = /\.(png|jpe?g|webp|avif|svg)$/i
 const MAX_BYTES = 10 * 1024 * 1024 // per-image limit on Cloudinary's free plan
 const PARALLEL = 4
 
@@ -57,6 +57,7 @@ function imagesIn(folder) {
     if (dir !== PUBLIC && !dir.startsWith(PUBLIC + path.sep)) {
         throw new Error(`${folder} is outside public/`)
     }
+    if (!existsSync(dir)) return []
     return readdirSync(dir, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && IMAGE.test(entry.name))
         .map((entry) => path.join(entry.parentPath, entry.name))
@@ -120,7 +121,7 @@ async function main() {
     const taken = new Set(
         Object.values(map).map((v) => v.replace(/^v\d+\//, '').replace(/\.\w+$/, ''))
     )
-    const files = [...new Set((folders.length ? folders : GALLERY).flatMap(imagesIn))].sort()
+    const files = [...new Set((folders.length ? folders : FOLDERS).flatMap(imagesIn))].sort()
 
     const queue = []
     const failed = []
