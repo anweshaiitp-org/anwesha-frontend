@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { festStyles } from '../FestPage'
+import { publicImage } from '../../lib/publicImage'
 import styles from './EventShelf.module.css'
 
 const COVERS = ['#17b3bd', '#ff5fa8', '#ffa31a', '#c79bf2']
@@ -33,10 +34,11 @@ export default function EventShelf({ id, heading, note, status, items }) {
                             >
                                 {item.poster ? (
                                     <Image
-                                        src={item.poster}
+                                        src={publicImage(item.poster, 'c_limit,w_600,f_auto,q_auto')}
                                         alt=""
                                         fill
-                                        sizes="(max-width: 940px) 46vw, 300px"
+                                        // Cloudinary resizes these, so Vercel's optimizer is not needed.
+                                        unoptimized
                                     />
                                 ) : (
                                     <b aria-hidden="true">{item.title}</b>
