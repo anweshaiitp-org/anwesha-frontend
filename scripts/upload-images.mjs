@@ -4,7 +4,7 @@
  *
  *   npm run upload-images -- --dry-run     list what would be uploaded
  *   npm run upload-images                  upload the gallery photos and sponsor logos
- *   npm run upload-images -- events/latest upload other folders inside public/
+ *   npm run upload-images -- events/latest upload other folders or files inside public/
  *
  * Needs CLOUDINARY_URL, or CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and
  * CLOUDINARY_API_SECRET, in .env or .env.local. Never prefix the secret with NEXT_PUBLIC_.
@@ -58,6 +58,7 @@ function imagesIn(folder) {
         throw new Error(`${folder} is outside public/`)
     }
     if (!existsSync(dir)) return []
+    if (statSync(dir).isFile()) return IMAGE.test(dir) ? [dir] : []
     return readdirSync(dir, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && IMAGE.test(entry.name))
         .map((entry) => path.join(entry.parentPath, entry.name))

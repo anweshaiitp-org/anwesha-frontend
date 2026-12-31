@@ -345,7 +345,8 @@ export default function Schedule() {
                                     alt=""
                                     width={1500}
                                     height={795}
-                                    sizes="(max-width: 940px) 100vw, 800px"
+                                    // Loaded directly: Vercel's optimizer answers 402 once its quota is used up.
+                                    unoptimized
                                 />
                                 <small>Map data © OpenStreetMap</small>
                             </Link>
