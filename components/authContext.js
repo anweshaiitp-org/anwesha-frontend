@@ -10,6 +10,7 @@ import {
     promptGoogleOneTapWhenIdle,
     setDefaultGoogleHandler,
 } from '../lib/googleAuth'
+import { guestPayerToken } from '../lib/guestBooking'
 import { keepSame, keepSignedLink } from '../lib/sameData'
 import { PUBLIC_PAGES } from '../lib/site'
 import { isGmail, PERSONAL_EMAIL_MESSAGE } from '../lib/personalEmail'
@@ -128,7 +129,10 @@ const PrivateRoute = ({ children }) => {
             Boolean(localStorage.getItem('anwesha_token')) &&
             !isTokenExpired(localStorage.getItem('anwesha_token'))
 
-        if (!auth.isAuth && !hasStoredToken && isProtectedRoute && !isPublicAuthPage) {
+        // Someone who booked a pass without logging in pays for it there
+        const isGuestPayment = router.pathname.startsWith('/pay/') && Boolean(guestPayerToken())
+
+        if (!auth.isAuth && !hasStoredToken && isProtectedRoute && !isPublicAuthPage && !isGuestPayment) {
             const callback = encodeURIComponent(router.asPath || router.pathname)
             // Replaced, so that Back does not return to a page that sends them here again
             router.replace(`/userLogin?callbackUrl=${callback}`)

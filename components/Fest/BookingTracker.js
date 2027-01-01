@@ -4,8 +4,10 @@ import { api, loginUrl } from '../../lib/api'
 import { ORDER_STATUS, formatDateTime, stayDescription, bedGenderNoun } from '../../lib/fest'
 import { MY_WORKSHOPS_PATH, ONLINE_REGISTRATION_NOTE, WORKSHOPS_PATH, isWorkshopOrder, joinTitles, orderHasOnline, orderWorkshopTitles, workshopRetryPath } from '../../lib/workshops'
 import { externalPaymentPath, isUnderReview } from '../../lib/externalPayment'
+import { guestTokenFor } from '../../lib/guestBooking'
+import { payForOrder } from '../../lib/orderPayment'
 import OrderBreakdown from './OrderBreakdown'
-import { Alert, Badge, ButtonLink, Spinner, cx } from './ui'
+import { Alert, Badge, Button, ButtonLink, Spinner, cx } from './ui'
 
 const POLL_MS = 2500
 const MAX_POLL_MS = 60000
@@ -83,6 +85,13 @@ const headline = (order, polling) => {
     }
     const workshopCopy = isWorkshopOrder(order) ? workshopHeadline(order) : null
     if (workshopCopy) return workshopCopy
+    if (order.channel === 'GUEST' && order.status === 'PAID' && order.fulfillment_state === 'DONE') {
+        return {
+            title: 'Your pass is confirmed',
+            tone: 'success',
+            text: 'The pass is on the Anwesha account with your email. If you had no account, we made one and emailed you the login details. Your ticket with the gate QR opens once your ID is verified and tickets are released.',
+        }
+    }
     if (order.status === 'PAID' && order.fulfillment_state === 'DONE') {
         return order.channel === 'WEBSITE'
             ? { title: 'Your pass is confirmed', tone: 'success', text: 'Your ticket with the gate QR will show in your profile once your ID is verified and tickets are released. We will also email it to you.' }
@@ -105,6 +114,27 @@ const headline = (order, polling) => {
     return { title: 'Refund in progress', tone: 'danger', text: 'Part of this booking could not be fulfilled. Our team will process a refund for the affected items.' }
 }
 
+/** A guest has no profile to pay from, so they pay again right here. */
+function GuestPayAgain({ orderId }) {
+    const [busy, setBusy] = useState(false)
+    const [error, setError] = useState('')
+    const pay = async () => {
+        setBusy(true)
+        setError('')
+        const payment = await payForOrder(orderId, guestTokenFor(orderId))
+        setBusy(false)
+        if (!payment.ok) setError(payment.message)
+    }
+    return (
+        <div className="space-y-2">
+            <Button variant="secondary" className="w-full" onClick={pay} loading={busy} loadingLabel="Starting…">
+                Try paying again
+            </Button>
+            {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+        </div>
+    )
+}
+
 export default function BookingTracker({ bookingId, gatewayKind }) {
     const [order, setOrder] = useState(null)
     const [state, setState] = useState('loading')
@@ -118,7 +148,7 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
         const started = Date.now()
 
         const tick = async () => {
-            const result = await api.get(`/fest/orders/${encodeURIComponent(bookingId)}`)
+            const result = await api.get(`/fest/orders/${encodeURIComponent(bookingId)}`, { token: guestTokenFor(bookingId) })
             if (cancelled) return
             if (result.ok) {
                 const next = result.data.order
@@ -169,7 +199,8 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
     const status = reviewing ? REVIEW_STATUS : order ? ORDER_STATUS[order.status] : null
     const stalled = Boolean(order) && !reviewing && (TERMINAL.includes(order.status) || order.fulfillment_state === 'FAILED' || (!polling && order.status !== 'PAID'))
     const isWorkshop = isWorkshopOrder(order)
-    const isPortal = order && !isWorkshop && order.channel !== 'WEBSITE' && order.form_id
+    const isGuest = order?.channel === 'GUEST'
+    const isPortal = order && !isWorkshop && !isGuest && order.channel !== 'WEBSITE' && order.form_id
     const portalHref = isPortal ? `/portal/${encodeURIComponent(order.form_id)}?tab=checkout` : ''
     const links = isWorkshop
         ? {
@@ -178,6 +209,13 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
               retry: workshopRetryPath(order),
               browse: WORKSHOPS_PATH,
               browseLabel: 'Back to workshops',
+          }
+        : isGuest
+        ? {
+              home: loginUrl('/profile'),
+              homeLabel: order.status === 'PAID' ? 'Log in to see your pass' : 'Log in',
+              browse: order.status === 'PAID' ? '/events' : '/anweshapass',
+              browseLabel: order.status === 'PAID' ? 'Explore events' : 'Back to passes',
           }
         : {
               home: portalHref || '/profile',
@@ -243,6 +281,8 @@ export default function BookingTracker({ bookingId, gatewayKind }) {
                     <ButtonLink href={externalPaymentPath(order.payment_review_id)} variant="secondary">
                         View payment status
                     </ButtonLink>
+                ) : isGuest && order.status === 'PENDING_PAYMENT' && !polling ? (
+                    <GuestPayAgain orderId={order.order_id} />
                 ) : (order?.status === 'PENDING_PAYMENT' || order?.status === 'PAY_LATER') && !polling ? (
                     <ButtonLink href={links.retry} variant="secondary">
                         Try paying again

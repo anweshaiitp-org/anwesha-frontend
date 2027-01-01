@@ -27,12 +27,14 @@ const buildFaq = (fest) =>
         {
             id: 'friends',
             question: 'Can I pay for my friends too?',
-            answer: 'Yes. Log in, add up to 9 teammates by their email or Anwesha ID, and pay for everyone in one payment. Each of them needs an Anwesha account. Without logging in you can book for yourself only.',
+            answer: fest.hasGroups
+                ? 'Yes. Log in, add up to 9 teammates by their email or Anwesha ID, and pay for everyone in one payment. Each of them needs an Anwesha account. Without logging in you can book for yourself only.'
+                : `If you are ${TEAM_SIZE.GROUP.min} or more people, send a group request on this page. Our team contacts you about the price and the payment. Smaller groups book one pass per person.`,
         },
         fest.requireAadhar && {
             id: 'documents',
             question: 'Which documents do I need?',
-            answer: 'Your Aadhaar card and your college ID. You upload both after the payment, and our team checks them before your ticket is released. In a group, everyone uploads their own.',
+            answer: 'Your Aadhaar card and your college ID. If you log in, you upload both after the payment. If you fill in your details without logging in, you add them in the form. Our team checks them before your ticket is released. In a group, everyone uploads their own.',
         },
         {
             id: 'gate',
@@ -42,7 +44,7 @@ const buildFaq = (fest) =>
         {
             id: 'size',
             question: 'What is the difference between a group and a contingent?',
-            answer: `A group is 2 to 10 people who pay together on this page. A contingent is a college delegation of at least ${TEAM_SIZE.CONTINGENT.min} members, counting the leader, and starts with a request to the Anwesha team.`,
+            answer: `${fest.hasGroups ? 'A group is 2 to 10 people who pay together on this page.' : `A group is ${TEAM_SIZE.GROUP.min} or more people who come together, and starts with a request on this page.`} A contingent is a college delegation of at least ${TEAM_SIZE.CONTINGENT.min} members, counting the leader, and starts with a request to the Anwesha team.`,
         },
         {
             id: 'team-payment',
