@@ -15,6 +15,16 @@ const UNKNOWN = {
 
 const EXTRA_DEVELOPERS = [
     {
+        name: 'Rajiv Karn',
+        linkedin: 'https://www.linkedin.com/in/rajiv-karn-04a142368',
+        instagram: 'https://www.instagram.com/the_rajiv_karn.07?avpt=MXZxajJmYXBrMzEwMw==',
+        photo: {
+            src: '/developers/rajiv.webp',
+            face: [0.555, 0.365, 0.395],
+            aspect: 640 / 865,
+        },
+    },
+    {
         name: 'Devaansh Jaiswal',
         linkedin: 'https://www.linkedin.com/in/devaansh-jaiswal-57a964218/',
         photo: {
@@ -25,6 +35,8 @@ const EXTRA_DEVELOPERS = [
     },
     {
         name: 'Tanvi Mishra',
+        linkedin: 'https://www.linkedin.com/in/tanvi-mishra-b4a95337a?utm_source=share_via&utm_content=profile&utm_medium=member_android',
+        instagram: 'https://www.instagram.com/tanu_m__29?dmpr=dzQ4anhxaXM2Y2d5',
         photo: {
             src: '/developers/tanvi.webp',
             face: [0.537, 0.378, 0.392],
@@ -50,7 +62,7 @@ const EXTRA_DEVELOPERS = [
             aspect: 956 / 1254,
         },
     },
-    { name: 'Rajiv Karn', photo: UNKNOWN },
+
 ]
 
 const OWN_PHOTOS = {
