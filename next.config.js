@@ -6,6 +6,9 @@ const nextConfig = {
         ignoreDuringBuilds: true,
     },
     images: {
+        // true: images load directly from the site, without Vercel's image optimizer (free plan: 5,000 a month,
+        // then they fail with error 402). Set to false to turn the optimizer back on.
+        unoptimized: true,
         remotePatterns: [
             { protocol: 'https', hostname: 'images.unsplash.com' },
             { protocol: 'https', hostname: 'user-images.githubusercontent.com' },
