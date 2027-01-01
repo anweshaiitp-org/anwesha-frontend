@@ -8,9 +8,10 @@ import { clamp, lerp, noise } from './noise'
 // The part of a change that one particle needs for its own flight
 const FLIGHT = 0.52
 
+// Black and white with a little warmth, so faces stay natural against the red
 const RAMP = `vec3 ramp(float l){
-    vec3 dark=vec3(.062,.008,.012),red=vec3(.70,.055,.10),light=vec3(1.,.925,.89);
-    return l<.5?mix(dark,red,smoothstep(0.,.5,l)):mix(red,light,smoothstep(.5,.96,l));
+    vec3 dark=vec3(.05,.03,.032),middle=vec3(.45,.39,.385),light=vec3(1.,.955,.925);
+    return l<.5?mix(dark,middle,smoothstep(0.,.5,l)):mix(middle,light,smoothstep(.5,.96,l));
 }`
 
 const PARTICLE_VERTEX = `#version 300 es
@@ -147,8 +148,8 @@ function plainPictures(canvas) {
     const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t))
     const ramp = (l) =>
         l < 0.5
-            ? mix([16, 2, 3], [179, 14, 26], l * 2)
-            : mix([179, 14, 26], [255, 236, 227], clamp((l - 0.5) / 0.46))
+            ? mix([13, 8, 8], [115, 99, 98], l * 2)
+            : mix([115, 99, 98], [255, 244, 236], clamp((l - 0.5) / 0.46))
     return {
         build(groups, W, H) {
             size = [W, H]

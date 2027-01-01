@@ -97,6 +97,7 @@ function run(root, coords, subcoords) {
     const words = all('word')
     const letters = words.map((word) => [...word.querySelectorAll('b')])
     const intro = one('intro')
+    const typed = [...intro.querySelectorAll('[data-key]')]
     const hint = one('hint')
     const captions = all('caption')
     const board = one('board')
@@ -705,20 +706,46 @@ function run(root, coords, subcoords) {
     layout()
     root.setAttribute('data-ready', '')
 
+    // The opening text types itself like in a terminal: the block stands on the next letter
+    const headingEnd = typed.findIndex((key) => key.dataset.key === 'end')
+    const typeTo = (count) =>
+        typed.forEach((key, i) => {
+            key.toggleAttribute('data-typed', i < count)
+            key.toggleAttribute('data-cursor', i === count)
+        })
+    const typing = { count: 0 }
+    const typeOn = () => typeTo(Math.round(typing.count))
+
     const opening = []
     if (calm || window.scrollY > H) {
         show.intro = 1
+        typeTo(typed.length - 1)
     } else {
         opening.push(
             gsap.to(show, { intro: 1, duration: 2.8, ease: 'power1.inOut' }),
+            // Scrolling moves the letters by yPercent; y keeps the two from mixing
             gsap.from(letters[0], {
-                yPercent: 104,
+                y: (_, letter) => letter.offsetHeight * 1.04,
                 duration: 1,
                 stagger: 0.08,
                 ease: 'power4.out',
                 delay: 0.9,
-            })
+            }),
+            gsap
+                .timeline({ delay: 1.1, defaults: { ease: 'none', onUpdate: typeOn } })
+                .to(typing, { count: headingEnd, duration: headingEnd * 0.075 })
+                .to(
+                    typing,
+                    {
+                        count: typed.length - 1,
+                        duration: (typed.length - 1 - headingEnd) * 0.045,
+                    },
+                    '+=0.35'
+                )
+                // Done: from now on the cursor blinks
+                .set(intro, { attr: { 'data-done': '' } })
         )
+        typeTo(0)
     }
 
     const tick = (time) => {

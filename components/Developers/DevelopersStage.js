@@ -1,14 +1,34 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { JetBrains_Mono } from 'next/font/google'
 import { STRIPS, lookOf } from './looks'
 import { hash, noise } from './noise'
 import { peopleFrom } from './people'
 import { startShow } from './show'
 import styles from './Developers.module.css'
 
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500', '700'] })
+
 const COUNTS = { 2: 'two', 3: 'three', 4: 'four', 5: 'five' }
 const STARS = 11
 const STAR =
     'M-10-48H10L7-17 33-33 43-16 16-0 43 16 33 33 7 17 10 48H-10L-7 17-33 33-43 16-16 0-43-16-33-33-7-17Z'
+
+/** Text that show.js types out, and the place after it where the cursor rests. */
+function Typed({ text }) {
+    return (
+        <>
+            <span className={styles.srOnly}>{text}</span>
+            <span aria-hidden="true">
+                {[...text].map((letter, i) => (
+                    <span key={i} data-key="letter">
+                        {letter}
+                    </span>
+                ))}
+                <span data-key="end">&nbsp;</span>
+            </span>
+        </>
+    )
+}
 
 // Each letter on its own piece of paper
 const TITLE = [
@@ -161,9 +181,18 @@ export default function DevelopersStage({ members }) {
                         ))}
                     </div>
                     <canvas className={styles.canvas} aria-hidden="true" data-canvas />
-                    <div className={styles.caption} data-intro>
-                        <h2>Web and app team</h2>
-                        <p>Led by {COUNTS[coords.length] || coords.length} coords.</p>
+                    <div
+                        className={`${styles.caption} ${styles.terminal} ${mono.className}`}
+                        data-intro
+                    >
+                        <h2>
+                            <Typed text="Web and app team" />
+                        </h2>
+                        <p>
+                            <Typed
+                                text={`Led by ${COUNTS[coords.length] || coords.length} coords.`}
+                            />
+                        </p>
                     </div>
                     {coords.map((person, i) => {
                         const { ink, ground } = lookOf(i + 1)
