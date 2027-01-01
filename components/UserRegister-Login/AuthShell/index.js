@@ -31,6 +31,7 @@ export function AuthLayout({
     cardTitle = title,
     cardSubtitle = subtitle,
     leftExtra = null,
+    topLink = null,
     children,
 }) {
     const reduceMotion = useReducedMotion()
@@ -97,6 +98,7 @@ export function AuthLayout({
                 aria-labelledby="auth-page-title"
             >
                 <div className={wide ? styles.cardInnerWide : styles.cardInner}>
+                    {topLink && <div className={styles.topLink}>{topLink}</div>}
                     {!hideCardHeader && (
                         <header className={styles.cardHeader}>
                             <h2 className={styles.cardTitle}>{cardTitle}</h2>

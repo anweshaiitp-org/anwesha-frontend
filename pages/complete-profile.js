@@ -10,6 +10,7 @@ import { API_HOST, api, safeInternalPath } from '../lib/api'
 import { normalizeGender } from '../lib/fest'
 import {
     AuthAlert,
+    AuthBackToLogin,
     AuthButton,
     AuthField,
     AuthLayout,
@@ -276,6 +277,7 @@ export default function CompleteProfilePage() {
                 cardTitle="Confirm your details"
                 cardSubtitle="You can change everything except your verified email."
                 progress={progress}
+                topLink={<AuthBackToLogin href="/" label="Back to home" />}
                 wide
             >
                 {!ready ? (

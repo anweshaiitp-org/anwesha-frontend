@@ -175,7 +175,7 @@ const UserLoginForm = () => {
                     router.query.returnUrl,
                     '/profile'
                 )
-                router.push(`/set-password?callbackUrl=${encodeURIComponent(callbackUrl)}`)
+                router.replace(`/set-password?callbackUrl=${encodeURIComponent(callbackUrl)}`)
                 return
             }
 
@@ -198,7 +198,7 @@ const UserLoginForm = () => {
                     autoClose: 4500,
                     theme: 'light',
                 })
-                router.push(getDestination(googleRes.data.user))
+                router.replace(getDestination(googleRes.data.user))
                 return
             }
 
@@ -208,7 +208,7 @@ const UserLoginForm = () => {
                 autoClose: 4000,
                 theme: 'light',
             })
-            router.push(getDestination(setData.user))
+            router.replace(getDestination(setData.user))
         } catch (err) {
             console.error('[Login] Verify Google & add password error:', err)
             toast.error('Could not verify Google account. Check your connection.', {
@@ -291,7 +291,7 @@ const UserLoginForm = () => {
 
                 setTimeout(() => {
                     context.getUser(token)
-                    router.push(destination)
+                    router.replace(destination)
                 }, 150)
 
                 return

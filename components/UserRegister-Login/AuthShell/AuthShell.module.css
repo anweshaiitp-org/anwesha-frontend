@@ -142,6 +142,10 @@
     margin: auto 0;
 }
 
+.topLink {
+    margin-bottom: 18px;
+}
+
 .cardHeader {
     margin-bottom: 20px;
 }
