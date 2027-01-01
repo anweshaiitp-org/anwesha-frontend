@@ -143,7 +143,7 @@
     border-color: rgba(20, 16, 43, 0.14) !important;
 }
 
-.creamScope :is(div, li, thead)[class*='bg-[#241530]'] {
+.creamScope :is(div, ul, li, thead)[class*='bg-[#241530]'] {
     background-color: rgba(255, 255, 255, 0.62) !important;
 }
 
@@ -201,19 +201,20 @@
 }
 
 /* Inputs, Selects, Textareas */
-.creamScope :is(input, select, textarea)[class*='bg-[#241530]'],
-.creamScope :is(input, select, textarea)[class*='bg-white'] {
+.creamScope :is(input, [role='combobox'], textarea)[class*='bg-[#241530]'],
+.creamScope :is(input, [role='combobox'], textarea)[class*='bg-white'] {
     background-color: #ffffff !important;
     color: #14102b !important;
     border-color: rgba(20, 16, 43, 0.28) !important;
     color-scheme: light !important;
 }
 
-.creamScope :is(input, select, textarea)::placeholder {
+.creamScope :is(input, [role='combobox'], textarea)::placeholder {
     color: rgba(20, 16, 43, 0.45) !important;
 }
 
-.creamScope :is(input, select, textarea):focus {
+.creamScope [role='combobox'][data-state='open'],
+.creamScope :is(input, [role='combobox'], textarea):focus {
     border-color: #ffa31a !important;
     box-shadow: 0 0 0 3px rgba(255, 163, 26, 0.25) !important;
 }
@@ -248,12 +249,14 @@
 }
 
 .creamScope [class*='text-amber-300'],
-.creamScope [class*='text-amber-200'] {
+.creamScope [class*='text-amber-200'],
+.creamScope [class*='text-amber-100'] {
     color: #9a5b00 !important;
 }
 
 .creamScope [class*='text-red-300'],
 .creamScope [class*='text-red-200'],
+.creamScope [class*='text-red-100'],
 .creamScope [class*='text-red-50'] {
     color: #8f102c !important;
 }
@@ -264,6 +267,8 @@
     color: #0e5a36 !important;
 }
 
-.creamScope [class*='text-sky-200'] {
+.creamScope [class*='text-sky-300'],
+.creamScope [class*='text-sky-200'],
+.creamScope [class*='text-sky-100'] {
     color: #0f4c81 !important;
 }

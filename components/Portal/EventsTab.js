@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { api } from '../../lib/api'
 import { formatDateTime } from '../../lib/fest'
-import { Alert, Badge, EmptyState, ErrorBlock, Input, LoadingBlock, Select, cx } from '../Fest/ui'
+import { Select } from '../Fest/controls'
+import { Alert, Badge, EmptyState, ErrorBlock, Input, LoadingBlock, cx } from '../Fest/ui'
 import EventManager, { isSoloEvent } from './EventManager'
 
 const sizeLabel = (event) => {
@@ -145,7 +146,7 @@ export default function EventsTab({ formId, form, members }) {
                         <Input id="event-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search events" className="pl-9" />
                     </div>
                     <label htmlFor="event-day" className="sr-only">Filter by day</label>
-                    <Select id="event-day" value={day} onChange={(event) => setDay(event.target.value)} className="sm:w-40">
+                    <Select id="event-day" value={day} onChange={(event) => setDay(event.target.value)} wrapClassName="sm:w-40">
                         <option value="">All days</option>
                         <option value="1">Day 1</option>
                         <option value="2">Day 2</option>

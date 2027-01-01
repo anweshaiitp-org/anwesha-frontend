@@ -1462,7 +1462,7 @@ button.checkRow:hover .checkLabel {
     font-weight: 700;
 }
 
-.more summary {
+.more > button {
     width: fit-content;
     margin-top: 12px;
     color: var(--cobalt-dark);

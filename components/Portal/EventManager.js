@@ -4,7 +4,8 @@ import { toast } from 'react-toastify'
 import { api } from '../../lib/api'
 import { festErrorMessage } from '../../lib/fest'
 import ConfirmDialog from '../Fest/ConfirmDialog'
-import { Alert, Button, Field, Input, Select } from '../Fest/ui'
+import { Select } from '../Fest/controls'
+import { Alert, Button, Field, Input } from '../Fest/ui'
 import MemberPicker from './MemberPicker'
 
 export const isSoloEvent = (event) => Number(event.min_team_size || 1) === 1 && Number(event.max_team_size || 1) === 1

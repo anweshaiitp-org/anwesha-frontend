@@ -1,5 +1,6 @@
 import { PASS_TIERS, bedGenderNoun, describeDays, formatINR, isBedGender, passName, stayName } from '../../lib/fest'
-import { Field, Select } from '../Fest/ui'
+import { Select } from '../Fest/controls'
+import { Field } from '../Fest/ui'
 
 export const sortedPasses = (catalog) =>
     [...(catalog?.passes || [])].sort((a, b) => PASS_TIERS.indexOf(a.tier) - PASS_TIERS.indexOf(b.tier))

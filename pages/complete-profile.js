@@ -14,10 +14,11 @@ import {
     AuthButton,
     AuthField,
     AuthLayout,
-    AuthSelect,
     AuthStatusSpinner,
     authShellStyles as shell,
 } from '../components/UserRegister-Login/AuthShell'
+import AuthSelect from '../components/UserRegister-Login/AuthShell/AuthSelect'
+import DatePicker from '../components/ui/date-picker'
 import styles from '../styles/account-forms.module.css'
 
 const mapBackendUserTypeToSelect = (user) => {
@@ -439,8 +440,8 @@ export default function CompleteProfilePage() {
                                     <option value="OTHER">Other</option>
                                 </AuthSelect>
                                 <AuthField
+                                    as={DatePicker}
                                     id="dob"
-                                    type="date"
                                     max={todayIso()}
                                     label="Date of birth"
                                     value={dob}

@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { useAuthUser } from '../../../lib/multicity/context/AuthUserContext'
 import toast from 'react-hot-toast'
 import { GraduationCap, Calendar, MapPin } from 'lucide-react'
+import Form from '../../../components/ui/form'
 
 export default function Step3CollegeDetails({
     formData = {},
@@ -116,7 +117,7 @@ export default function Step3CollegeDetails({
                 </p>
 
                 {/* Form */}
-                <form
+                <Form
                     onSubmit={handleSubmit}
                     style={{
                         display: 'flex',
@@ -310,7 +311,7 @@ export default function Step3CollegeDetails({
                             ? 'Processing...'
                             : 'Save & Next →'}
                     </button>
-                </form>
+                </Form>
             </div>
         </div>
     )

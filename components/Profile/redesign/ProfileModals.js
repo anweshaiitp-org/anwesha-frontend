@@ -1,6 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Eye, EyeOff, Upload } from 'lucide-react'
+import DatePicker from '../../ui/date-picker'
+import Form from '../../ui/form'
+import Select from '../../ui/select'
 import styles from '../../../styles/profile-redesign.module.css'
 import {
     GENDER_OPTIONS,
@@ -180,7 +183,7 @@ export const ProfileModals = memo(function ProfileModals({
                         </div>
                     </>
                 ) : (
-                    <form onSubmit={handleProfileSubmit}>
+                    <Form onSubmit={handleProfileSubmit}>
                         <div className={styles.formGrid}>
                             <div className={styles.wideOnPhone}>
                                 <label className={styles.label} htmlFor="prof-name">
@@ -233,7 +236,7 @@ export const ProfileModals = memo(function ProfileModals({
                                     inputMode="numeric"
                                     // A number saved earlier in another format stays valid until it is edited.
                                     pattern={form.phone_number === profDetails?.phone_number ? undefined : '[0-9]{10}'}
-                                    title="Enter a 10-digit mobile number"
+                                    data-message="Enter a 10-digit mobile number."
                                     value={form.phone_number}
                                     onChange={(e) => setForm({ ...form, phone_number: e.target.value })}
                                     className={styles.input}
@@ -243,7 +246,7 @@ export const ProfileModals = memo(function ProfileModals({
                                 <label className={styles.label} htmlFor="prof-gender">
                                     Gender
                                 </label>
-                                <select
+                                <Select
                                     id="prof-gender"
                                     required
                                     value={form.gender}
@@ -256,15 +259,14 @@ export const ProfileModals = memo(function ProfileModals({
                                             {opt.label}
                                         </option>
                                     ))}
-                                </select>
+                                </Select>
                             </div>
                             <div>
                                 <label className={styles.label} htmlFor="prof-dob">
                                     Date of birth
                                 </label>
-                                <input
+                                <DatePicker
                                     id="prof-dob"
-                                    type="date"
                                     required
                                     value={form.dob}
                                     onChange={(e) => setForm({ ...form, dob: e.target.value })}
@@ -280,7 +282,7 @@ export const ProfileModals = memo(function ProfileModals({
                                 {profileSaving ? 'Saving…' : 'Save changes'}
                             </button>
                         </div>
-                    </form>
+                    </Form>
                 )}
             </Dialog>
 
@@ -292,7 +294,7 @@ export const ProfileModals = memo(function ProfileModals({
                 description="Use at least 8 characters, with letters and digits."
                 size="sm"
             >
-                <form onSubmit={handlePasswordSubmit}>
+                <Form onSubmit={handlePasswordSubmit}>
                     <div className={styles.stack}>
                         <div>
                             <div className={styles.labelRow}>
@@ -374,7 +376,7 @@ export const ProfileModals = memo(function ProfileModals({
                             {pwSaving ? 'Updating…' : 'Update password'}
                         </button>
                     </div>
-                </form>
+                </Form>
             </Dialog>
 
             <Dialog tone="photo" open={activeModal === 'avatar'} onClose={onClose} title="Profile photo" size="sm">

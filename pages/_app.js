@@ -1,4 +1,5 @@
 import '../styles/globals.css'
+import '../styles/ui.css'
 import Head from 'next/head'
 import { Analytics } from '@vercel/analytics/react'
 import Script from 'next/script'

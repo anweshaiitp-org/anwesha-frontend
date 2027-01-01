@@ -4,6 +4,8 @@ import { Eye, EyeOff } from 'lucide-react'
 import styles from './RegisterForm.module.css'
 import { createPhoenixScene } from './phoenixScene'
 import { isGmail, PERSONAL_EMAIL_MESSAGE } from '../../lib/personalEmail'
+import DatePicker from '../ui/date-picker'
+import Select from '../ui/select'
 import GoogleSignInButton from '../UserRegister-Login/GoogleSignInButton'
 
 const USER_TYPES = [
@@ -224,7 +226,8 @@ export default function RegisterForm({
                     <div className={fieldClass(filled.userType)}>
                         <label htmlFor="reg-user-type">User type</label>
                         <span className={styles.select}>
-                            <select
+                            <Select
+                                arrow={false}
                                 id="reg-user-type"
                                 name="userType"
                                 value={userType}
@@ -244,7 +247,7 @@ export default function RegisterForm({
                                         {opt.label}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </span>
                     </div>
 
@@ -306,10 +309,9 @@ export default function RegisterForm({
                     {/* 7. Date of birth */}
                     <div className={fieldClass(filled.dob)}>
                         <label htmlFor="reg-dob">Date of birth</label>
-                        <input
+                        <DatePicker
                             id="reg-dob"
                             name="dob"
-                            type="date"
                             value={dob}
                             onChange={(e) => setDob(e.target.value)}
                             required

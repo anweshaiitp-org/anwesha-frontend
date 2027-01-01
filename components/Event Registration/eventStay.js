@@ -7,6 +7,7 @@ import { useFestCatalog } from '../../lib/useFestCatalog'
 import useFestMe, { heldEntitlement } from '../../lib/useFestMe'
 import Modal from '../Fest/Modal'
 import { Button } from '../Fest/ui'
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group'
 import styles from './eventStay.module.css'
 
 const PASS_TYPES = ['FEST_PASS', 'FEST']
@@ -93,19 +94,21 @@ export function TeamStayQuestion({ price, people, fee, value, onChange }) {
         <fieldset className={styles.question}>
             <legend>Do you want accommodation for the whole team?</legend>
             <p>A bed on campus and food for all 3 days. Beds are separate for men and women, so every member’s profile must say Male or Female.</p>
-            <label>
-                <input type="radio" name="team-stay" required checked={value === true} onChange={() => onChange(true)} />
-                <span>
-                    Yes, for all {people} people
-                    <small>
-                        {formatINR(price)} × {people} = {formatINR(stay)}
-                    </small>
-                </span>
-            </label>
-            <label>
-                <input type="radio" name="team-stay" required checked={value === false} onChange={() => onChange(false)} />
-                <span>No, only the event</span>
-            </label>
+            <RadioGroup name="team-stay" required value={value === true ? 'yes' : value === false ? 'no' : ''} onValueChange={(next) => onChange(next === 'yes')} aria-label="Accommodation for the whole team">
+                <label>
+                    <RadioGroupItem value="yes" />
+                    <span>
+                        Yes, for all {people} people
+                        <small>
+                            {formatINR(price)} × {people} = {formatINR(stay)}
+                        </small>
+                    </span>
+                </label>
+                <label>
+                    <RadioGroupItem value="no" />
+                    <span>No, only the event</span>
+                </label>
+            </RadioGroup>
             {value && (
                 <p aria-live="polite">
                     Total with the event fee: <strong>{formatINR(stay + fee)}</strong>. A teammate who already has accommodation is not charged again.

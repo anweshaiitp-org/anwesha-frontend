@@ -60,22 +60,18 @@
     cursor: pointer;
 }
 
-.question label:has(input:checked) {
+.question label:has([data-state='checked']) {
     border-color: #ef0f7e;
     box-shadow: 3px 3px 0 #ef0f7e;
 }
 
-.question label:has(input:focus-visible) {
+.question label:has(button:focus-visible) {
     outline: 2px solid #ef0f7e;
     outline-offset: 3px;
 }
 
-.question input {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    margin: 1px 0 0;
-    accent-color: #ef0f7e;
+.question label button {
+    margin-top: 1px;
 }
 
 .question small {

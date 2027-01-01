@@ -1,5 +1,6 @@
 import { GENDER_OPTIONS } from '../../lib/fest'
-import { Field, Input, Select } from './ui'
+import { DateInput, Select } from './controls'
+import { Field, Input } from './ui'
 
 export default function PersonFields({ idPrefix, values, errors = {}, onChange, disabled, emailHint, emailStatus, collegeHint, aadharHint, aadharRequired }) {
     const id = (field) => `${idPrefix}-${field}`
@@ -39,7 +40,7 @@ export default function PersonFields({ idPrefix, values, errors = {}, onChange, 
             </Field>
 
             <Field id={id('dob')} label="Date of birth" required error={errors.dob}>
-                <Input {...bind('dob')} type="date" max={new Date().toISOString().slice(0, 10)} />
+                <DateInput {...bind('dob')} max={new Date().toISOString().slice(0, 10)} />
             </Field>
 
             <Field id={id('college_name')} label="College name" required error={errors.college_name} hint={collegeHint}>

@@ -464,8 +464,7 @@
     pointer-events: none;
 }
 
-.selectWrap select {
-    appearance: none;
+.selectWrap [role='combobox'] {
     padding-right: 40px;
     cursor: pointer;
 }

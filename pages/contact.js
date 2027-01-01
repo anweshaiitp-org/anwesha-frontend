@@ -3,6 +3,7 @@ import Seo from '../components/Seo'
 import emailjs from '@emailjs/browser'
 import { CreditCard, Mail, MapPin, Phone } from 'lucide-react'
 import { toast } from 'react-toastify'
+import Form from '../components/ui/form'
 import page from '../styles/legal-document.module.css'
 import styles from '../styles/contact.module.css'
 
@@ -120,7 +121,7 @@ const Contact = () => {
                                     </span>
                                     <h2 id="write-to-us">Write to us</h2>
                                 </div>
-                                <form ref={form} onSubmit={sendEmail} className={styles.form}>
+                                <Form ref={form} onSubmit={sendEmail} className={styles.form}>
                                     <label className={styles.field}>
                                         <span>Name</span>
                                         <input
@@ -172,7 +173,7 @@ const Contact = () => {
                                     >
                                         {sending ? 'Sending…' : 'Send message'}
                                     </button>
-                                </form>
+                                </Form>
                             </div>
                         </section>
                     </main>

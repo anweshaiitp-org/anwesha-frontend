@@ -3,6 +3,9 @@ import React, { useState } from 'react'
 import { useAuthUser } from '../../../lib/multicity/context/AuthUserContext'
 import toast from 'react-hot-toast'
 import { User, Calendar, Phone, MapPin } from 'lucide-react'
+import DatePicker from '../../../components/ui/date-picker'
+import Form from '../../../components/ui/form'
+import Select from '../../../components/ui/select'
 
 const Step2Personal = ({ onNext, formData = {}, setFormData }) => {
     const { currentUser, updateUser } = useAuthUser()
@@ -112,7 +115,7 @@ const Step2Personal = ({ onNext, formData = {}, setFormData }) => {
                     Personal Information
                 </h3>
 
-                <form
+                <Form
                     onSubmit={handleSubmit}
                     style={{
                         display: 'flex',
@@ -203,15 +206,10 @@ const Step2Personal = ({ onNext, formData = {}, setFormData }) => {
                             }}
                             size={20}
                         />
-                        <input
-                            type={localData.dob ? 'date' : 'text'}
-                            name="dob"
+                        <DatePicker
                             placeholder="Date of Birth"
+                            name="dob"
                             value={localData.dob}
-                            onFocus={(e) => (e.target.type = 'date')}
-                            onBlur={(e) => {
-                                if (!localData.dob) e.target.type = 'text'
-                            }}
                             onChange={handleChange}
                             style={{
                                 width: '100%',
@@ -232,7 +230,7 @@ const Step2Personal = ({ onNext, formData = {}, setFormData }) => {
 
                     {/* Gender */}
                     <div style={{ position: 'relative' }}>
-                        <select
+                        <Select
                             name="gender"
                             value={localData.gender}
                             onChange={handleChange}
@@ -255,7 +253,7 @@ const Step2Personal = ({ onNext, formData = {}, setFormData }) => {
                             <option value="male">Male</option>
                             <option value="female">Female</option>
                             <option value="other">Other</option>
-                        </select>
+                        </Select>
                     </div>
 
                     {/* Phone */}
@@ -347,7 +345,7 @@ const Step2Personal = ({ onNext, formData = {}, setFormData }) => {
                     >
                         {isDisabled ? 'Processing...' : 'Save & Next →'}
                     </button>
-                </form>
+                </Form>
             </div>
         </div>
     )
