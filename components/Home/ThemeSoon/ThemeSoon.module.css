@@ -8,8 +8,8 @@
 .stage {
     position: sticky;
     top: 70px;
+    /* Not svh: when a phone hides its browser bar, that leaves an empty strip below the stage. */
     height: calc(100vh - 70px);
-    height: calc(100svh - 70px);
     display: grid;
     place-items: center;
     overflow: hidden;

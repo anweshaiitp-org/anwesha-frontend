@@ -29,7 +29,7 @@
 .artPanel {
     position: sticky;
     top: 70px;
-    height: calc(100svh - 70px);
+    height: calc(100dvh - 70px);
     padding: clamp(22px, 3.2vw, 44px) clamp(24px, 4vw, 56px) 0;
     overflow: hidden;
 }

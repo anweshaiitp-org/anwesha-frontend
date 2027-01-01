@@ -1,6 +1,9 @@
 .page {
     --nav: 70px;
+    /* The tallest screen, without the phone browser's bar, so nothing shows below a scene or jumps
+       when the bar hides. --bar is what the bar covers right now: text at the bottom stays above it. */
     --stage: calc(100vh - var(--nav));
+    --bar: 0px;
     --red: #a50d18;
     --paper: #f5ecd9;
     --navy: #0e163d;
@@ -14,9 +17,10 @@
     line-height: 1.5;
 }
 
-@supports (height: 100svh) {
+@supports (height: 100dvh) {
     .page {
-        --stage: calc(100svh - var(--nav));
+        --stage: calc(100lvh - var(--nav));
+        --bar: calc(100lvh - 100dvh);
     }
 }
 
@@ -145,7 +149,7 @@
 
 .caption {
     position: absolute;
-    bottom: clamp(22px, 5vh, 54px);
+    bottom: calc(clamp(22px, 5vh, 54px) + var(--bar));
     left: max(20px, 4vw);
     max-width: 360px;
     color: var(--ink, #fff);
@@ -238,7 +242,7 @@
 .hint {
     position: absolute;
     right: max(20px, 4vw);
-    bottom: clamp(22px, 5vh, 54px);
+    bottom: calc(clamp(22px, 5vh, 54px) + var(--bar));
     display: flex;
     align-items: center;
     gap: 10px;
@@ -480,10 +484,10 @@
     .caption,
     .caption.right {
         right: 0;
-        bottom: -40px;
+        bottom: calc(var(--bar) - 120px);
         left: 0;
         max-width: none;
-        padding: 18px 20px 62px;
+        padding: 18px 20px 142px;
         background: var(--ground, var(--red));
         text-align: left;
     }
@@ -508,7 +512,7 @@
     .label.right {
         top: auto;
         right: 16px;
-        bottom: 22px;
+        bottom: calc(22px + var(--bar));
         left: 16px;
         width: auto;
     }

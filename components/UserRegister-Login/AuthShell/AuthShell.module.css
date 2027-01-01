@@ -38,7 +38,7 @@
     .brandCol {
         position: sticky;
         top: 70px;
-        height: calc(100svh - 70px);
+        height: calc(100dvh - 70px);
     }
 }
 

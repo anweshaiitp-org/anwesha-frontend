@@ -144,7 +144,14 @@ export default function DevelopersStage({ members }) {
     const people = useMemo(() => peopleFrom(members), [members])
     const { coords, subcoords } = people
 
-    useEffect(() => startShow(rootRef.current, people), [people])
+    // The sheet may answer after the show has begun. Only other faces or names start it again;
+    // new links just appear.
+    const shown = JSON.stringify(
+        [coords, subcoords].map((list) => list.map(({ name, photo }) => [name, photo.src]))
+    )
+    const peopleRef = useRef(people)
+    peopleRef.current = people
+    useEffect(() => startShow(rootRef.current, peopleRef.current), [shown])
 
     return (
         <div
