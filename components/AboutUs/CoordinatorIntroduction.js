@@ -4,8 +4,9 @@ import { SinceStamp } from './Decorations'
 import YearRoll from './YearRoll'
 
 const INTRO_PARAGRAPHS = [
-    "Anwesha is the Annual Socio-Cultural-Management Extravaganza of Indian Institute of Technology Patna. The name Anwesha symbolizes, the quest for grandeur, opulence, creativity and perfection. Since its inception in 2010, it has turned out to be one of east India's biggest and most anticipated youth festivals, witnessing participation from all over the country. Anwesha puts forth an unparalleled multitude of events, meticulously fashioned to suit the interests of the computer geeks, gaming freaks, music and dance maniacs. The cultural delight of the fest, pro-nites, share the glamour of iconic rock bands, serenity of classical art forms and amusement of comedy shows.",
-    "Anwesha 2027 is envisioned to be an innovative and cultural uplifting festival of togetherness in not just the state or region, but the whole nation. We have reimagined the lens through which we understand culture and celebration, deriving the cornerstones for this year's edition that shall drive forward our festival.",
+    "Anwesha is the Annual Socio-Cultural and Management Festival of the Indian Institute of Technology Patna. Symbolizing the quest for creativity, grandeur, and excellence, the festival was inaugurated by Bihar Chief Minister Nitish Kumar in 2010. Since its inception, it has grown across 15 editions into one of East India's largest and most anticipated youth festivals, witnessing participation from across the country every year.",
+    "Over three days, Anwesha hosts a diverse lineup of events spanning music, dance, fashion, dramatics, fine arts, and literature, alongside management contests, gaming, workshops, and social initiatives. The festival has also featured notable guest appearances, including actor Vicky Kaushal. Its flagship Pronites combine live concerts, classical performances, and stand-up comedy, having hosted acclaimed artists such as KK, Amit Trivedi, Sanam, Euphoria, The Local Train, and Dr. Kumar Vishwas, along with recent headliners Armaan Malik, Darshan Raval, Nikhita Gandhi, and Chaar Diwaari.",
+    "Now entering its 16th edition, Anwesha'27 welcomes students and artists from across India back to IIT Patna.",
 ]
 
 export default function CoordinatorIntroduction({ active }) {
