@@ -66,7 +66,7 @@ export function PayButton({ checkout, label }) {
     return (
         <button type="button" className={styles.pay} onClick={handleCheckout} disabled={checkoutDisabled || submitting} aria-busy={submitting || undefined}>
             {submitting && <Spinner />}
-            {submitting ? 'Starting…' : isAuth ? label : 'Log in to buy'}
+            {submitting ? 'Starting…' : isAuth ? label : 'Buy now'}
         </button>
     )
 }
@@ -107,7 +107,7 @@ function Action({ checkout }) {
     return (
         <>
             <PackagePrice price={packagePrice} actualPrice={pack?.actual_price} className={styles.fee} />
-            <p className={styles.note}>{heldStay ? 'for the pass. Your accommodation is already booked.' : 'per person, everything included.'} You upload your ID after the payment.</p>
+            <p className={styles.note}>{heldStay ? 'for the pass. Your accommodation is already booked.' : 'per person, everything included.'}{checkout.isAuth && ' You upload your ID after the payment.'}</p>
             <PayButton checkout={checkout} label="Go to payment" />
         </>
     )

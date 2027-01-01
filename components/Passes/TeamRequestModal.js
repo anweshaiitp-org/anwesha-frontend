@@ -13,15 +13,30 @@ const PHONE = /^\+?\d{10,15}$/
 
 const cleanPhone = (value) => String(value || '').replace(/[\s-]/g, '')
 
-const validate = (values) => {
+const COPY = {
+    CONTINGENT: {
+        title: 'Bring your college',
+        description: 'Tell us about your contingent and we will send your private registration link.',
+        size: 'A contingent needs',
+        next: ['We read your request and contact you.', 'You get a private link by email.', 'You sign up first, then your members join on the same link.'],
+    },
+    GROUP: {
+        title: 'Bring your friends',
+        description: 'Tell us about your group and we will contact you about the price.',
+        size: 'A group request needs',
+        next: ['We read your request and contact you about the price and the payment.', 'You get a private link by email.', 'Everyone in the group fills in their own details on that link.'],
+    },
+}
+
+const validate = (values, type) => {
     const errors = {}
     if (values.college_name.trim().length < 2) errors.college_name = 'Enter your college name.'
     if (values.leader_name.trim().length < 2) errors.leader_name = 'Enter your full name.'
     if (!EMAIL.test(values.leader_email.trim())) errors.leader_email = 'Enter a valid email address.'
     if (!PHONE.test(cleanPhone(values.leader_phone))) errors.leader_phone = 'Enter a phone number with 10 to 15 digits.'
     const count = Number(values.expected_members)
-    const { min, max } = TEAM_SIZE.CONTINGENT
-    if (!Number.isInteger(count) || count < min || count > max) errors.expected_members = `A contingent needs ${min} to ${max} members.`
+    const { min, max } = TEAM_SIZE[type]
+    if (!Number.isInteger(count) || count < min || count > max) errors.expected_members = `${COPY[type].size} ${min} to ${max} people.`
     return errors
 }
 
@@ -51,7 +66,9 @@ function SuccessView({ result }) {
     )
 }
 
-export default function TeamRequestModal({ onClose }) {
+/** `type` is CONTINGENT or GROUP. Both are saved with the team requests in the admin panel. */
+export default function TeamRequestModal({ type = 'CONTINGENT', needsStay = true, onClose }) {
+    const copy = COPY[type]
     const auth = useContext(AuthContext)
     const [values, setValues] = useState(() => initialValues(auth?.state?.user))
     const [errors, setErrors] = useState({})
@@ -59,7 +76,7 @@ export default function TeamRequestModal({ onClose }) {
     const [serverError, setServerError] = useState('')
     const [result, setResult] = useState(null)
 
-    const size = TEAM_SIZE.CONTINGENT
+    const size = TEAM_SIZE[type]
     const membersHint = `Including you, ${size.min} to ${size.max}`
 
     const update = (key) => (event) => {
@@ -70,7 +87,7 @@ export default function TeamRequestModal({ onClose }) {
 
     const submit = async (event) => {
         event.preventDefault()
-        const found = validate(values)
+        const found = validate(values, type)
         setErrors(found)
         const first = FIELD_ORDER.find((key) => found[key])
         if (first) {
@@ -83,14 +100,14 @@ export default function TeamRequestModal({ onClose }) {
         const response = await api.post(
             '/fest/team-requests',
             {
-                request_type: 'CONTINGENT',
+                request_type: type,
                 college_name: values.college_name.trim(),
                 city: values.city.trim() || undefined,
                 leader_name: values.leader_name.trim(),
                 leader_email: email,
                 leader_phone: cleanPhone(values.leader_phone),
                 expected_members: Number(values.expected_members),
-                needs_accommodation: true, // every contingent member gets a pass and accommodation
+                needs_accommodation: needsStay, // every contingent member gets a pass and accommodation
                 message: values.message.trim() || undefined,
             },
             { auth: false }
@@ -129,9 +146,9 @@ export default function TeamRequestModal({ onClose }) {
         <div className={styles.requestNext}>
             <h3>What happens next</h3>
             <ol>
-                <li>We read your request and contact you.</li>
-                <li>You get a private link by email.</li>
-                <li>You sign up first, then your members join on the same link.</li>
+                {copy.next.map((step) => (
+                    <li key={step}>{step}</li>
+                ))}
             </ol>
         </div>
     )
@@ -144,8 +161,8 @@ export default function TeamRequestModal({ onClose }) {
                 onClose={onClose}
                 size="lg"
                 dismissible={!submitting}
-                title="Bring your college"
-                description="Tell us about your contingent and we will send your private registration link."
+                title={copy.title}
+                description={copy.description}
                 footer={footer}
             >
                 {result ? (
@@ -167,7 +184,7 @@ export default function TeamRequestModal({ onClose }) {
                             <Field id="tr-city" label="City (optional)">
                                 <Input id="tr-city" value={values.city} onChange={update('city')} autoComplete="address-level2" maxLength={80} />
                             </Field>
-                            <Field id="tr-expected_members" label="Expected members" required error={errors.expected_members} hint={membersHint}>
+                            <Field id="tr-expected_members" label={type === 'GROUP' ? 'How many people?' : 'Expected members'} required error={errors.expected_members} hint={membersHint}>
                                 <Input
                                     id="tr-expected_members"
                                     type="number"
