@@ -1,389 +1,496 @@
 .page {
-    --ink: #06211f;
-    --spring: cubic-bezier(0.34, 1.5, 0.5, 1);
-    --ease: cubic-bezier(0.16, 1, 0.3, 1);
-    margin-top: 70px;
-    background: var(--ink);
-    color: #ffffff;
-    font-family: 'Poppins', sans-serif;
-}
-
-.page button {
-    font-family: inherit;
-}
-
-.page :is(a, button):focus-visible {
-    outline: 3px solid #ffffff;
-    outline-offset: 3px;
-    box-shadow: 0 0 0 3px var(--ink);
-}
-
-/* ---------- The stage ---------- */
-.stage {
-    --u: 300px;
+    --nav: 70px;
+    --stage: calc(100vh - var(--nav));
+    --red: #a50d18;
+    --paper: #f5ecd9;
+    --navy: #0e163d;
+    --gold: #f6b91b;
     position: relative;
-    height: calc(100svh - 70px);
-    min-height: 520px;
-    overflow: hidden;
-    cursor: grab;
-    touch-action: pan-y;
-    user-select: none;
+    padding-top: var(--nav);
+    background: #150304;
+    color: #f3e8dc;
+    font-family: 'Poppins', sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
-.stage:active {
-    cursor: grabbing;
+@supports (height: 100svh) {
+    .page {
+        --stage: calc(100svh - var(--nav));
+    }
 }
 
-/* The newest colour opens from behind whoever came to the front, over the last one */
-.floods span {
-    position: absolute;
-    inset: 0;
-    clip-path: circle(0 at 50% 70%);
-    transition: clip-path 0s 0.8s;
-}
-
-.floods span[data-on] {
-    z-index: 1;
-    clip-path: circle(120% at 50% 70%);
-    transition: clip-path 0.8s var(--ease);
-}
-
-.floods {
-    position: absolute;
-    inset: 0;
-    isolation: isolate;
-}
-
-.rays {
-    position: absolute;
-    top: 62%;
-    left: 50%;
-    width: 260vmax;
-    height: 260vmax;
-    background: repeating-conic-gradient(
-        rgba(6, 33, 31, 0.1) 0 10deg,
-        transparent 10deg 20deg
-    );
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-}
-
-/* ---------- The giant word: people further back than it pass behind ---------- */
-.title,
-.ring {
-    margin: 0;
-    padding: 0;
-}
-
-.title {
-    position: absolute;
-    inset: 14px 0 auto;
-    z-index: 45;
+.page :is(h2, h3) {
     font-family: 'Anton', Impact, sans-serif;
     font-weight: 400;
-    line-height: 1 !important;
-    text-transform: uppercase;
-    pointer-events: none;
+    line-height: 1.06 !important;
 }
 
-.words {
-    display: grid;
-    justify-items: center;
+.page :focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
 }
 
-.word {
-    grid-area: 1 / 1;
-    display: flex;
-    padding: 0.1em 0.12em 0.14em;
-    overflow: hidden;
-    color: #ffffff;
-    font-size: min(calc(174vw / var(--len)), 34svh, 340px);
-    -webkit-text-stroke: 0.075em var(--ink);
-    paint-order: stroke fill;
-}
-
-.word span {
-    transform: translateY(130%) rotate(24deg);
-    transition: transform 0.4s var(--ease) calc(var(--i) * 14ms);
-}
-
-.word[data-shown] span {
-    transform: none;
-    transition: transform 0.65s var(--spring) calc(80ms + var(--i) * 30ms);
-}
-
-/* ---------- The people ---------- */
-.ring {
-    list-style: none;
-}
-
-.card {
+.srOnly {
     position: absolute;
-    bottom: 104px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* show.js brings these in when their turn comes */
+.later {
+    visibility: hidden;
+}
+
+/* ---------- Switch between the scenes ---------- */
+.switch {
+    position: sticky;
+    top: var(--nav);
+    z-index: 5;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    height: 0;
+    padding: 0 max(8px, 3vw - 12px);
+    color: #fff;
+    transition: color 0.35s;
+}
+
+.switch[data-away] {
+    visibility: hidden;
+}
+
+.switch button {
+    flex: none;
+    height: 52px;
+    padding: 0 12px;
+    font-weight: 600;
+    opacity: 0.65;
+    transition: opacity 0.2s;
+}
+
+.switch button:hover,
+.switch button[aria-current='true'] {
+    opacity: 1;
+}
+
+.switch button[aria-current='true'] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+}
+
+/* ---------- Coords ---------- */
+.coords {
+    position: relative;
+    height: calc((180 + 200 * var(--coords)) * 1vh);
+}
+
+.stage,
+.paper {
+    position: sticky;
+    top: var(--nav);
+    height: var(--stage);
+}
+
+.stage {
+    overflow: hidden;
+    background: var(--red);
+}
+
+/* show.js scales each word to fill the width */
+.word {
+    position: absolute;
+    top: 0;
     left: 50%;
-    width: var(--u);
-    opacity: 0;
-    transform-origin: 50% 100%;
+    display: flex;
+    font: 400 200px/1 'Anton', Impact, sans-serif;
+    white-space: nowrap;
+    transform-origin: 0 0;
+}
+
+.word i {
+    display: block;
+    overflow: hidden;
+    padding: 0 0.006em;
+    font-style: normal;
+}
+
+.word b {
+    display: block;
+    font-weight: 400;
     will-change: transform;
 }
 
-.card:not([data-front]) {
-    cursor: pointer;
+/* Until everything is in its place */
+.words,
+.title,
+.star {
+    visibility: hidden;
 }
 
-.pill {
-    position: relative;
-    height: calc(var(--u) * 1.28);
-    border: 4px solid var(--ink);
-    border-radius: 999px;
-    background: var(--colour);
+.page[data-ready] :is(.words, .title, .star) {
+    visibility: visible;
 }
 
-/* Round at the bottom, open at the top: the head stands out of the pill */
-.figure {
+.canvas {
     position: absolute;
-    inset: calc(var(--u) * -0.18) -4px 0;
-    overflow: hidden;
-    border-radius: 0 0 999px 999px;
-}
-
-.figure img,
-.disc img {
-    position: absolute;
-    max-width: none;
-}
-
-.figure .plainPhoto {
-    inset: auto 0 0;
-    width: 100%;
-    height: calc(var(--u) * 1.26);
-    border-radius: 999px;
-    object-fit: cover;
-}
-
-.disc .plainPhoto {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    touch-action: pan-y;
 }
 
-/* Arriving at the front lands with a wobble */
-.card[data-front] .pill {
-    animation: land 0.7s ease-out;
-    transform-origin: 50% 100%;
+.caption {
+    position: absolute;
+    bottom: clamp(22px, 5vh, 54px);
+    left: max(20px, 4vw);
+    max-width: 360px;
+    color: var(--ink, #fff);
 }
 
-.plate {
-    position: relative;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    min-height: 92px;
-    margin: calc(var(--u) * -0.22) calc(var(--u) * -0.02) 0;
-    padding: 10px 14px;
-    border-radius: 46px;
-    background: var(--ink);
-    text-align: center;
+.caption.right {
+    right: max(20px, 4vw);
+    left: auto;
+    text-align: right;
 }
 
-.plate h2 {
-    margin: 0;
-    font-size: clamp(17px, calc(var(--u) * 0.075), 25px);
-    font-weight: 600;
-    line-height: 1.2 !important;
+.caption :is(h2, h3) {
+    font-size: clamp(30px, 3.6vw, 52px);
+}
+
+.caption p {
+    margin-top: 6px;
+    font-size: 17px;
 }
 
 .links {
     display: flex;
-    justify-content: center;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.caption.right .links {
+    justify-content: flex-end;
 }
 
 .links a {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    min-width: 40px;
-    min-height: 40px;
-    padding: 0 clamp(6px, calc(var(--u) * 0.035), 12px);
-    border-radius: 999px;
-    color: var(--colour);
-    font-size: clamp(12.5px, calc(var(--u) * 0.06), 15px);
-    font-weight: 500;
-    cursor: pointer;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 2px solid currentColor;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 
-.links a:hover {
-    background: var(--colour);
-    color: var(--ink);
+.caption .links a:hover {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--ground);
 }
 
-/* Only the person at the front can be followed */
-.card:not([data-front]) .links {
-    visibility: hidden;
-}
-
-/* ---------- Controls ---------- */
-.controls {
+.hint {
     position: absolute;
-    inset: auto 0 12px;
-    z-index: 101;
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-    color: var(--ink);
+    right: max(20px, 4vw);
+    bottom: clamp(22px, 5vh, 54px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+    font-weight: 600;
+}
+
+.hint span {
+    display: block;
+    width: 2px;
+    height: 44px;
+    background: currentColor;
+    animation: drop 1.6s infinite cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+@keyframes drop {
+    0% {
+        transform: scaleY(0);
+        transform-origin: top;
+    }
+    55% {
+        transform: scaleY(1);
+        transform-origin: top;
+    }
+    56% {
+        transform: scaleY(1);
+        transform-origin: bottom;
+    }
+    100% {
+        transform: scaleY(0);
+        transform-origin: bottom;
+    }
+}
+
+/* ---------- Subcoords: a sheet of paper laid over the coords ---------- */
+.subcoords {
+    position: relative;
+    z-index: 2;
+    height: calc((300 + 140 * var(--subcoords)) * 1vh);
+    margin-top: calc(var(--stage) * -1);
+    overflow-x: clip;
+    color: var(--navy);
+}
+
+.paper {
+    background: var(--paper);
+    /* Only the torn edge may stick out, above */
+    clip-path: inset(-160px 0 0 0);
+}
+
+.edge {
+    position: absolute;
+    bottom: calc(100% - 2px);
+    left: -2%;
+    width: 104%;
+    max-width: none;
+    height: 110px;
     pointer-events: none;
 }
 
-.controls div {
-    display: flex;
-    gap: 10px;
-}
-
-.controls button {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border: 3px solid var(--ink);
-    border-radius: 50%;
-    background: #ffffff;
-    color: var(--ink);
-    cursor: pointer;
-    pointer-events: auto;
-    transition: transform 0.3s var(--spring);
-}
-
-.controls button:hover {
-    transform: scale(1.12);
-}
-
-.controls p {
-    margin: 0;
-    padding: 0 16px;
-    font-size: clamp(13px, 3.8vw, 15px);
-    font-weight: 600;
-    text-align: center;
-}
-
-/* ---------- The pit ---------- */
-.pit {
-    position: relative;
-    overflow: hidden;
-    border-top: 4px solid var(--ink);
-}
-
-.pitHead {
-    display: grid;
-    justify-items: center;
-    padding: clamp(48px, 7vw, 96px) 20px 0;
-    text-align: center;
-}
-
-.pitHead h2 {
-    margin: 0;
-    font-family: 'Anton', Impact, sans-serif;
-    font-size: clamp(46px, 9.4vw, 150px);
-    font-weight: 400;
-    line-height: 1.02 !important;
-    text-transform: uppercase;
-    text-wrap: balance;
-}
-
-.pitHead p {
-    max-width: 40ch;
-    margin: 16px 0 22px;
-    font-size: 17px;
-}
-
-.pitHead button {
-    position: relative;
-    z-index: 1;
-    min-height: 52px;
-    padding: 0 28px;
-    border: 0;
-    border-radius: 999px;
-    background: #b9ff12;
-    color: var(--ink);
-    font-size: 17px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform 0.3s var(--spring);
-}
-
-.pitHead button:hover {
-    transform: scale(1.07) rotate(-2deg);
-}
-
-.box {
-    position: relative;
-    height: clamp(420px, 72svh, 760px);
-}
-
-.ball {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--u);
-    height: var(--u);
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    cursor: grab;
-    touch-action: pan-y;
-    user-select: none;
-    will-change: transform;
-}
-
-.ball:active {
-    z-index: 1;
-    cursor: grabbing;
-}
-
-.disc {
+.code {
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: 50%;
-    background: var(--colour);
+    color: #98a0bb;
+    font: 14px/1.75 'Courier New', Courier, monospace;
+    white-space: pre;
 }
 
-.tag {
+.code div {
     position: absolute;
-    bottom: 3%;
-    left: 50%;
-    padding: 0.2em 0.8em;
-    border-radius: 999px;
-    background: var(--ink);
-    color: #ffffff;
-    font-size: clamp(13px, calc(var(--u) * 0.095), 21px);
-    font-weight: 600;
-    transform: translateX(-50%);
+    top: -6vh;
+    left: -3vw;
+    will-change: transform;
 }
 
-@keyframes land {
-    30% {
-        transform: scale(1.08, 0.92);
+.code div + div {
+    top: -14vh;
+    right: -4vw;
+    left: auto;
+}
+
+.title {
+    position: absolute;
+    right: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    perspective: 900px;
+}
+
+.title span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    background: var(--navy);
+    color: var(--paper);
+    font: 400 1em/1 'Anton', Impact, sans-serif;
+    will-change: transform;
+}
+
+.title .white {
+    background: #fffaf0;
+    color: var(--navy);
+}
+
+.title .gold {
+    background: var(--gold);
+    color: var(--navy);
+}
+
+.title .navyGold {
+    color: var(--gold);
+}
+
+.board {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+}
+
+.cutout {
+    position: absolute;
+    overflow: visible;
+}
+
+.cutout u {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    background-image: var(--photo);
+    background-repeat: no-repeat;
+}
+
+.star {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    fill: var(--gold);
+    pointer-events: none;
+    will-change: transform;
+}
+
+.label {
+    position: absolute;
+    top: 50%;
+    left: 6vw;
+    width: min(400px, 38vw);
+}
+
+.label.right {
+    right: 6vw;
+    left: auto;
+}
+
+.label > div {
+    padding: 26px 30px 30px;
+    background: var(--navy);
+    clip-path: polygon(0 3%, 7% 0, 19% 2%, 33% 0, 48% 3%, 63% 1%, 80% 3%, 100% 0, 98% 14%, 100% 33%, 98% 52%, 100% 71%, 99% 100%, 84% 97%, 69% 100%, 52% 97%, 37% 99%, 20% 97%, 2% 100%, 1% 78%, 2% 56%, 0 37%);
+    color: var(--paper);
+}
+
+.label h3 {
+    font-size: clamp(30px, 3.7vw, 54px);
+}
+
+.label p {
+    margin-top: 8px;
+}
+
+.label .links a:hover {
+    border-color: var(--gold);
+    background: var(--gold);
+    color: var(--navy);
+}
+
+/* ---------- Everyone ---------- */
+.everyone {
+    position: relative;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(28px, 6vw, 90px);
+    padding: clamp(48px, 8vw, 110px) max(20px, 4vw);
+    background: var(--navy);
+    color: var(--paper);
+}
+
+.everyone h2 {
+    font-size: clamp(34px, 4vw, 52px);
+}
+
+.everyone ul {
+    margin-top: 20px;
+    list-style: none;
+}
+
+.everyone li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 16px;
+    padding: 6px 0;
+    border-top: 2px solid rgba(255, 255, 255, 0.18);
+}
+
+.everyone li button {
+    min-height: 44px;
+    font-size: clamp(18px, 1.7vw, 22px);
+    font-weight: 600;
+    text-align: left;
+    transition: transform 0.25s, color 0.25s;
+}
+
+.everyone li button:hover {
+    color: var(--gold);
+    transform: translateX(10px);
+}
+
+.everyone li span {
+    display: flex;
+    gap: 16px;
+}
+
+.everyone li a {
+    line-height: 44px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.everyone li a:hover {
+    color: var(--gold);
+}
+
+@media (max-width: 900px) {
+    /* A plain strip, or the names cannot be read over the clothes */
+    .caption,
+    .caption.right {
+        right: 0;
+        bottom: -40px;
+        left: 0;
+        max-width: none;
+        padding: 18px 20px 62px;
+        background: var(--ground, var(--red));
+        text-align: left;
     }
-    55% {
-        transform: scale(0.96, 1.05);
+
+    .caption.right .links {
+        justify-content: flex-start;
     }
-    78% {
-        transform: scale(1.02, 0.98);
+
+    .links {
+        gap: 8px;
+    }
+
+    .links a {
+        padding: 0 14px;
+    }
+
+    .hint {
+        display: none;
+    }
+
+    .label,
+    .label.right {
+        top: auto;
+        right: 16px;
+        bottom: 22px;
+        left: 16px;
+        width: auto;
+    }
+
+    .label > div {
+        padding: 20px 24px 24px;
+    }
+
+    .code {
+        font-size: 11px;
+    }
+
+    .code div + div {
+        right: -60vw;
+    }
+
+    .everyone {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .page *,
-    .page *::before {
-        animation: none !important;
-        transition: none !important;
-    }
-
-    .pitHead button {
-        display: none;
+    .hint span {
+        animation: none;
     }
 }
