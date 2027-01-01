@@ -22,7 +22,8 @@ const pickQuery = (value, allowed) => {
     return allowed.includes(candidate) ? candidate : ''
 }
 
-export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePath }) {
+/** `onSignedOut` runs when someone who is not logged in wants to buy. Without it they go to the login page. */
+export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePath, onSignedOut }) {
     const router = useRouter()
     const auth = useContext(AuthContext)
     const [tier, setTier] = useState('')
@@ -135,7 +136,8 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
     const handleCheckout = async () => {
         setError(null)
         if (!auth?.isAuth) {
-            router.push(loginUrl(callbackPath()))
+            if (onSignedOut && packageOpen) onSignedOut()
+            else router.push(loginUrl(callbackPath()))
             return
         }
         if (passOnly ? !activeTier : !activeVariant) {
@@ -168,6 +170,7 @@ export default function usePassCheckout({ fest, me, meLoading, reloadMe, basePat
 
     return {
         isAuth: Boolean(auth?.isAuth),
+        loginHref: loginUrl(callbackPath()),
         tier: activeTier,
         setTier,
         variant: activeVariant,
