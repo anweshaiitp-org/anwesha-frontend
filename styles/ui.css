@@ -16,6 +16,19 @@
     --ui-font: inherit;
 }
 
+/* Passes, and buying one without logging in */
+[data-ui='passes'] {
+    --ui-bg: #10202a;
+    --ui-fg: #fff6e8;
+    --ui-muted: #8fa0a9;
+    --ui-line: rgba(255, 246, 232, 0.3);
+    --ui-hover: rgba(255, 246, 232, 0.1);
+    --ui-main: #ffa31a;
+    --ui-main-fg: #0b1a22;
+    --ui-danger: #ff9d85;
+    --ui-font: 'Poppins', sans-serif;
+}
+
 /* Contingent leader portal */
 [data-ui='portal'] {
     --ui-bg: #fffaf1;

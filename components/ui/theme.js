@@ -3,6 +3,7 @@ import { useRouter } from 'next/router'
 /** Each page's look for the controls. The colours are in styles/ui.css; every other page is `gold`. */
 const PAGE_THEMES = [
     ['/portal', 'portal'],
+    ['/anweshapass', 'passes'],
     ['/userRegister', 'signup'],
     ['/profile', 'profile'],
     ['/workshops', 'workshop'],

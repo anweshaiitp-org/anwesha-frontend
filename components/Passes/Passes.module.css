@@ -1661,7 +1661,7 @@
     text-transform: none;
 }
 
-.guest :is(input, select) {
+.guest :is(input, [role='combobox']) {
     min-height: 50px;
     border-color: var(--field-line);
     background-color: var(--field);
@@ -1669,16 +1669,16 @@
     font-size: 16px;
 }
 
-.guest :is(input, select)::placeholder {
+.guest :is(input, [role='combobox'])::placeholder {
     color: #8fa0a9;
 }
 
-.guest :is(input, select):focus {
+.guest :is(input, [role='combobox']):focus {
     border-color: var(--sun);
     box-shadow: 0 0 0 1px var(--sun);
 }
 
-.guest :is(input, select)[aria-invalid='true'] {
+.guest :is(input, [role='combobox'])[aria-invalid='true'] {
     border-color: #ff9d85;
 }
 

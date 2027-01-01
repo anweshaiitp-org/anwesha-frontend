@@ -7,16 +7,19 @@ export default function Collapsible({
     children,
     className,
     triggerClassName = '',
+    arrow = true,
 }) {
     return (
         <RadixCollapsible.Root className={className}>
             <RadixCollapsible.Trigger className={`ui-fold ${triggerClassName}`}>
                 {title}
-                <ChevronDown
-                    size={16}
-                    aria-hidden="true"
-                    className="ui-chevron"
-                />
+                {arrow && (
+                    <ChevronDown
+                        size={16}
+                        aria-hidden="true"
+                        className="ui-chevron"
+                    />
+                )}
             </RadixCollapsible.Trigger>
             <RadixCollapsible.Content>{children}</RadixCollapsible.Content>
         </RadixCollapsible.Root>

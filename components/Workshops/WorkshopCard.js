@@ -1,6 +1,7 @@
 import { Check, Lock } from 'lucide-react'
 import { MY_WORKSHOPS_PATH, offeredModes, workshopDates } from '../../lib/workshops'
 import { Button, ButtonLink, cx } from '../Fest/ui'
+import Collapsible from '../ui/collapsible'
 import ModePicker from './ModePicker'
 import WorkshopPoster from './WorkshopPoster'
 import { BODY_FONT, SUBTITLE_FONT } from './theme'
@@ -119,13 +120,19 @@ export default function WorkshopCard({ workshop, selection, registeredMode, stat
                 {summary && <p className="line-clamp-3 text-sm leading-relaxed text-[#e6e2d8]">{summary}</p>}
 
                 {description && description !== summary && (
-                    <details className="group text-sm">
-                        <summary className="w-fit cursor-pointer list-none text-[#F2E279] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#F2E279] [&::-webkit-details-marker]:hidden">
-                            <span className="group-open:hidden">Read more</span>
-                            <span className="hidden group-open:inline">Show less</span>
-                        </summary>
+                    <Collapsible
+                        className="text-sm"
+                        arrow={false}
+                        triggerClassName="group text-[#F2E279] underline-offset-4 hover:underline"
+                        title={
+                            <>
+                                <span className="group-data-[state=open]:hidden">Read more</span>
+                                <span className="hidden group-data-[state=open]:inline">Show less</span>
+                            </>
+                        }
+                    >
                         <p className="mt-2 whitespace-pre-line leading-relaxed text-[#e6e2d8]">{description}</p>
-                    </details>
+                    </Collapsible>
                 )}
 
                 <div className="mt-auto space-y-3 pt-1 font-sans">
