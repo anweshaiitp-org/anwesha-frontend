@@ -181,14 +181,6 @@ export default function PassesDrop({ dropAt, live, href = '/anweshapass', regist
                         <Bird />
                     </div>
                 </div>
-
-                {isLive && (
-                    <div className={styles.chips} aria-hidden="true">
-                        {Array.from({ length: 18 }, (_, i) => (
-                            <i key={i} style={{ '--i': i }} />
-                        ))}
-                    </div>
-                )}
             </div>
         </section>
     )
