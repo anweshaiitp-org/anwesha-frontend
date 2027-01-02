@@ -470,3 +470,31 @@ h6 {
     z-index: 9999999 !important;
     top: 100px !important;
 }
+
+/* Atom payment screen. Atom's script puts it at z-index 1000, under our navbar, and sizes it
+   with 100vw/100vh, which runs under scrollbars and phone browser bars. */
+#atom_jiffy_pay,
+#iFrameAtomLoader {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    z-index: 10000000 !important;
+    pointer-events: auto !important;
+}
+
+#aipayErrorModal {
+    z-index: 10000001 !important;
+    pointer-events: auto !important;
+}
+
+/* Only the payment screen scrolls while it is open */
+html:has(#atom_jiffy_pay[style*='display: block']),
+html:has(#atom_jiffy_pay[style*='display: block']) body {
+    overflow: hidden !important;
+}
