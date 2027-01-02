@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -38,23 +37,6 @@ const FOOTER_LINKS = [
  */
 const Footer = () => {
     const pathname = usePathname()
-    const devRef = useRef(null)
-
-    // One shine across the developers pill, the first time it is fully on screen
-    useEffect(() => {
-        const pill = devRef.current
-        if (!pill || !('IntersectionObserver' in window)) return undefined
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (!entry.isIntersecting) return
-                pill.setAttribute('data-shine', '')
-                observer.disconnect()
-            },
-            { threshold: 1 }
-        )
-        observer.observe(pill)
-        return () => observer.disconnect()
-    }, [])
 
     const isCA_page = pathname === '/campusambassador' || pathname === '/social-icon'
 
@@ -93,9 +75,10 @@ const Footer = () => {
                             ))}
                             <li className={styles.devItem}>
                                 <Link
-                                    ref={devRef}
                                     href="/developers"
-                                    className={styles.devPill}
+                                    className={styles.devIconLink}
+                                    aria-label="Meet the developers"
+                                    title="Meet the developers"
                                     aria-current={pathname === '/developers' ? 'page' : undefined}
                                 >
                                     <span className={styles.code} aria-hidden="true">
@@ -103,7 +86,9 @@ const Footer = () => {
                                         <i>/</i>
                                         <i>&gt;</i>
                                     </span>
-                                    Meet the developers
+                                    <span className={styles.devTooltip} aria-hidden="true">
+                                        Meet the developers
+                                    </span>
                                 </Link>
                             </li>
                         </ul>

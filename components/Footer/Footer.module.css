@@ -96,38 +96,58 @@
     transform: translateY(-2px);
 }
 
-/* Developers: a gold pill, set a little apart because it is not a social link */
+/* Developers: circular </> icon matching social links, with hover tooltip */
 .devItem {
-    margin-left: 10px;
+    position: relative;
 }
 
-.socials .devPill {
+.socials .devIconLink {
     position: relative;
-    gap: 9px;
-    width: auto;
-    padding: 0 18px 0 15px;
-    overflow: hidden;
-    border-color: #deb25b;
-    border-radius: 999px;
+    border-color: rgba(222, 178, 91, 0.55);
     background: rgba(222, 178, 91, 0.08);
     color: #deb25b;
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 18px;
-    font-weight: 600;
-    white-space: nowrap;
 }
 
-.socials .devPill:hover,
-.socials .devPill[aria-current='page'] {
+.socials .devIconLink:hover,
+.socials .devIconLink:focus-visible,
+.socials .devIconLink[aria-current='page'] {
     border-color: #deb25b;
     background: #deb25b;
     color: #151415;
 }
 
+.devTooltip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translate(-50%, 4px);
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(222, 178, 91, 0.55);
+    background: #151415;
+    color: #deb25b;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 5;
+}
+
+.socials .devIconLink:hover .devTooltip,
+.socials .devIconLink:focus-visible .devTooltip {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
 .code {
     display: inline-flex;
     gap: 1px;
-    font: 700 14px/1 ui-monospace, Menlo, Consolas, monospace;
+    font: 700 12px/1 ui-monospace, Menlo, Consolas, monospace;
 }
 
 .code i {
@@ -135,38 +155,16 @@
     transition: transform 0.22s ease;
 }
 
-.devPill:hover .code i:first-child {
-    transform: translateX(-3px);
+.devIconLink:hover .code i:first-child {
+    transform: translateX(-2px);
 }
 
-.devPill:hover .code i:last-child {
-    transform: translateX(3px);
-}
-
-.devPill::after {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 205, 0.6) 50%, transparent 65%);
-    transform: translateX(-100%);
-    content: '';
-    pointer-events: none;
-}
-
-.devPill[data-shine]::after {
-    animation: shine 1.1s ease-out 0.4s;
-}
-
-@keyframes shine {
-    to {
-        transform: translateX(100%);
-    }
+.devIconLink:hover .code i:last-child {
+    transform: translateX(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .devPill[data-shine]::after {
-        animation: none;
-    }
-
+    .devTooltip,
     .code i {
         transition: none;
         transform: none !important;
