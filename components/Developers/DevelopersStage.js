@@ -6,9 +6,8 @@ import { peopleFrom } from './people'
 import { startShow } from './show'
 import styles from './Developers.module.css'
 
-const mono = JetBrains_Mono({ subsets: ['latin'], weight: ['500', '700'] })
+const mono = JetBrains_Mono({ subsets: ['latin'], weight: '700' })
 
-const COUNTS = { 2: 'two', 3: 'three', 4: 'four', 5: 'five' }
 const STARS = 11
 const STAR =
     'M-10-48H10L7-17 33-33 43-16 16-0 43 16 33 33 7 17 10 48H-10L-7 17-33 33-43 16-16 0-43-16-33-33-7-17Z'
@@ -195,11 +194,6 @@ export default function DevelopersStage({ members }) {
                         <h2>
                             <Typed text="Web and app team" />
                         </h2>
-                        <p>
-                            <Typed
-                                text={`Led by ${COUNTS[coords.length] || coords.length} coords.`}
-                            />
-                        </p>
                     </div>
                     {coords.map((person, i) => {
                         const { ink, ground } = lookOf(i + 1)

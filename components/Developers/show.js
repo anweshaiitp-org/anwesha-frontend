@@ -707,7 +707,7 @@ function run(root, coords, subcoords) {
     root.setAttribute('data-ready', '')
 
     // The opening text types itself like in a terminal: the block stands on the next letter
-    const headingEnd = typed.findIndex((key) => key.dataset.key === 'end')
+    const length = typed.length - 1
     const typeTo = (count) =>
         typed.forEach((key, i) => {
             key.toggleAttribute('data-typed', i < count)
@@ -719,7 +719,7 @@ function run(root, coords, subcoords) {
     const opening = []
     if (calm || window.scrollY > H) {
         show.intro = 1
-        typeTo(typed.length - 1)
+        typeTo(length)
     } else {
         opening.push(
             gsap.to(show, { intro: 1, duration: 2.8, ease: 'power1.inOut' }),
@@ -733,15 +733,7 @@ function run(root, coords, subcoords) {
             }),
             gsap
                 .timeline({ delay: 1.1, defaults: { ease: 'none', onUpdate: typeOn } })
-                .to(typing, { count: headingEnd, duration: headingEnd * 0.075 })
-                .to(
-                    typing,
-                    {
-                        count: typed.length - 1,
-                        duration: (typed.length - 1 - headingEnd) * 0.045,
-                    },
-                    '+=0.35'
-                )
+                .to(typing, { count: length, duration: length * 0.075 })
                 // Done: from now on the cursor blinks
                 .set(intro, { attr: { 'data-done': '' } })
         )

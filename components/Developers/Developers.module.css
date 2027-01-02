@@ -183,11 +183,6 @@
     text-transform: none;
 }
 
-.terminal p {
-    font-family: inherit;
-    font-weight: 500;
-}
-
 .terminal [data-key] {
     color: transparent;
 }
