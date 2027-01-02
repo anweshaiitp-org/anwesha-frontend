@@ -10,13 +10,15 @@ import { API_HOST, api, safeInternalPath } from '../lib/api'
 import { normalizeGender } from '../lib/fest'
 import {
     AuthAlert,
+    AuthBackToLogin,
     AuthButton,
     AuthField,
     AuthLayout,
-    AuthSelect,
     AuthStatusSpinner,
     authShellStyles as shell,
 } from '../components/UserRegister-Login/AuthShell'
+import AuthSelect from '../components/UserRegister-Login/AuthShell/AuthSelect'
+import DatePicker from '../components/ui/date-picker'
 import styles from '../styles/account-forms.module.css'
 
 const mapBackendUserTypeToSelect = (user) => {
@@ -276,6 +278,7 @@ export default function CompleteProfilePage() {
                 cardTitle="Confirm your details"
                 cardSubtitle="You can change everything except your verified email."
                 progress={progress}
+                topLink={<AuthBackToLogin href="/" label="Back to home" />}
                 wide
             >
                 {!ready ? (
@@ -437,8 +440,8 @@ export default function CompleteProfilePage() {
                                     <option value="OTHER">Other</option>
                                 </AuthSelect>
                                 <AuthField
+                                    as={DatePicker}
                                     id="dob"
-                                    type="date"
                                     max={todayIso()}
                                     label="Date of birth"
                                     value={dob}

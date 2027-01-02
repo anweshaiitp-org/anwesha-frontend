@@ -7,7 +7,8 @@ import { cleanEmail, personFromProfile } from '../../lib/person'
 import ConfirmDialog from '../Fest/ConfirmDialog'
 import DocumentsModal from '../Fest/DocumentsModal'
 import { missingDocuments } from '../Fest/documents'
-import { Alert, Badge, Button, EmptyState, Input, Select, cx } from '../Fest/ui'
+import { Select } from '../Fest/controls'
+import { Alert, Badge, Button, EmptyState, Input, cx } from '../Fest/ui'
 import CsvImportModal from './CsvImportModal'
 import MemberFormModal from './MemberFormModal'
 
@@ -155,7 +156,7 @@ export default function MembersTab({ formId, form, catalog, members, profile, re
                         <Input id="member-search" type="search" placeholder="Search name, email, ID" value={query} onChange={(event) => setQuery(event.target.value)} className="pl-9" />
                     </div>
                     <label htmlFor="member-filter" className="sr-only">Filter by status</label>
-                    <Select id="member-filter" value={filter} onChange={(event) => setFilter(event.target.value)} className="sm:w-48">
+                    <Select id="member-filter" value={filter} onChange={(event) => setFilter(event.target.value)} wrapClassName="sm:w-48">
                         {FILTERS.map((option) => (
                             <option key={option.value} value={option.value}>
                                 {option.label}

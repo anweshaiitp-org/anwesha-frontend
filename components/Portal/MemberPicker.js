@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { Input, cx } from '../Fest/ui'
+import Checkbox from '../ui/checkbox'
 
 export default function MemberPicker({ idPrefix, members, selected, onChange, max, describe, emptyText = 'No members to choose from.', disabled }) {
     const [query, setQuery] = useState('')
@@ -72,14 +73,7 @@ export default function MemberPicker({ idPrefix, members, selected, onChange, ma
                                     blocked || disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
                                 )}
                             >
-                                <input
-                                    id={inputId}
-                                    type="checkbox"
-                                    checked={checked}
-                                    onChange={() => toggle(member.member_id)}
-                                    disabled={blocked || disabled}
-                                    className="h-4 w-4 shrink-0 accent-[#e7c165]"
-                                />
+                                <Checkbox id={inputId} checked={checked} onChange={() => toggle(member.member_id)} disabled={blocked || disabled} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate text-sm font-medium text-[#f3ecf7]">{member.full_name}</span>
                                     <span className="block truncate text-xs text-[#9c8aa8]">{describe ? describe(member) : member.email_id}</span>

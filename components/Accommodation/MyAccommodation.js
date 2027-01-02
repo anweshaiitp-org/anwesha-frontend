@@ -4,6 +4,7 @@ import { CalendarDays, Clock, Users } from 'lucide-react'
 import Loader, { ButtonLoader } from '../Loader'
 import { startAtomPayment } from '../../lib/atomPay'
 import { keepSame } from '../../lib/sameData'
+import { useConfirm } from '../ui/alert-dialog'
 import styles from './MyAccommodation.module.css'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
@@ -53,6 +54,7 @@ function MyAccommodation({ getAuthHeaders, highlightId, refreshKey = 0, onLoaded
     const [loading, setLoading] = useState(true)
     const [payingId, setPayingId] = useState(null)
     const [cancellingId, setCancellingId] = useState(null)
+    const [confirm, confirmDialog] = useConfirm()
     const [now, setNow] = useState(() => Date.now())
 
     const authRef = useRef(getAuthHeaders)
@@ -108,7 +110,13 @@ function MyAccommodation({ getAuthHeaders, highlightId, refreshKey = 0, onLoaded
 
     const cancel = async (request) => {
         if (cancellingId) return
-        if (!window.confirm('Cancel this accommodation request? Any allotted room will be released.')) return
+        const sure = await confirm({
+            title: 'Cancel this accommodation request?',
+            text: 'Any allotted room will be released.',
+            action: 'Cancel request',
+            cancel: 'Keep it',
+        })
+        if (!sure) return
         setCancellingId(request.id)
         try {
             const res = await fetch(`${host}/accommodation/cancel`, {
@@ -133,6 +141,7 @@ function MyAccommodation({ getAuthHeaders, highlightId, refreshKey = 0, onLoaded
     return (
         <section className={styles.wrapper} aria-labelledby="my-accommodation-title">
             <h2 id="my-accommodation-title" className={styles.heading}>My accommodation</h2>
+            {confirmDialog}
             <ul className={styles.list}>
                 {requests.map((request) => {
                     const copy = request.refund_required && request.status !== 'CONFIRMED'

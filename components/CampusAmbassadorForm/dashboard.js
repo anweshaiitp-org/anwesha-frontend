@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ToastContainer, toast } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import Select from '../ui/select'
 import styles from './style.module.css'
 import GreetingLottie from '../displaylottie'
 import { ButtonLoader } from '../Loader'
@@ -167,13 +168,13 @@ function SubmitWork({ onSubmitted }) {
                         <div className={styles.field}>
                             <label htmlFor="ca_platform">Platform</label>
                             <br />
-                            <select id="ca_platform" value={form.platform || PLATFORMS[0].value} onChange={set('platform')}>
+                            <Select id="ca_platform" value={form.platform || PLATFORMS[0].value} onChange={set('platform')}>
                                 {PLATFORMS.map((p) => (
                                     <option key={p.value} value={p.value}>
                                         {p.label}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </div>
                         {field('proof_url', 'Link to the post', { type: 'url', placeholder: 'https://www.instagram.com/reel/…' })}
                     </>
@@ -183,13 +184,13 @@ function SubmitWork({ onSubmitted }) {
                         <div className={styles.field}>
                             <label htmlFor="ca_activity">What did you do?</label>
                             <br />
-                            <select id="ca_activity" value={form.activity_type || OFFLINE_TYPES[0].value} onChange={set('activity_type')}>
+                            <Select id="ca_activity" value={form.activity_type || OFFLINE_TYPES[0].value} onChange={set('activity_type')}>
                                 {OFFLINE_TYPES.map((p) => (
                                     <option key={p.value} value={p.value}>
                                         {p.label}
                                     </option>
                                 ))}
-                            </select>
+                            </Select>
                         </div>
                         {field('proof_url', 'Link to photos', { type: 'url', placeholder: 'https://drive.google.com/…' })}
                     </>

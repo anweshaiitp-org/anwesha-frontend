@@ -31,6 +31,7 @@ export function AuthLayout({
     cardTitle = title,
     cardSubtitle = subtitle,
     leftExtra = null,
+    topLink = null,
     children,
 }) {
     const reduceMotion = useReducedMotion()
@@ -97,6 +98,7 @@ export function AuthLayout({
                 aria-labelledby="auth-page-title"
             >
                 <div className={wide ? styles.cardInnerWide : styles.cardInner}>
+                    {topLink && <div className={styles.topLink}>{topLink}</div>}
                     {!hideCardHeader && (
                         <header className={styles.cardHeader}>
                             <h2 className={styles.cardTitle}>{cardTitle}</h2>
@@ -136,7 +138,9 @@ export function AuthAlert({ variant = 'info', title, children }) {
     )
 }
 
+/** `as` draws another control in the same field, for example the date picker. */
 export function AuthField({
+    as: Control = 'input',
     id,
     label,
     icon: Icon,
@@ -165,7 +169,7 @@ export function AuthField({
                         <Icon size={17} />
                     </span>
                 )}
-                <input
+                <Control
                     id={id}
                     className={[
                         styles.input,
@@ -185,33 +189,6 @@ export function AuthField({
                 </span>
             )}
             {!error && hint && <span className={hintClass}>{hint}</span>}
-        </div>
-    )
-}
-
-export function AuthSelect({ id, label, error, children, ...selectProps }) {
-    return (
-        <div className={styles.field}>
-            <label htmlFor={id} className={styles.label}>
-                {label}
-            </label>
-            <div className={`${styles.inputWrap} ${styles.selectWrap}`}>
-                <select
-                    id={id}
-                    className={`${styles.input} ${
-                        error ? styles.inputError : ''
-                    }`}
-                    aria-invalid={Boolean(error) || undefined}
-                    {...selectProps}
-                >
-                    {children}
-                </select>
-            </div>
-            {error && (
-                <span className={`${styles.hint} ${styles.hintError}`}>
-                    {error}
-                </span>
-            )}
         </div>
     )
 }

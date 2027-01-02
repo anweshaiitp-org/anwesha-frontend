@@ -10,6 +10,7 @@ import ConfirmDialog from '../Fest/ConfirmDialog'
 import OrderBreakdown from '../Fest/OrderBreakdown'
 import useNow from '../Fest/useNow'
 import { Badge, Button, EmptyState } from '../Fest/ui'
+import Collapsible from '../ui/collapsible'
 
 const METHOD_LABEL = {
     ONLINE: 'Paid online',
@@ -87,8 +88,7 @@ function OrderCard({ order, now, dueAt, onPay, onCancel, paying }) {
                 </ul>
             )}
 
-            <details className="mt-3 text-sm">
-                <summary className="cursor-pointer text-xs font-semibold text-[#e7c165]">View items</summary>
+            <Collapsible title="View items" className="mt-3 text-sm" triggerClassName="text-xs font-semibold text-[#e7c165]">
                 <div className="mt-2">
                     <OrderBreakdown
                         items={order.items}
@@ -98,7 +98,7 @@ function OrderCard({ order, now, dueAt, onPay, onCancel, paying }) {
                         couponCode={order.coupon_code}
                     />
                 </div>
-            </details>
+            </Collapsible>
         </li>
     )
 }

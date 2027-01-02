@@ -115,7 +115,7 @@ const IndexPage = () => {
                 <SectionSeam above={70} below={40} />
                 <SpecialEventsSection />
                 <SectionSeam above={60} below={40} />
-                <FestPassesSection  />
+                <FestPassesSection dropAt="2027-01-01T09:00:00+05:30" />
                 <ContingentCall />
                 <SectionSeam above={90} below={60} />
                 <ThemeSoon />

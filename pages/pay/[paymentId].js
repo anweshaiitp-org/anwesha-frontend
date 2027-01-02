@@ -10,6 +10,7 @@ import useNow from '../../components/Fest/useNow'
 import { ButtonLink, ErrorBlock, LoadingBlock } from '../../components/Fest/ui'
 import { AuthLayout } from '../../components/UserRegister-Login/AuthShell'
 import { loginUrl } from '../../lib/api'
+import { guestPayerToken } from '../../lib/guestBooking'
 import { holdUntil, isBookingLapsed } from '../../lib/externalPayment'
 import useExternalPayment from '../../lib/useExternalPayment'
 import editorialStyles from '../../styles/fest-editorial.module.css'
@@ -54,7 +55,7 @@ export default function ExternalPaymentPage() {
     const router = useRouter()
     const auth = useContext(AuthContext)
     const paymentId = typeof router.query.paymentId === 'string' ? router.query.paymentId : ''
-    const ready = router.isReady && Boolean(auth?.isAuth) && !auth?.mustChangePassword
+    const ready = router.isReady && (auth?.isAuth ? !auth.mustChangePassword : Boolean(guestPayerToken()))
     const { payment, booking, error, loading, stage, reload, apply, retry } = useExternalPayment(paymentId, ready)
     const [editing, setEditing] = useState(false)
     const routerRef = useRef(router)

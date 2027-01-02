@@ -10,7 +10,9 @@ import {
     promptGoogleOneTapWhenIdle,
     setDefaultGoogleHandler,
 } from '../lib/googleAuth'
+import { guestPayerToken } from '../lib/guestBooking'
 import { keepSame, keepSignedLink } from '../lib/sameData'
+import { PUBLIC_PAGES } from '../lib/site'
 import { isGmail, PERSONAL_EMAIL_MESSAGE } from '../lib/personalEmail'
 
 const host = process.env.NEXT_PUBLIC_HOST || '/api/backend'
@@ -73,6 +75,9 @@ const ONBOARDING_EXEMPT = [
     '/terms',
 ]
 
+// Someone who has not finished their details may still look around; only pages that need an account ask for them
+const BROWSING_PAGES = new Set([...PUBLIC_PAGES, '/events/[eventId]'])
+
 const safeCallback = (value, fallback) => {
     const path = Array.isArray(value) ? value[0] : value
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return fallback
@@ -124,9 +129,13 @@ const PrivateRoute = ({ children }) => {
             Boolean(localStorage.getItem('anwesha_token')) &&
             !isTokenExpired(localStorage.getItem('anwesha_token'))
 
-        if (!auth.isAuth && !hasStoredToken && isProtectedRoute && !isPublicAuthPage) {
+        // Someone who booked a pass without logging in pays for it there
+        const isGuestPayment = router.pathname.startsWith('/pay/') && Boolean(guestPayerToken())
+
+        if (!auth.isAuth && !hasStoredToken && isProtectedRoute && !isPublicAuthPage && !isGuestPayment) {
             const callback = encodeURIComponent(router.asPath || router.pathname)
-            router.push(`/userLogin?callbackUrl=${callback}`)
+            // Replaced, so that Back does not return to a page that sends them here again
+            router.replace(`/userLogin?callbackUrl=${callback}`)
             return
         }
 
@@ -143,16 +152,18 @@ const PrivateRoute = ({ children }) => {
                 '/profile'
             )
             if (auth.onboardingRequired) {
-                router.push(completeProfileUrl(target))
+                router.replace(completeProfileUrl(target))
             } else if (auth.mustChangePassword) {
-                router.push(setPasswordUrl(target))
+                router.replace(setPasswordUrl(target))
             } else {
-                router.push(target)
+                router.replace(target)
             }
             return
         }
 
-        const isOnboardingExempt = ONBOARDING_EXEMPT.some((route) => router.pathname.startsWith(route))
+        const isOnboardingExempt =
+            BROWSING_PAGES.has(router.pathname) ||
+            ONBOARDING_EXEMPT.some((route) => router.pathname.startsWith(route))
         if (auth.isAuth && auth.onboardingRequired && !isOnboardingExempt) {
             router.replace(completeProfileUrl(router.asPath))
             return
@@ -364,12 +375,13 @@ const AuthProvider = ({ children }) => {
                 fallbackTarget
             )
 
+            const go = (url) => (fromAuthPage ? router.replace(url) : router.push(url))
             if (data.onboarding_required) {
-                router.push(completeProfileUrl(target))
+                go(completeProfileUrl(target))
             } else if (data.user?.must_change_password) {
-                router.push(setPasswordUrl(target))
+                go(setPasswordUrl(target))
             } else if (fromAuthPage) {
-                router.push(target)
+                go(target)
             } else {
                 getUser(data.token)
             }

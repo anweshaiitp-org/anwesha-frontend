@@ -6,6 +6,7 @@ import { chunk, entryPayload, readMembersCsv, templateCsv, validateEntries } fro
 import { cleanEmail } from '../../lib/person'
 import Modal from '../Fest/Modal'
 import { Alert, Badge, Button, cx } from '../Fest/ui'
+import Collapsible from '../ui/collapsible'
 import { sortedPasses, stayOnSale } from './PassStayFields'
 
 const BATCH_SIZE = 50
@@ -39,8 +40,7 @@ function FormatGuide({ catalog, targetCollege }) {
         ['accommodation_variant', stayOnSale(catalog) ? 'ACCOMMODATION (needed for every contingent member)' : 'Leave blank (stays are not on sale)'],
     ]
     return (
-        <details className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm">
-            <summary className="cursor-pointer font-semibold text-[#e7c165]">Column guide</summary>
+        <Collapsible title="Column guide" className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm" triggerClassName="font-semibold text-[#e7c165]">
             <dl className="mt-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-[180px_1fr]">
                 {rows.map(([column, help]) => (
                     <div key={column} className="contents">
@@ -49,7 +49,7 @@ function FormatGuide({ catalog, targetCollege }) {
                     </div>
                 ))}
             </dl>
-        </details>
+        </Collapsible>
     )
 }
 

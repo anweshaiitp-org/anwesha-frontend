@@ -1,6 +1,7 @@
 import { memo, useState } from 'react'
 import Link from 'next/link'
 import { CalendarDays, Clock, MapPin, Users, Video } from 'lucide-react'
+import Collapsible from '../../ui/collapsible'
 import styles from '../../../styles/profile-redesign.module.css'
 import { DEFAULT_POSTER } from '../../Events/eventsData'
 import { ButtonLoader } from '../../Loader'
@@ -60,8 +61,7 @@ function EventRow({ item, index, payingId, onPayItem }) {
                         )}
                     </div>
                     {(item.description || item.members?.length > 0) && (
-                        <details className={styles.more}>
-                            <summary>{item.members?.length > 0 ? 'Team and details' : 'About this event'}</summary>
+                        <Collapsible className={styles.more} title={item.members?.length > 0 ? 'Team and details' : 'About this event'}>
                             {item.description && <p>{item.description}</p>}
                             {item.members?.length > 0 && (
                                 <p>
@@ -69,7 +69,7 @@ function EventRow({ item, index, payingId, onPayItem }) {
                                     Members: {item.members.join(', ')}
                                 </p>
                             )}
-                        </details>
+                        </Collapsible>
                     )}
                 </div>
 

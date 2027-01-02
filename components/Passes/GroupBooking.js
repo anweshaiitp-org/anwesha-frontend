@@ -1,14 +1,25 @@
 import { useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Search, UserPlus, X } from 'lucide-react'
 import { api, loginUrl } from '../../lib/api'
-import { festErrorMessage, formatINR } from '../../lib/fest'
+import { TEAM_SIZE, festErrorMessage, formatINR } from '../../lib/fest'
 import { Spinner, cx } from '../Fest/ui'
 import { CheckoutError } from './PassPurchase'
 import useStageIn from './useStageIn'
 import styles from './Passes.module.css'
 
+const TeamRequestModal = dynamic(() => import('./TeamRequestModal'), { ssr: false })
+
 const MAX_PEOPLE = 10
+
+const REQUEST_STEPS = [
+    `Send a request with the number of people, at least ${TEAM_SIZE.GROUP.min}, counting you.`,
+    'Our team contacts you about the price and the payment.',
+    'You get a private link for your group by email.',
+    'Everyone opens the link and fills in their own details, with their Aadhaar card and college ID.',
+    'Our team checks the IDs. Then everyone gets their own ticket.',
+]
 
 const buildSteps = (withStay) => [
     `Every teammate creates an Anwesha account${withStay ? ' and sets their gender in their profile' : ''}.`,
@@ -214,12 +225,18 @@ function Builder({ checkout, me, pack, teammates, setTeammates }) {
     )
 }
 
-/** One person adds teammates by email or Anwesha ID and pays for everyone at once. Needs a login. */
+/**
+ * One person adds teammates by email or Anwesha ID and pays for everyone at once. Needs a login.
+ * While the team has set no group prices, larger groups send a request here instead.
+ */
 export default function GroupBooking({ checkout, fest, profile }) {
     const sectionRef = useRef(null)
     const [teammates, setTeammates] = useState([])
     const { isAuth, heldPass, confirmed, packageOpen, pack, groupError } = checkout
-    const open = packageOpen && Boolean(pack)
+    const open = packageOpen && fest.hasGroups
+    const byRequest = !fest.loading && !fest.hasGroups
+    const [requesting, setRequesting] = useState(false)
+    const steps = byRequest ? REQUEST_STEPS : buildSteps(fest.withStay)
 
     useStageIn(sectionRef, (tl) => {
         tl.from('[data-group-head]', { y: 28, autoAlpha: 0 }, 0)
@@ -249,10 +266,18 @@ export default function GroupBooking({ checkout, fest, profile }) {
                         <h2 id="group-title" className={styles.heading}>
                             Bring your friends. Pay less.
                         </h2>
-                        <p className={styles.packText}>Book for 2 to 10 people in one payment. Everyone gets the {fest.withStay ? 'full pass, stay and food' : '3-day pass'} on their own account.</p>
+                        <p className={styles.packText}>
+                            {byRequest ? `Coming with ${TEAM_SIZE.GROUP.min} or more people? Send us a request.` : 'Book for 2 to 10 people in one payment.'} Everyone gets the{' '}
+                            {fest.withStay ? 'full pass, stay and food' : '3-day pass'} on their own account.
+                        </p>
+                        {byRequest && (
+                            <button type="button" className={cx(styles.pay, 'mb-8')} onClick={() => setRequesting(true)}>
+                                Request group registration
+                            </button>
+                        )}
                     </div>
                     <ol className={styles.groupSteps}>
-                        {buildSteps(fest.withStay).map((step) => (
+                        {steps.map((step) => (
                             <li key={step} data-group-step>
                                 {step}
                             </li>
@@ -269,6 +294,7 @@ export default function GroupBooking({ checkout, fest, profile }) {
                     </div>
                 )}
             </div>
+            {requesting && <TeamRequestModal type="GROUP" needsStay={fest.withStay} onClose={() => setRequesting(false)} />}
         </section>
     )
 }

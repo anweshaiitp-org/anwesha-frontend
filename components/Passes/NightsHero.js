@@ -115,7 +115,7 @@ export default function NightsHero({ fest, checkout }) {
                                         ))}
                                     </p>
                                 )}
-                                {packageOpen && !fest.withStay && <p className={styles.note}>You upload your ID after the payment.</p>}
+                                {packageOpen && !fest.withStay && checkout.isAuth && <p className={styles.note}>You upload your ID after the payment.</p>}
                                 {packageOpen ? (
                                     fest.stayLive ? <a href="#passes">Grab now</a> : <PayButton checkout={checkout} label="Grab now" />
                                 ) : fest.loading ? (

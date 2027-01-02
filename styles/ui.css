@@ -1,0 +1,567 @@
+/* shadcn/ui controls (components/ui). Every page has its own colours: see the themes here and components/ui/theme.js. */
+
+/* Every page without its own colours below */
+[data-ui] {
+    --ui-bg: #1c1023;
+    --ui-fg: #f3ecf7;
+    --ui-muted: #a796b3;
+    --ui-line: rgba(212, 175, 78, 0.45);
+    --ui-line-width: 1px;
+    --ui-hover: rgba(231, 193, 101, 0.14);
+    --ui-main: #e7c165;
+    --ui-main-fg: #1c1023;
+    --ui-danger: #f87171;
+    --ui-radius: 12px;
+    --ui-shadow: 0 18px 44px rgba(0, 0, 0, 0.6);
+    --ui-font: inherit;
+}
+
+/* Passes, and buying one without logging in */
+[data-ui='passes'] {
+    --ui-bg: #10202a;
+    --ui-fg: #fff6e8;
+    --ui-muted: #8fa0a9;
+    --ui-line: rgba(255, 246, 232, 0.3);
+    --ui-hover: rgba(255, 246, 232, 0.1);
+    --ui-main: #ffa31a;
+    --ui-main-fg: #0b1a22;
+    --ui-danger: #ff9d85;
+    --ui-font: 'Poppins', sans-serif;
+}
+
+/* Contingent leader portal */
+[data-ui='portal'] {
+    --ui-bg: #fffaf1;
+    --ui-fg: #14102b;
+    --ui-muted: #6d6680;
+    --ui-line: #14102b;
+    --ui-line-width: 1.5px;
+    --ui-hover: #ffe9cf;
+    --ui-main: #ffa31a;
+    --ui-main-fg: #14102b;
+    --ui-danger: #b00d3d;
+    --ui-radius: 10px;
+    --ui-shadow: 4px 4px 0 #ef0f7e;
+    --ui-open: #ef0f7e;
+    --ui-font: 'Poppins', sans-serif;
+}
+
+/* Finish your profile and event registration */
+[data-ui='auth'] {
+    --ui-bg: #ffffff;
+    --ui-fg: #14102b;
+    --ui-muted: #6d6680;
+    --ui-line: #14102b;
+    --ui-line-width: 1.5px;
+    --ui-hover: #ffe9cf;
+    --ui-main: #ef0f7e;
+    --ui-main-fg: #ffffff;
+    --ui-danger: #b00d3d;
+    --ui-radius: 10px;
+    --ui-shadow: 4px 4px 0 #ef0f7e;
+    --ui-font: 'Poppins', sans-serif;
+}
+
+/* Sign up */
+[data-ui='signup'] {
+    --ui-bg: #fffaf1;
+    --ui-fg: #14102b;
+    --ui-muted: #75697f;
+    --ui-line: #14102b;
+    --ui-line-width: 2px;
+    --ui-hover: #ffe9cf;
+    --ui-main: #ffa31a;
+    --ui-main-fg: #14102b;
+    --ui-danger: #b00d3d;
+    --ui-radius: 10px;
+    --ui-shadow: 5px 5px 0 #6a1fb0;
+    --ui-open: #14102b;
+    --ui-font: 'Poppins', sans-serif;
+}
+
+[data-ui='profile'] {
+    --ui-bg: #fff6e8;
+    --ui-fg: #24110b;
+    --ui-muted: #7a6252;
+    --ui-line: #24110b;
+    --ui-line-width: 2px;
+    --ui-hover: #ffe3c2;
+    --ui-main: #12614c;
+    --ui-main-fg: #ffffff;
+    --ui-danger: #b02a12;
+    --ui-radius: 8px;
+    --ui-shadow: 4px 4px 0 #ff8a2b;
+    --ui-open: #24110b;
+    --ui-font: 'Laila', Georgia, serif;
+}
+
+[data-ui='workshop'] {
+    --ui-bg: #1a1020;
+    --ui-fg: #ffffff;
+    --ui-muted: #9c93a6;
+    --ui-line: rgba(242, 226, 121, 0.45);
+    --ui-hover: rgba(242, 226, 121, 0.14);
+    --ui-main: #f2e279;
+    --ui-main-fg: #1a1020;
+    --ui-radius: 8px;
+    --ui-font: 'Laila', serif;
+}
+
+[data-ui='accommodation'] {
+    --ui-bg: #240a3b;
+    --ui-fg: #f2ecdf;
+    --ui-muted: #b7a4cc;
+    --ui-line: rgba(178, 83, 255, 0.5);
+    --ui-hover: rgba(178, 83, 255, 0.2);
+    --ui-main: #b253ff;
+    --ui-main-fg: #ffffff;
+    --ui-radius: 14px;
+}
+
+[data-ui='contact'] {
+    --ui-bg: #24110b;
+    --ui-fg: #fff3df;
+    --ui-muted: #a89a8c;
+    --ui-line: #ffa31a;
+    --ui-line-width: 2px;
+    --ui-hover: #3a1d12;
+    --ui-main: #ffa31a;
+    --ui-main-fg: #24110b;
+    --ui-danger: #ffa31a;
+    --ui-radius: 8px;
+}
+
+/* Campus ambassador and social icon */
+[data-ui='ambassador'] {
+    --ui-bg: #ffffff;
+    --ui-fg: #2b0072;
+    --ui-muted: #5b4a7a;
+    --ui-line: #2b0072;
+    --ui-hover: #f1ecfa;
+    --ui-main: #2b0072;
+    --ui-main-fg: #ffffff;
+    --ui-danger: #b00d3d;
+    --ui-radius: 8px;
+    --ui-shadow: 0 12px 30px rgba(43, 0, 114, 0.25);
+    --ui-font: 'Poppins', sans-serif;
+}
+
+[data-ui='multicity'] {
+    --ui-bg: #ffffff;
+    --ui-fg: #111827;
+    --ui-muted: #6b7280;
+    --ui-line: #34d399;
+    --ui-hover: #d1fae5;
+    --ui-main: #047857;
+    --ui-main-fg: #ffffff;
+    --ui-danger: #b91c1c;
+    --ui-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Fields. Their size and colours come from the page. ---------- */
+
+.ui-trigger {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* The focus is in the list while it is open, so the field keeps its highlight here */
+button.ui-trigger.ui-trigger[data-state='open'] {
+    border-color: var(--ui-open, var(--ui-main));
+}
+
+.ui-trigger:disabled {
+    cursor: not-allowed;
+}
+
+.ui-chevron {
+    flex-shrink: 0;
+    opacity: 0.75;
+    transition: transform 0.18s ease;
+}
+
+[data-state='open'] > .ui-chevron {
+    transform: rotate(180deg);
+}
+
+.ui-date-button {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    bottom: 0;
+    display: grid;
+    width: 40px;
+    height: 36px;
+    margin: auto 0;
+    border-radius: 8px;
+    color: inherit;
+    opacity: 0.75;
+    place-items: center;
+}
+
+.ui-date-button:hover,
+.ui-date-button[data-state='open'] {
+    opacity: 1;
+}
+
+.ui-date-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.ui-date-button:focus-visible,
+.ui-check:focus-visible,
+.ui-radio:focus-visible,
+.ui-button:focus-visible,
+.ui-fold:focus-visible,
+.ui-calendar button:focus-visible {
+    outline: 2px solid var(--ui-main, currentColor);
+    outline-offset: 2px;
+}
+
+.ui-check,
+.ui-radio {
+    display: inline-grid;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--ui-line);
+    border-radius: 5px;
+    color: var(--ui-main-fg);
+    place-items: center;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ui-check[data-state='checked'] {
+    border-color: var(--ui-main);
+    background: var(--ui-main);
+}
+
+.ui-check:disabled,
+.ui-radio:disabled {
+    cursor: not-allowed;
+}
+
+.ui-radio {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+}
+
+.ui-radio[data-state='checked'] {
+    border-color: var(--ui-main);
+}
+
+.ui-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ui-main);
+}
+
+.ui-fold {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    text-align: left;
+}
+
+/* ---------- Popups ---------- */
+
+.ui-popover {
+    z-index: 100020;
+    max-width: calc(100vw - 16px);
+    border: var(--ui-line-width) solid var(--ui-line);
+    border-radius: var(--ui-radius);
+    background: var(--ui-bg);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-fg);
+    font-family: var(--ui-font);
+    font-size: 15px;
+    line-height: 1.4;
+    outline: none;
+    transform-origin: var(--radix-popover-content-transform-origin);
+    animation: ui-in 0.16s ease-out;
+}
+
+.ui-select {
+    min-width: var(--radix-popover-trigger-width);
+    overflow: hidden;
+}
+
+.ui-list {
+    max-height: min(
+        300px,
+        calc(var(--radix-popover-content-available-height) - 12px)
+    );
+    padding: 5px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding: 5px;
+}
+
+.ui-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    margin: 1px 0;
+    padding: 8px 12px;
+    border-radius: calc(var(--ui-radius) - 4px);
+    cursor: pointer;
+}
+
+.ui-item[data-selected='true'] {
+    background: var(--ui-hover);
+}
+
+.ui-item[data-chosen] {
+    background: var(--ui-main);
+    color: var(--ui-main-fg);
+    font-weight: 600;
+}
+
+.ui-item[data-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.ui-message {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(340px, calc(100vw - 24px));
+    padding: 10px 14px;
+    font-size: 14.5px;
+    font-weight: 500;
+}
+
+.ui-message svg {
+    color: var(--ui-danger);
+}
+
+/* ---------- Calendar ---------- */
+
+.ui-date {
+    max-height: var(--radix-popover-content-available-height);
+    overflow-y: auto;
+}
+
+.ui-calendar {
+    width: 292px;
+    min-height: 320px;
+    padding: 12px;
+}
+
+.ui-calendar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.ui-calendar button {
+    border-radius: calc(var(--ui-radius) - 4px);
+    color: inherit;
+    font: inherit;
+}
+
+.ui-calendar button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.ui-arrow {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+}
+
+.ui-calendar .ui-heading {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 40px;
+    padding: 0 12px;
+    font-weight: 600;
+}
+
+.ui-blocks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    height: 244px;
+}
+
+.ui-days {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.ui-weekday {
+    height: 28px;
+    padding: 0;
+    color: var(--ui-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.ui-day {
+    padding: 0;
+    text-align: center;
+}
+
+.ui-day button {
+    width: 100%;
+    height: 36px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ui-day-outside {
+    color: var(--ui-muted);
+}
+
+.ui-day-today button {
+    box-shadow: inset 0 0 0 1.5px var(--ui-line);
+}
+
+.ui-calendar button:hover:not(:disabled) {
+    background: var(--ui-hover);
+}
+
+.ui-calendar .ui-day-chosen button:not(:disabled),
+.ui-calendar .ui-block[aria-pressed='true']:not(:disabled) {
+    background: var(--ui-main);
+    color: var(--ui-main-fg);
+    font-weight: 600;
+}
+
+/* ---------- Confirm box ---------- */
+
+.ui-overlay {
+    position: fixed;
+    z-index: 100010;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    animation: ui-fade 0.16s ease-out;
+}
+
+.ui-alert {
+    position: fixed;
+    z-index: 100011;
+    top: 50%;
+    left: 50%;
+    width: min(430px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    padding: 24px;
+    overflow-y: auto;
+    border: var(--ui-line-width) solid var(--ui-line);
+    border-radius: var(--ui-radius);
+    background: var(--ui-bg);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-fg);
+    font-family: var(--ui-font);
+    translate: -50% -50%;
+    animation: ui-fade 0.16s ease-out;
+}
+
+.ui-alert .ui-alert-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.ui-alert-text {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.5;
+    opacity: 0.85;
+}
+
+.ui-alert-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+.ui-button {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: var(--ui-line-width) solid var(--ui-line);
+    border-radius: calc(var(--ui-radius) - 2px);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.ui-button:hover {
+    background: var(--ui-hover);
+}
+
+.ui-button-danger,
+.ui-button-danger:hover {
+    border-color: #c62828;
+    background: #c62828;
+    color: #ffffff;
+}
+
+.ui-button-danger:hover {
+    filter: brightness(1.1);
+}
+
+/* ---------- Parts that browsers draw inside fields ---------- */
+
+input[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+/* The cross that empties a search, in the colour of the text */
+input[type='search']::-webkit-search-cancel-button {
+    --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -webkit-mask: var(--cross) center / contain no-repeat;
+    mask: var(--cross) center / contain no-repeat;
+}
+
+@keyframes ui-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+}
+
+@keyframes ui-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ui-popover,
+    .ui-overlay,
+    .ui-alert {
+        animation: none;
+    }
+
+    .ui-chevron {
+        transition: none;
+    }
+}

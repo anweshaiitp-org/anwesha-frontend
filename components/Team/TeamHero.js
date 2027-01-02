@@ -62,6 +62,62 @@ function arrange(teams, rowSizes, distance) {
     return spots
 }
 
+// [who, stands just left of whom]
+const LEFT_OF = [['Disha Mulchandani', 'Devyani Mude']]
+// On phones, two people who take each other's place, by the start of their names
+const SWAPS = [['Sanvidhan', 'Mayank']]
+
+function swapPlaces(spots, one, two) {
+    const find = (name) =>
+        [...spots.keys()].find((person) => person.name.startsWith(name))
+    const [a, b] = [find(one), find(two)]
+    if (!a || !b) return
+    const place = spots.get(a)
+    spots.set(a, spots.get(b))
+    spots.set(b, place)
+}
+
+/** Moves someone along their row to just left of a teammate; those between shift one place. */
+function moveLeftOf(spots, name, mate) {
+    const people = [...spots.keys()]
+    const who = people.find((person) => person.name === name)
+    const next = people.find((person) => person.name === mate)
+    if (!who || !next || spots.get(who).row !== spots.get(next).row) return
+    const row = people
+        .filter((person) => spots.get(person).row === spots.get(who).row)
+        .sort((a, b) => spots.get(a).x - spots.get(b).x)
+    const places = row.map((person) => spots.get(person))
+    row.splice(row.indexOf(who), 1)
+    row.splice(row.indexOf(next), 0, who)
+    row.forEach((person, i) => spots.set(person, places[i]))
+}
+
+/** On phones, gives someone the place just left of a teammate; whoever stood there takes theirs. */
+function swapLeftOf(spots, name, mate) {
+    const people = [...spots.keys()]
+    const who = people.find((person) => person.name === name)
+    const next = people.find((person) => person.name === mate)
+    if (!who || !next) return
+    const { row, x } = spots.get(next)
+    const other = people
+        .filter((person) => spots.get(person).row === row)
+        .filter((person) => spots.get(person).x < x)
+        .sort((a, b) => spots.get(b).x - spots.get(a).x)[0]
+    if (!other || other === who) return
+    const place = spots.get(other)
+    const freed = spots.get(who)
+    spots.set(who, place)
+    // The newcomer goes to the end of the row and the one there moves in, so both faces stay free
+    const end = people
+        .filter(
+            (person) => person !== who && spots.get(person).row === freed.row
+        )
+        .filter((person) => spots.get(person).x / freed.x > 1)
+        .sort((a, b) => Math.abs(spots.get(b).x) - Math.abs(spots.get(a).x))[0]
+    spots.set(other, end ? spots.get(end) : freed)
+    if (end) spots.set(end, freed)
+}
+
 /** Three rows, each one place longer than the row in front */
 function wideRows(count) {
     const front = Math.max(2, Math.ceil((count - 3) / 6) * 2)
@@ -102,11 +158,14 @@ export default function TeamHero({ sections }) {
             wideRows(count),
             ({ row, at }) => Math.abs(at) + row / 2
         )
+        LEFT_OF.forEach(([name, mate]) => moveLeftOf(wide, name, mate))
         const narrow = arrange(
             teams,
             rows,
             ({ row, at }) => row * 10 + Math.abs(at)
         )
+        LEFT_OF.forEach(([name, mate]) => swapLeftOf(narrow, name, mate))
+        SWAPS.forEach(([one, two]) => swapPlaces(narrow, one, two))
         return {
             // Room for the usual team while the list is still loading
             rows: rows.length || 6,

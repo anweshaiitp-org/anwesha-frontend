@@ -32,6 +32,8 @@ export default function Modal({ open, onClose, title, description, children, foo
         ;(first || panel)?.focus()
 
         const onKeyDown = (event) => {
+            // A dropdown or calendar that is open closes first
+            if (event.defaultPrevented) return
             if (event.key === 'Escape' && dismissRef.current) {
                 event.stopPropagation()
                 closeRef.current?.()

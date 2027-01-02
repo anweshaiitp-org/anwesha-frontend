@@ -38,7 +38,7 @@
     .brandCol {
         position: sticky;
         top: 70px;
-        height: calc(100svh - 70px);
+        height: calc(100dvh - 70px);
     }
 }
 
@@ -140,6 +140,10 @@
     width: 100%;
     max-width: 580px;
     margin: auto 0;
+}
+
+.topLink {
+    margin-bottom: 18px;
 }
 
 .cardHeader {
@@ -460,8 +464,7 @@
     pointer-events: none;
 }
 
-.selectWrap select {
-    appearance: none;
+.selectWrap [role='combobox'] {
     padding-right: 40px;
     cursor: pointer;
 }

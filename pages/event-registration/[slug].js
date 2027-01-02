@@ -17,6 +17,7 @@ import {
     AuthLayout,
     authShellStyles as shell,
 } from '../../components/UserRegister-Login/AuthShell'
+import Form from '../../components/ui/form'
 import styles from '../../styles/account-forms.module.css'
 
 const EventRegistration = () => {
@@ -106,7 +107,7 @@ const EventRegistration = () => {
                 progress={progress}
                 wide
             >
-                <form className={shell.form} onSubmit={handleSubmit}>
+                <Form className={shell.form} onSubmit={handleSubmit}>
                     <AuthField
                         id="team-name"
                         type="text"
@@ -201,7 +202,7 @@ const EventRegistration = () => {
                     >
                         Register
                     </AuthButton>
-                </form>
+                </Form>
             </AuthLayout>
             {aadharModal}
         </>

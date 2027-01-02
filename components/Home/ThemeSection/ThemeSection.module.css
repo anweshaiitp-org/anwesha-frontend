@@ -9,8 +9,8 @@
 .stage {
     position: sticky;
     top: 70px;
+    /* Not svh: when a phone hides its browser bar, that leaves an empty strip below the stage. */
     height: calc(100vh - 70px);
-    height: calc(100svh - 70px);
     overflow: hidden;
     isolation: isolate;
 }
@@ -169,6 +169,8 @@
         display: grid;
         top: auto;
         bottom: clamp(18px, 5vh, 60px);
+        /* Above the browser bar while it is there */
+        bottom: calc(clamp(18px, 5vh, 60px) + 100lvh - 100dvh);
         left: 24px;
         right: 24px;
         width: auto;

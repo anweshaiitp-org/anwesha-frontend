@@ -590,7 +590,9 @@ function Profile() {
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, [])
 
+    // The modal only finishes an order already on hold. New passes are bought on the pass page.
     const openBooking = useCallback(() => setActiveModal('pass-booking'), [])
+    const goToPasses = useCallback(() => router.push('/anweshapass#passes'), [router])
     const openEditProfile = useCallback(() => setActiveModal('edit-profile'), [])
     const openChangePassword = useCallback(() => setActiveModal('change-password'), [])
     const openChangePhoto = useCallback(() => setActiveModal('avatar'), [])
@@ -934,7 +936,7 @@ function Profile() {
                         ? `${formatINR(checkout.packagePrice)} for all 3 days, with a bed on campus.`
                         : `Passes start at ${formatINR(fest.startingPrice)}.`,
                 actionLabel: 'Get a pass',
-                onAction: openBooking,
+                onAction: goToPasses,
             })
         }
         if (tasks.length > 0) return tasks
@@ -1053,7 +1055,7 @@ function Profile() {
             done: profileComplete,
             action: idVerified ? null : openEditProfile,
         },
-        { label: 'Get a fest pass', done: passActive, action: openBooking, needsHoldings: true },
+        { label: 'Get a fest pass', done: passActive, action: goToPasses, needsHoldings: true },
         // {
         //     label: 'Book a campus stay (optional)',
         //     done: stayActive,
@@ -1186,7 +1188,7 @@ function Profile() {
                                         isRefreshing={refreshingAll}
                                         lastSynced={lastSynced}
                                         onRefresh={handleRefreshPass}
-                                        onGetPass={openBooking}
+                                        onGetPass={goToPasses}
                                         offers={checkout.passes}
                                         holdings={holdings}
                                     />

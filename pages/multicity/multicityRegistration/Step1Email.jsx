@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useAuthUser } from '../../../lib/multicity/context/AuthUserContext'
 import { Eye, EyeOff, Mail, Lock } from 'lucide-react'
+import Form from '../../../components/ui/form'
 
 import toast from 'react-hot-toast'
 
@@ -78,7 +79,7 @@ export default function Step1EmailPassword({
                     Dive into Multicity
                 </h3>
 
-                <form
+                <Form
                     onSubmit={handleSubmit}
                     style={{
                         display: 'flex',
@@ -216,7 +217,7 @@ export default function Step1EmailPassword({
                     >
                         {isDisabled ? 'Processing...' : 'Next →'}
                     </button>
-                </form>
+                </Form>
             </div>
         </div>
     )

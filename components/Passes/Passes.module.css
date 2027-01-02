@@ -1629,3 +1629,152 @@
         font-weight: 700;
     }
 }
+
+/* ---------- buy without logging in: the night colours of this page ---------- */
+.guest {
+    --panel: #10202a;
+    --field: #070c11;
+    --field-line: rgba(255, 246, 232, 0.3);
+}
+
+.guest [role='dialog'] {
+    border-color: rgba(255, 246, 232, 0.16);
+    color: var(--cream);
+}
+
+.guest h2 {
+    font: 400 clamp(28px, 3vw, 36px) / 1.15 'DM Serif Display', serif;
+    line-height: 1.15 !important;
+}
+
+.guest h2 + p,
+.guest form p:not([role='alert']),
+.guest .choice p {
+    color: var(--soft);
+}
+
+.guest label {
+    color: var(--cream);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.guest :is(input, [role='combobox']) {
+    min-height: 50px;
+    border-color: var(--field-line);
+    background-color: var(--field);
+    color: var(--cream);
+    font-size: 16px;
+}
+
+.guest :is(input, [role='combobox'])::placeholder {
+    color: #8fa0a9;
+}
+
+.guest :is(input, [role='combobox']):focus {
+    border-color: var(--sun);
+    box-shadow: 0 0 0 1px var(--sun);
+}
+
+.guest :is(input, [role='combobox'])[aria-invalid='true'] {
+    border-color: #ff9d85;
+}
+
+.guest form p[role='alert'] {
+    color: #ff9d85;
+}
+
+/* The boxes for the two documents */
+.guest form div[role='button'] {
+    border-color: var(--field-line);
+    background: var(--field);
+}
+
+.guest form div[role='button']:hover {
+    border-color: var(--sun);
+}
+
+.guest form div[role='button'] p > span {
+    color: var(--sun);
+}
+
+.guest button[type='submit'],
+.choice > a {
+    min-height: 50px;
+    border: 0;
+    background: var(--sun);
+    box-shadow: none;
+    color: var(--ink);
+    font-size: 16px;
+}
+
+.choice + .choice > a {
+    border: 2px solid var(--sun);
+    background: none;
+    color: var(--sun);
+}
+
+.choice {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid rgba(255, 246, 232, 0.16);
+    border-radius: 14px;
+    background: var(--field);
+}
+
+.choice svg {
+    color: var(--sun);
+}
+
+.choice h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.choice p {
+    flex: 1;
+    margin: 0 0 6px;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.guestPage {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: clamp(28px, 4vw, 56px) 16px clamp(56px, 7vw, 100px);
+}
+
+.guestPage h1 {
+    margin: 18px 0 8px;
+    font: 400 clamp(36px, 5vw, 56px) / 1.1 'DM Serif Display', serif;
+    line-height: 1.1 !important;
+}
+
+.guestPage > p {
+    margin: 0 0 24px;
+    color: var(--soft);
+}
+
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--soft);
+    font-weight: 500;
+}
+
+.back:hover {
+    color: var(--cream);
+}
+
+.guestCard {
+    padding: clamp(18px, 3.4vw, 36px);
+    border: 1px solid rgba(255, 246, 232, 0.16);
+    border-radius: 22px;
+    background: var(--panel);
+}

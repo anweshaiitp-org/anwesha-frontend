@@ -3,7 +3,8 @@ import { ArrowRight, X } from 'lucide-react'
 import { formatINR } from '../../lib/fest'
 import { MEETING_PENDING_NOTE, YEAR_OPTIONS, modeLabel, workshopDates } from '../../lib/workshops'
 import OrderBreakdown from '../Fest/OrderBreakdown'
-import { Alert, Button, ButtonLink, Checkbox, Input, Select, Spinner, cx } from '../Fest/ui'
+import { Checkbox, Select } from '../Fest/controls'
+import { Alert, Button, ButtonLink, Input, Spinner, cx } from '../Fest/ui'
 import { ReviewLink } from '../ExternalPayment/ReviewNotice'
 import { MarbleButton } from '../Home/shared/HomePrimitives'
 import ModePicker from './ModePicker'
@@ -109,7 +110,7 @@ function DetailsCard({ registration }) {
                         <Checkbox
                             id="ws-same_whatsapp"
                             checked={values.same_whatsapp}
-                            onChange={(event) => setField('same_whatsapp', event.target.checked)}
+                            onChange={(checked) => setField('same_whatsapp', checked)}
                             label="Same as calling number"
                             disabled={submitting}
                         />
@@ -125,7 +126,7 @@ function DetailsCard({ registration }) {
                 </Field>
 
                 <Field id="ws-year_of_study" label="Year of college" required error={errors.year_of_study}>
-                    <Select {...bind('year_of_study')} className={cx(LINE_INPUT, '[&>option]:bg-[#1a1020]')}>
+                    <Select {...bind('year_of_study')} className={LINE_INPUT}>
                         <option value="">Select your year</option>
                         {YEAR_OPTIONS.map((option) => (
                             <option key={option} value={option}>

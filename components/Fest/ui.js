@@ -147,7 +147,7 @@ export const inputClass = (invalid, className) =>
         className
     )
 
-const describedBy = (id, hint, error) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined)
+export const describedBy = (id, hint, error) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined)
 
 export function Input({ id, invalid, hint, error, className, ...props }) {
     return (
@@ -158,20 +158,6 @@ export function Input({ id, invalid, hint, error, className, ...props }) {
             aria-describedby={describedBy(id, hint, error)}
             {...props}
         />
-    )
-}
-
-export function Select({ id, invalid, hint, error, className, children, ...props }) {
-    return (
-        <select
-            id={id}
-            className={inputClass(invalid || Boolean(error), className)}
-            aria-invalid={invalid || Boolean(error) || undefined}
-            aria-describedby={describedBy(id, hint, error)}
-            {...props}
-        >
-            {children}
-        </select>
     )
 }
 
@@ -208,24 +194,5 @@ export function ErrorBlock({ title = 'Something went wrong', message, onRetry, a
                 {action}
             </div>
         </Panel>
-    )
-}
-
-export function Checkbox({ id, checked, onChange, label, description, disabled }) {
-    return (
-        <label htmlFor={id} className={cx('flex items-start gap-3', disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer')}>
-            <input
-                id={id}
-                type="checkbox"
-                checked={checked}
-                onChange={onChange}
-                disabled={disabled}
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-[rgba(212,175,78,0.5)] accent-[#e7c165]"
-            />
-            <span className="min-w-0">
-                <span className="block text-sm text-[#f3ecf7]">{label}</span>
-                {description && <span className="block text-xs text-[#9c8aa8]">{description}</span>}
-            </span>
-        </label>
     )
 }

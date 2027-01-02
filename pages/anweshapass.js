@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import Head from 'next/head'
 import { AuthContext } from '../components/authContext'
 import { useCatalogAutoRefresh, useFestCatalog } from '../lib/useFestCatalog'
@@ -6,6 +6,7 @@ import useFestMe, { leaderMemberships } from '../lib/useFestMe'
 import CheckoutStatus from '../components/Passes/CheckoutStatus'
 import DotField from '../components/Passes/DotField'
 import GroupBooking from '../components/Passes/GroupBooking'
+import GuestChoice from '../components/Passes/GuestChoice'
 import Lineup from '../components/Passes/Lineup'
 import NightsHero from '../components/Passes/NightsHero'
 import PassPurchase from '../components/Passes/PassPurchase'
@@ -40,7 +41,8 @@ export default function AnweshaPassPage() {
     const auth = useContext(AuthContext)
     const fest = useFestCatalog()
     const { me, loading: meLoading, reload: reloadMe } = useFestMe()
-    const checkout = usePassCheckout({ fest, me, meLoading, reloadMe, basePath: '/anweshapass' })
+    const [guestOpen, setGuestOpen] = useState(false)
+    const checkout = usePassCheckout({ fest, me, meLoading, reloadMe, basePath: '/anweshapass', onSignedOut: () => setGuestOpen(true) })
 
     useFreshScrollTriggers()
     // "Drop soon" turns live by itself when the sale opens
@@ -70,9 +72,10 @@ export default function AnweshaPassPage() {
                 <PassPurchase checkout={checkout} fest={fest}>
                     <CheckoutStatus checkout={checkout} />
                 </PassPurchase>
-                <Lineup />
                 <GroupBooking checkout={checkout} fest={fest} profile={auth?.state?.user} />
+                <Lineup />
                 <PassesFaq fest={fest} />
+                <GuestChoice open={guestOpen && !checkout.isAuth} onClose={() => setGuestOpen(false)} loginHref={checkout.loginHref} hasGroups={fest.hasGroups} />
             </div>
         </>
     )

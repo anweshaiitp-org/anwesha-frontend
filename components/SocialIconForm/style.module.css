@@ -212,7 +212,7 @@
     font-size: 16px;
 }
 
-.field select {
+.field [role='combobox'] {
     width: 40vw;
     height: 45px;
     margin: 2px;
@@ -362,7 +362,7 @@
 }
 
 .workForm .field input,
-.workForm .field select {
+.workForm .field [role='combobox'] {
     width: 100%;
 }
 
@@ -402,7 +402,7 @@
 @media only screen and (max-width: 860px) {
     .notice,
     .formNote,
-    .field select {
+    .field [role='combobox'] {
         width: 80vw;
     }
 
